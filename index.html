@@ -3066,7 +3066,7 @@ function sysadminPaintDesk(dg,broken){
 }
 
 function sysadminStaticClear(x,z,ignore=[]){
- const n=currentGridSize();if(x<.08||z<.08||x>n-.08||z>n-.08)return false;
+ const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
  for(const o of currentLayout()){if(ignore.includes(o)||o.type==="wall_door"||o.type==="entrance_door")continue;
   for(const c of objectFootprintCells(o)){const pad=.055;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
  }
@@ -3094,10 +3094,10 @@ class SysadminRepairController{
  }
  move(dt){
   const ignore=[this.targetDesk,this.deskGroup?.userData.object,this.coffeeGroup?.userData.object].filter(Boolean);
-  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length){this.routeFailures++;return false;}this.routeFailures=0;}
+  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length){this.routeFailures++;const n=currentGridSize(),sx=this.character.position.x,sz=this.character.position.z,tx=Math.max(.14,Math.min(n-.14,this.target.x)),tz=Math.max(.14,Math.min(n-.14,this.target.z)),dx=tx-sx,dz=tz-sz,d=Math.hypot(dx,dz);if(d>.06&&this.routeFailures>=2){const creep=Math.min(.018,this.speed*dt*.12),cx=Math.max(.14,Math.min(n-.14,sx+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,sz+dz/d*creep));this.character.position.set(cx,0,cz);this.progressTimer=(this.progressTimer||0)+dt;if(this.progressTimer>2){this.routeFailures=0;this.progressTimer=0;}}return false;}this.routeFailures=0;}
   while(this.routeIndex<this.route.length){const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
    if(d<.07){this.routeIndex++;continue;}
-   const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;
+   const n=currentGridSize(),step=Math.min(d,this.speed*dt),nx=Math.max(.14,Math.min(n-.14,this.character.position.x+dx/d*step)),nz=Math.max(.14,Math.min(n-.14,this.character.position.z+dz/d*step));
    const samples=Math.max(1,Math.ceil(step/.035));let clear=true;
    for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,ignore)){clear=false;break;}}
    if(!clear){
@@ -3106,7 +3106,7 @@ class SysadminRepairController{
     // If the route repeatedly fails at a narrow gap, gently squeeze forward
     // instead of freezing: tiny movement with reduced collision clearance.
     if(this.progressTimer>1.0){
-     const creep=Math.min(step*.2,.012),cx=this.character.position.x+dx/d*creep,cz=this.character.position.z+dz/d*creep;
+     const n=currentGridSize(),creep=Math.min(step*.2,.012),cx=Math.max(.14,Math.min(n-.14,this.character.position.x+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,this.character.position.z+dz/d*creep));
      this.character.position.x=cx;this.character.position.z=cz;
      if(this.progressTimer>2.8){this.route=[];this.routeIndex=0;this.progressTimer=0;}
     }

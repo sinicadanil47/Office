@@ -3041,10 +3041,10 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- const G=window.__officeIntro3D;if(!overlay||!G)return;
+ const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
  const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
  if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup)return;
- overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;
+ overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;if(intro)intro.classList.remove("show");
  // Cinematic is assembled from the same room geometry and furniture factories used by live gameplay.
  const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
  const oldRootVisible=threeRoot.visible;threeRoot.visible=false;
@@ -3119,12 +3119,12 @@ function playOfficeGrowthCinematic(){
   threeRenderer.render(threeScene,threeCamera);
   if(t>=duration)finish();else raf=requestAnimationFrame(frame);
  }
- function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestRender();}
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestRender();if(intro){intro.classList.add("show");const card=intro.querySelector(".intro-card");if(card){card.style.animation="none";void card.offsetWidth;card.style.animation="";}}}
  skip.onclick=finish;overlay.onclick=e=>{if(e.target===overlay)finish();};
  raf=requestAnimationFrame(frame);
 }
 function openIntro(){
- if(intro){intro.classList.remove("leaving");intro.classList.add("show");const card=intro.querySelector(".intro-card");if(card){card.style.animation="none";void card.offsetWidth;card.style.animation="";}}
+ if(intro)intro.classList.remove("show","leaving");
  if(gate)gate.classList.remove("show");
  if(typeof startOfficeIntroCinematic==="function"){startOfficeIntroCinematic();if(typeof requestThreeRender==="function")requestThreeRender();}
  playOfficeGrowthCinematic();

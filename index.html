@@ -1869,7 +1869,7 @@ function createAgencyStaffBadge(role){
 function addAgencyStaffModels(parent){
  threeAgencyStaffModels=[];if(state.viewing||!(state.developmentProgress||[]).includes("agency"))return;
  const staff=Array.isArray(state.businessBonus?.agencyStaff)?state.businessBonus.agencyStaff:[];if(!staff.length)return;
- const n=currentGridSize(),layout=currentLayout(),blocked=new Set(layout.map(o=>o.x+","+o.y)),free=[];
+ const n=currentGridSize(),layout=currentLayout(),blocked=new Set(layout.flatMap(o=>objectFootprintCells(o).map(c=>c.x+","+c.y))),free=[];
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!blocked.has(x+","+y))free.push({x,y});
  const center=(n-1)/2;free.sort((a,b)=>Math.hypot(a.x-center,a.y-center)-Math.hypot(b.x-center,b.y-center));
  const chosen=[];

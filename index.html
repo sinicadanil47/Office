@@ -2967,9 +2967,20 @@ window.chooseOfficeEntrance=chooseOfficeEntrance;
 document.addEventListener("click",function(e){var b=e.target.closest("[data-entrance-side]");if(b){chooseOfficeEntrance(b.getAttribute("data-entrance-side"));}},true);
 })();
 </script><style>#entranceGate{display:none;position:fixed;inset:0;z-index:999;background:#050b14ed;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:22px}#entranceGate.show{display:flex}#entranceGate .gate-card{width:min(420px,100%);background:linear-gradient(145deg,#1b2b42,#101a2a);border:1px solid #435b78;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}#entranceGate h2{margin:0 0 8px;font-size:20px}#entranceGate p{color:#b5c5d8;font-size:13px;line-height:1.55;margin:0 0 16px}#entranceGate .gate-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}#entranceGate button{background:#263b56;border:1px solid #54708d;border-radius:12px;padding:14px 10px;font-weight:800}#entranceGate button small{display:block;font-size:10px;color:#bdcde0;margin-top:5px;font-weight:500}</style><style>
-#officeIntro{display:none;position:fixed;inset:0;z-index:99990;align-items:flex-end;justify-content:center;padding:20px 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#03071122 0%,#060b15aa 44%,#050913ee 100%);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-#officeIntro.show{display:flex}
-#officeIntro .intro-card{width:min(100%,560px);border:1px solid #3d536f;border-radius:26px;background:linear-gradient(155deg,#1b2b43f5,#0c1422f8);box-shadow:0 24px 70px #0009;padding:24px 22px 20px;animation:officeIntroRise .38s ease-out}
+#officeIntro{display:none;position:fixed;inset:0;z-index:99990;align-items:flex-end;justify-content:center;padding:20px 16px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 22%,#b88a3a22 0%,transparent 42%),linear-gradient(180deg,#03071118 0%,#060b15a8 40%,#050913f5 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;transition:opacity .42s ease}
+#officeIntro.show{display:flex;opacity:1}
+#officeIntro.leaving{opacity:0;pointer-events:none}
+#officeIntro .intro-card{width:min(100%,560px);border:1px solid #3d536f;border-radius:26px;background:linear-gradient(155deg,#1b2b43f5,#0c1422f8);box-shadow:0 24px 70px #0009;padding:24px 22px 20px;animation:officeIntroRise .62s cubic-bezier(.2,.8,.2,1) both;position:relative;overflow:hidden}
+#officeIntro .intro-card:before{content:"";position:absolute;top:-80px;left:-30%;width:160%;height:180px;background:linear-gradient(90deg,transparent,#e5b45c16,transparent);transform:rotate(-12deg);pointer-events:none}
+#officeIntro .intro-kicker{animation:introTextIn .7s .12s both}
+#officeIntro h1{animation:introTextIn .7s .22s both}
+#officeIntro .intro-copy{animation:introTextIn .7s .32s both}
+#officeIntro .intro-pillars{animation:introTextIn .7s .42s both}
+#officeIntro .intro-start{animation:introTextIn .7s .52s both, introButtonGlow 2.8s 1.2s infinite}
+#officeIntro .intro-foot{animation:introTextIn .7s .62s both}
+#entranceGate.show{animation:officeIntroRise .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes introTextIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes introButtonGlow{0%,100%{box-shadow:0 8px 24px #b77b2130}50%{box-shadow:0 8px 30px #d99d4c66,0 0 0 3px #d99d4c15}}
 #officeIntro .intro-kicker{font-size:11px;letter-spacing:2px;color:#d5a44e;font-weight:900;margin-bottom:10px}
 #officeIntro h1{font-size:clamp(27px,7vw,36px);line-height:1.08;margin:0 0 12px;color:#f4f7ff}
 #officeIntro .intro-copy{color:#b8c6d8;font-size:14px;line-height:1.6;margin:0 0 20px}
@@ -2985,8 +2996,8 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
 <div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" onclick="window.chooseOfficeEntrance('left')" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" onclick="window.chooseOfficeEntrance('right')" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script>
 (function(){
 const intro=document.getElementById("officeIntro"),gate=document.getElementById("entranceGate"),start=document.getElementById("officeIntroStart");
-function openIntro(){if(intro)intro.classList.add("show");if(gate)gate.classList.remove("show");}
-function openDoorChoice(){if(intro)intro.classList.remove("show");if(gate)gate.classList.add("show");}
+function openIntro(){if(intro){intro.classList.remove("leaving");intro.classList.add("show");const card=intro.querySelector(".intro-card");if(card){card.style.animation="none";void card.offsetWidth;card.style.animation="";}}if(gate)gate.classList.remove("show");}
+function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};

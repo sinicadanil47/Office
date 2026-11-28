@@ -2091,28 +2091,8 @@ function agencyStaffUpdate(agent,dt,time){
  agent.holder.rotation.y=agent.dockPhase&&agent.seat?(agent.stationRotation??Math.atan2(dx,dz)):Math.atan2(dx,dz);
  if(d<=.045){agent.holder.position.set(tx,0,tz);if(agent.dockPhase&&agent.station){agent.docked=true;agent.target=null;agent.path=[];agent.workTimer=0;agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;}else{agent.cell={...agent.path[agent.pathIndex]};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}}return;}
  const step=Math.min(d,(agent.dockPhase?.42:agent.speed)*dt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
- const collides=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.29)
-  ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.29);
- if(collides){
-  agent.collisionWait=(agent.collisionWait||0)+dt;
-  // Deadlock escape: after yielding briefly, allow a tight pass instead of freezing both agents.
-  if(agent.collisionWait<1.25){agent.wait=Math.max(agent.wait,.12);agent.character.userData.state="idle";return;}
-  const tight=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.19)
-   ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.19);
-  if(tight){
-   agent.character.userData.state="idle";
-   agent.wait=Math.max(agent.wait,.15);
-   // Re-route around the other moving character's current tile after a persistent blockage.
-   if(agent.collisionWait>2.2&&!agent.dockPhase&&agent.target){
-    const temporary=new Set(agent.blocked);
-    threeAgencyStaffModels.filter(o=>o!==agent).forEach(o=>temporary.add(Math.floor(o.holder.position.x)+","+Math.floor(o.holder.position.z)));
-    [...threeOfficeControllers.values()].forEach(c=>{if(c.character?.parent){const p=c.character.getWorldPosition(new THREE.Vector3());temporary.add(Math.floor(p.x)+","+Math.floor(p.z));}});
-    temporary.delete(agent.cell.x+","+agent.cell.y);
-    agent.path=agencyStaffPath(agent.cell,agent.target,agent.grid,temporary);agent.pathIndex=0;agent.collisionWait=0;
-   }
-   return;
-  }
- }
+ // Moving agents do not mutually block their movement updates; the previous
+ // stop-on-contact system caused deadlocks where both animated but stayed still.
  agent.collisionWait=0;
  agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
 }
@@ -3060,26 +3040,34 @@ class SysadminRepairController{
   this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;
  }
  move(dt){
-  const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);
-  if(d<.055)return true;
-  this.character.rotation.y=Math.atan2(dx,dz);
-  const step=Math.min(d,this.speed*dt);this.character.position.x+=dx/d*step;this.character.position.z+=dz/d*step;
-  return false;
+  if(!this.route||!this.route.length){this.route=sysadminFindPath(this.character.position,this.target,[this.targetDesk].filter(Boolean));this.routeIndex=0;if(!this.route.length)return false;}
+  while(this.routeIndex<this.route.length){
+   const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
+   if(d<.055){this.character.position.x=wp.x;this.character.position.z=wp.z;this.routeIndex++;continue;}
+   this.character.rotation.y=Math.atan2(dx,dz)+Math.PI;
+   const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;
+   // Sweep the complete movement segment in small increments to prevent tunnelling through furniture.
+   const samples=Math.max(1,Math.ceil(step/.045));let clear=true;
+   for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminNavClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,[this.targetDesk].filter(Boolean))){clear=false;break;}}
+   if(!clear){this.route=sysadminFindPath(this.character.position,this.target,[this.targetDesk].filter(Boolean));this.routeIndex=0;return false;}
+   this.character.position.x=nx;this.character.position.z=nz;return false;
+  }
+  return true;
  }
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}
  seatTarget(){this.deskGroup.updateMatrixWorld(true);const p=this.deskGroup.userData.seatLocalPos.clone();this.deskGroup.localToWorld(p);p.y=0;return this.worldToSceneTarget(p);}
  dockAtSeat(){if(!this.character||!this.deskGroup)return;this.deskGroup.updateMatrixWorld(true);if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);this.character.userData.state="sit";this.phase="idle";this.targetDesk=null;this.coffeeGroup=null;}
- returnToSeat(){this.phase="return";this.target.copy(this.seatTarget());this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";}
+ returnToSeat(){this.phase="return";this.target.copy(this.seatTarget());this.route=[];this.routeIndex=0;this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";}
  startRepair(desk){
   const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===desk);if(!dg)return false;
   this.targetDesk=desk;this.scene.attach(this.character);this.character.position.y=0;
-  const p=dg.getWorldPosition(new THREE.Vector3());p.x+=.48;p.z+=.18;p.y=0;this.target.copy(this.worldToSceneTarget(p));
+  const p=dg.getWorldPosition(new THREE.Vector3());p.x+=.48;p.z+=.18;p.y=0;this.target.copy(this.worldToSceneTarget(p));this.route=[];this.routeIndex=0;
   this.character.userData.state="walk";this.phase="toDesk";return true;
  }
  startCoffee(){
   const coffee=threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="coffee");if(!coffee)return false;
   this.coffeeGroup=coffee;this.scene.attach(this.character);this.character.position.y=0;
-  const p=coffee.getWorldPosition(new THREE.Vector3());p.x+=.42;p.z+=.36;p.y=0;this.target.copy(this.worldToSceneTarget(p));
+  const p=coffee.getWorldPosition(new THREE.Vector3());p.x+=.42;p.z+=.36;p.y=0;this.target.copy(this.worldToSceneTarget(p));this.route=[];this.routeIndex=0;
   this.character.userData.state="walk";this.phase="coffeeTo";this.nextCoffeeAt=Date.now()+90000+Math.random()*60000;return true;
  }
  update(dt,time){

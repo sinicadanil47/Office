@@ -2676,7 +2676,7 @@ function go(page){if(page!=="floor"&&buildPreviewState)clearBuildPreview();docum
 if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page);}});}
 $("devMapExit")?.addEventListener("click",()=>go("floor"));
 
-function refreshShopLockOverlays(){document.querySelectorAll("#shop .item[data-type]").forEach(card=>{const type=card.dataset.type,def=TYPES[type]||{},req=def.requires,locked=(req&&!(state.developmentProgress||[]).includes(req))||((type==="reception"||type==="manager")&&floorTier<1);card.classList.toggle("shop-item-locked",!!locked);card.title=locked?"Пока что закрыто":"";});}
+function refreshShopLockOverlays(){document.querySelectorAll("#shop .item[data-type]").forEach(card=>{const type=card.dataset.type,def=TYPES[type]||{},req=def.requires,node=def.requiresNode,progress=state.developmentProgress||[],locked=(req&&!progress.includes(req))||(node&&!progress.includes(node))||((type==="reception"||type==="manager")&&floorTier<1);card.classList.toggle("shop-item-locked",!!locked);card.title=locked?"Откройте требуемый узел карты развития":"";});}
 function closeShop(){$("shop").classList.remove("open");$("installBar").classList.remove("show");}
 function showUpgradeCard(index){
  const o=state.layout[index];if(!o)return;

@@ -2099,7 +2099,19 @@ function agencyStaffUpdate(agent,dt,time){
   if(agent.collisionWait<1.25){agent.wait=Math.max(agent.wait,.12);agent.character.userData.state="idle";return;}
   const tight=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.19)
    ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.19);
-  if(tight){agent.wait=Math.max(agent.wait,.1);return;}
+  if(tight){
+   agent.character.userData.state="idle";
+   agent.wait=Math.max(agent.wait,.15);
+   // Re-route around the other moving character's current tile after a persistent blockage.
+   if(agent.collisionWait>2.2&&!agent.dockPhase&&agent.target){
+    const temporary=new Set(agent.blocked);
+    threeAgencyStaffModels.filter(o=>o!==agent).forEach(o=>temporary.add(Math.floor(o.holder.position.x)+","+Math.floor(o.holder.position.z)));
+    [...threeOfficeControllers.values()].forEach(c=>{if(c.character?.parent){const p=c.character.getWorldPosition(new THREE.Vector3());temporary.add(Math.floor(p.x)+","+Math.floor(p.z));}});
+    temporary.delete(agent.cell.x+","+agent.cell.y);
+    agent.path=agencyStaffPath(agent.cell,agent.target,agent.grid,temporary);agent.pathIndex=0;agent.collisionWait=0;
+   }
+   return;
+  }
  }
  agent.collisionWait=0;
  agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
@@ -4078,13 +4090,15 @@ function sysadminPaintDesk(dg,broken){
 // narrow gaps usable while collision clearance is based on the character radius.
 function sysadminNavClear(x,z,ignoreObjects=[]){
  const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
- for(const g of threeFurnitureGroup?.children||[]){
-  const o=g.userData?.object;if(!o||ignoreObjects.includes(o)||o.type==="wall_door"||o.type==="entrance_door"||!g.visible)continue;
-  const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
-  const r=.22;if(x>box.min.x-r&&x<box.max.x+r&&z>box.min.z-r&&z<box.max.z+r)return false;
+ // Use logical placement footprints rather than model bounding boxes: animated/offset
+ // meshes often have unreliable Box3 bounds, which allowed clipping through furniture.
+ for(const o of currentLayout()){
+  if(ignoreObjects.includes(o)||o.type==="wall_door"||o.type==="entrance_door")continue;
+  const cells=objectFootprintCells(o)||[{x:o.x,y:o.y}];
+  for(const c of cells){const pad=.30;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
  }
- for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.28)return false;}
- for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.28)return false;}
+ for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.32)return false;}
+ for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.32)return false;}
  return true;
 }
 function sysadminFindPath(from,to,ignoreObjects=[]){

@@ -2297,7 +2297,7 @@ function employeeWallBetween(a,b,layout){
 }
 function findControllerRoute(start,goal,layout,n=currentGridSize()){
  const s={x:Math.max(0,Math.min(n-1,Math.floor(start.x))),y:Math.max(0,Math.min(n-1,Math.floor(start.z)))};
- const g={x:Math.max(0,Math.min(n-1,Math.floor(goal.x))),y:Math.max(0,Math.min(n-1,Math.floor(goal.z)))};
+ let g={x:Math.max(0,Math.min(n-1,Math.floor(goal.x))),y:Math.max(0,Math.min(n-1,Math.floor(goal.z)))};if(!freeEmployeeCell(g.x,g.y,layout,null,n)){const alternatives=[];for(let x=0;x<n;x++)for(let y=0;y<n;y++)if(freeEmployeeCell(x,y,layout,null,n))alternatives.push({x,y,d:Math.abs(x-g.x)+Math.abs(y-g.y)});alternatives.sort((a,b)=>a.d-b.d);if(alternatives.length)g={x:alternatives[0].x,y:alternatives[0].y};}
  const key=(x,y)=>x+","+y,queue=[s],prev=new Map([[key(s.x,s.y),null]]);
  for(let qi=0;qi<queue.length;qi++){const cur=queue[qi];if(cur.x===g.x&&cur.y===g.y)break;
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=cur.x+dx,y=cur.y+dy,k=key(x,y),next={x,y};

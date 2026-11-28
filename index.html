@@ -2079,7 +2079,7 @@ function agencyStaffChooseTarget(agent){
 }
 function agencyStaffPath(start,end,n,blocked){const q=[start],prev=new Map([[start.x+","+start.y,null]]);const keyOf=c=>c.x+","+c.y;for(let i=0;i<q.length;i++){const c=q[i];if(keyOf(c)===keyOf(end))break;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||blocked.has(k)||prev.has(k))return;prev.set(k,keyOf(c));q.push({x:nx,y:ny});});}let k=keyOf(end);if(!prev.has(k))return[];const out=[];while(k!==null){out.push({x:Number(k.split(",")[0]),y:Number(k.split(",")[1])});k=prev.get(k);}return out.reverse().slice(1);}
 function agencyStaffClearSegment(agent,x0,z0,x1,z1){
- const radius=.115,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.035));
+ const radius=.065,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.025));
  for(let i=1;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
   for(const key of agent.blocked){const [cx,cy]=key.split(",").map(Number),rx=Math.max(cx,Math.min(cx+1,x)),rz=Math.max(cy,Math.min(cy+1,z));if(Math.hypot(x-rx,z-rz)<radius)return false;}
  }
@@ -2106,7 +2106,15 @@ function agencyStaffUpdate(agent,dt,time){
   const sx=agent.holder.position.x,sz=agent.holder.position.z,side=step*.72;
   const candidates=[{x:nx+Math.sign(-dz)*side,z:nz+Math.sign(dx)*side},{x:nx-Math.sign(-dz)*side,z:nz-Math.sign(dx)*side},{x:sx+dx/d*step*.45,z:sz+dz/d*step*.45}];
   let moved=false;for(const q of candidates){if(agencyStaffClearSegment(agent,sx,sz,q.x,q.z)){agent.holder.position.x=q.x;agent.holder.position.z=q.z;moved=true;break;}}
-  if(!moved){agent.character.userData.state="walk";agent.wait=Math.min(agent.wait||0,.04);return;}
+  if(!moved){
+   // Soft penetration: permit a very small forward step when blocked, at reduced speed.
+   const creep=Math.min(step*.22,.012),cx=sx+dx/d*creep,cz=sz+dz/d*creep;
+   agent.holder.position.x=cx;agent.holder.position.z=cz;
+   agent.stuckTimer=(agent.stuckTimer||0)+dt;
+   agent.character.userData.state="walk";
+   if(agent.stuckTimer>1.1){agent.path=agencyStaffPath(agent.cell,agent.target||agent.cell,agent.grid,new Set());agent.pathIndex=0;agent.stuckTimer=0;}
+   return;
+  }
  }else{agent.holder.position.x=nx;agent.holder.position.z=nz;}
  agent.character.userData.state="walk";
  // Progress watchdog: if an agent has not advanced for 1.4s, discard its stale
@@ -3060,7 +3068,7 @@ function sysadminPaintDesk(dg,broken){
 function sysadminStaticClear(x,z,ignore=[]){
  const n=currentGridSize();if(x<.08||z<.08||x>n-.08||z>n-.08)return false;
  for(const o of currentLayout()){if(ignore.includes(o)||o.type==="wall_door"||o.type==="entrance_door")continue;
-  for(const c of objectFootprintCells(o)){const pad=.12;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
+  for(const c of objectFootprintCells(o)){const pad=.055;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
  }
  return true;
 }
@@ -3092,8 +3100,19 @@ class SysadminRepairController{
    const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;
    const samples=Math.max(1,Math.ceil(step/.035));let clear=true;
    for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,ignore)){clear=false;break;}}
-   if(!clear){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;return false;}
-   this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;
+   if(!clear){
+    this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;
+    this.progressTimer=(this.progressTimer||0)+dt;
+    // If the route repeatedly fails at a narrow gap, gently squeeze forward
+    // instead of freezing: tiny movement with reduced collision clearance.
+    if(this.progressTimer>1.0){
+     const creep=Math.min(step*.2,.012),cx=this.character.position.x+dx/d*creep,cz=this.character.position.z+dz/d*creep;
+     this.character.position.x=cx;this.character.position.z=cz;
+     if(this.progressTimer>2.8){this.route=[];this.routeIndex=0;this.progressTimer=0;}
+    }
+    return false;
+   }
+   this.progressTimer=0;this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;
   }
   return Math.hypot(this.target.x-this.character.position.x,this.target.z-this.character.position.z)<.12;
  }

@@ -248,6 +248,25 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
  </div>
 </div></div>
 <div class="toast" id="toast"></div><div class="notice" id="notice"></div><div class="upgrade-card glass" id="upgradeCard"></div><div class="modal-backdrop" id="offlineModal"><div class="modal-card"><h2>Офис работал без вас</h2><p id="offlineText"></p><button class="primary" id="claimOffline">Забрать прибыль</button></div></div>
+<style>
+#officeFatalDiagnostic{display:none;position:fixed;inset:0;z-index:100000;background:#080d16;color:#f5f7fb;padding:24px;overflow:auto;font:14px/1.5 system-ui}
+#officeFatalDiagnostic.show{display:block}
+#officeFatalDiagnostic h2{color:#ff7272}
+#officeFatalDiagnostic pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#151e2b;padding:12px;border-radius:10px}
+</style>
+<div id="officeFatalDiagnostic"><h2>Ошибка запуска Office</h2><p>Игровой скрипт остановился. Текст ошибки ниже:</p><pre id="officeFatalText"></pre><p>Сделайте скриншот этого экрана и отправьте его в чат.</p></div>
+<script>
+(function(){
+function showOfficeFatal(msg,source,line,col,error){
+ var box=document.getElementById("officeFatalDiagnostic"),out=document.getElementById("officeFatalText");
+ if(!box||!out)return;
+ box.classList.add("show");
+ out.textContent=String(msg||"Неизвестная ошибка")+(source?"\\nФайл: "+source:"")+(line?"\\nСтрока: "+line:"")+(col?"\\nКолонка: "+col:"")+(error&&error.stack?"\\n\\n"+error.stack:"");
+}
+window.addEventListener("error",function(e){if(e.error||e.message)showOfficeFatal(e.message,e.filename,e.lineno,e.colno,e.error);},true);
+window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhandled Promise: "+(e.reason&&e.reason.message||e.reason), "",0,0,e.reason);});
+})();
+</script>
 <script>
 (function(){
 "use strict";

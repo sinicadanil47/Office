@@ -3040,64 +3040,79 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- if(!overlay||!threeRenderer||!threeCamera||!threeScene)return;
+ if(!overlay||!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup)return;
  overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;
+ // Cinematic is assembled from the same room geometry and furniture factories used by live gameplay.
  const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
  const oldRootVisible=threeRoot.visible;threeRoot.visible=false;
  const camSave={position:threeCamera.position.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,rotation:threeCamera.rotation.clone()};
  const oldLight=[keyLight.intensity,fillLight.intensity,threeAmbientLight.intensity];
- const mats={floor:new THREE.MeshStandardMaterial({color:0x202c3c,roughness:.88}),wall:new THREE.MeshStandardMaterial({color:0x182436,roughness:.86}),glass:new THREE.MeshStandardMaterial({color:0x75bfe5,roughness:.16,metalness:.2,transparent:true,opacity:.38}),premium:new THREE.MeshStandardMaterial({color:0x8b9cac,roughness:.36,metalness:.18}),gold:new THREE.MeshStandardMaterial({color:0xc99b4d,roughness:.35,metalness:.65}),dark:new THREE.MeshStandardMaterial({color:0x111a27,roughness:.65})};
- const room=new THREE.Group();montage.add(room);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(8,.16,7),mats.floor);floor.position.y=-.08;floor.receiveShadow=true;room.add(floor);
- const backWall=new THREE.Mesh(new THREE.BoxGeometry(8,3.25,.16),mats.wall);backWall.position.set(0,1.62,-3.45);room.add(backWall);
- const sideWall=new THREE.Mesh(new THREE.BoxGeometry(.16,3.25,7),mats.wall);sideWall.position.set(-3.95,1.62,0);room.add(sideWall);
- const windows=new THREE.Group();room.add(windows);
- for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.8,.035),mats.glass);w.position.set(-2.35+i*1.55,1.85,-3.34);windows.add(w);const frame=new THREE.Mesh(new THREE.BoxGeometry(.055,1.9,.08),mats.gold);frame.position.set(-2.98+i*1.55,1.85,-3.29);windows.add(frame);}
- const ceilingLight=new THREE.Mesh(new THREE.BoxGeometry(3.4,.06,.3),mats.gold);ceilingLight.position.set(0,3.05,-.2);room.add(ceilingLight);
- const tower=new THREE.Group();montage.add(tower);const towerBody=new THREE.Mesh(new THREE.BoxGeometry(3.1,5.8,2.2),mats.dark);towerBody.position.set(5.8,2.9,-2.2);tower.add(towerBody);
- for(let row=0;row<14;row++)for(let col=0;col<5;col++){const win=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.025),mats.glass);win.position.set(4.55+col*.5,.38+row*.39,-1.075);tower.add(win);}
- tower.scale.y=.01;tower.visible=false;
- const models=[];
- function spawnModel(type,level,x,z,delay){
-  const holder=new THREE.Group();room.add(holder);holder.position.set(x,0,z);holder.scale.setScalar(.001);holder.userData.popAt=delay;
-  let model;const obj={type,x:0,y:0,rot:0,level:level||1};
-  try{if(type==="desk")model=createDesk(holder,obj);else if(type==="ceo")model=createCEO(holder,obj);else if(type==="server")model=createServer(holder,obj);else if(type==="coffee")model=createCoffee(holder,obj);else if(type==="meeting")model=createMeetingRoomModel();}catch(e){console.warn("Cinematic model creation failed:",type,e);}
-  if(type==="meeting"&&model){holder.add(model);model.position.set(0,0,0);}
-  holder.position.x=x;holder.position.z=z;models.push({holder,delay,duration:.5});
-  return holder;
+ const room=threeFloorGroup.clone(true);room.name="introActualOfficeRoom";montage.add(room);
+ const floorMeshes=[];room.traverse(o=>{if(o.isMesh&&o.geometry&&o.position.y<=.08)floorMeshes.push(o);});
+ const premiumMat=new THREE.MeshStandardMaterial({color:0x34495c,roughness:.38,metalness:.18});
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0x83c9e9,transparent:true,opacity:.42,roughness:.16,metalness:.22});
+ const goldMat=new THREE.MeshStandardMaterial({color:0xc8a05c,roughness:.3,metalness:.7});
+ const premiumTrim=new THREE.Group();montage.add(premiumTrim);
+ const grid=currentGridSize(),center=grid/2;
+ // These are genuine in-game model factory outputs, staged in a progression.
+ const stages=[];
+ function make(type,level,x,z,delay,scale=1){
+  const obj={type,x:Math.max(0,Math.floor(x)),y:Math.max(0,Math.floor(z)),rot:0,level};
+  const g=new THREE.Group();g.position.set(x,0,z);montage.add(g);
+  let model=null;
+  try{
+   if(type==="desk")model=createDesk(g,obj);
+   else if(type==="ceo")model=createCEO(g,obj);
+   else if(type==="server")model=createServer(g,obj);
+   else if(type==="coffee")model=createCoffee(g,obj);
+   else if(type==="meeting")model=createMeeting(g,obj);
+   else if(type==="security")model=createSecurity(g,obj);
+   else if(type==="reception")model=createReception(g,obj);
+  }catch(err){console.warn("Intro model factory failed",type,err);}
+  g.scale.setScalar(.001);stages.push({g,delay,scale,duration:.58});return g;
  }
- // Build authentic furniture from the game's model factories, not drawn substitutes.
- const desk1=spawnModel("desk",1,-1.5,-.6,.9),desk2=spawnModel("desk",1,1.1,-.5,2.0);
- spawnModel("desk",2,-1.4,1.25,3.0);spawnModel("desk",2,1.15,1.25,3.65);
- spawnModel("ceo",1,0,-1.65,5.1);spawnModel("server",2,2.55,1.4,6.3);spawnModel("coffee",1,-2.6,1.45,7.1);
- const premiumRoom=new THREE.Group();montage.add(premiumRoom);premiumRoom.visible=false;
- const premiumFloor=new THREE.Mesh(new THREE.BoxGeometry(8,.17,7),mats.premium);premiumFloor.position.y=-.08;premiumRoom.add(premiumFloor);
- const pBack=new THREE.Mesh(new THREE.BoxGeometry(8,3.4,.16),mats.dark);pBack.position.set(0,1.7,-3.45);premiumRoom.add(pBack);
- const pSide=new THREE.Mesh(new THREE.BoxGeometry(.16,3.4,7),mats.dark);pSide.position.set(-3.95,1.7,0);premiumRoom.add(pSide);
- const goldTrim=new THREE.Mesh(new THREE.BoxGeometry(7.8,.06,.08),mats.gold);goldTrim.position.set(0,3.25,-3.32);premiumRoom.add(goldTrim);
- const pWindows=new THREE.Group();premiumRoom.add(pWindows);
- for(let i=0;i<5;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.45,.04),mats.glass);w.position.set(-2.5+i*1.25,1.72,-3.32);pWindows.add(w);const mull=new THREE.Mesh(new THREE.BoxGeometry(.035,2.5,.07),mats.gold);mull.position.set(-2.5+i*1.25,1.72,-3.27);pWindows.add(mull);}
- const penthouseDesk=spawnModel("ceo",4,0,-1.4,8.2);penthouseDesk.parent.remove(penthouseDesk);premiumRoom.add(penthouseDesk);penthouseDesk.position.set(0,0,-1.35);penthouseDesk.scale.setScalar(.001);
- const penthouseServer=spawnModel("server",4,2.2,1.25,8.5);penthouseServer.parent.remove(penthouseServer);premiumRoom.add(penthouseServer);penthouseServer.position.set(2.2,0,1.25);penthouseServer.scale.setScalar(.001);
- const timerStart=performance.now(),duration=11200;let raf=0,finished=false;
- const originalCamZoom=camSave.zoom;
- function setCam(cx,cz,zoom,height){const aspect=Math.max(.5,innerWidth/Math.max(1,innerHeight)),span=8.8;threeCamera.left=-span*aspect/2;threeCamera.right=span*aspect/2;threeCamera.top=span/2;threeCamera.bottom=-span/2;threeCamera.zoom=zoom;threeCamera.position.set(cx+height,height*.82,cz+height);threeCamera.lookAt(cx,1.0,cz);threeCamera.updateProjectionMatrix();}
+ // Empty basement, followed by real level-1 workstations and the actual boss/server/coffee models.
+ const deskA=make("desk",1,center-1.15,center-.55,.9);
+ const deskB=make("desk",1,center+.65,center-.55,1.85);
+ make("desk",2,center-1.15,center+1.05,2.9);
+ make("desk",2,center+.65,center+1.05,3.45);
+ make("ceo",1,center,center-1.7,4.65);
+ make("server",2,center+2.1,center+.95,5.65);
+ make("coffee",1,center-2.05,center+.95,6.2);
+ make("meeting",2,center,center+2.15,6.85);
+ const upgradedRoom=room.clone(true);montage.add(upgradedRoom);upgradedRoom.visible=false;
+ upgradedRoom.traverse(o=>{if(!o.isMesh||!o.material)return;const name=(o.name||"").toLowerCase();if(o.position.y<=.08){o.material=premiumMat;}else if(name.includes("window")||o.material.transparent)o.material=glassMat;else if(o.position.y>1.1){o.material=new THREE.MeshStandardMaterial({color:0x192a3a,roughness:.4,metalness:.2});}});
+ const trim=new THREE.Group();upgradedRoom.add(trim);
+ const n=grid;
+ for(let i=0;i<4;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(n+.02,.035,.045),goldMat);strip.position.set(n/2,1.17,-.105+i*.015);trim.add(strip);}
+ const penthouseFurniture=[];
+ function addPenthouseModel(type,level,x,z,delay){const g=make(type,level,x,z,delay);g.parent.remove(g);upgradedRoom.add(g);penthouseFurniture.push(g);return g;}
+ addPenthouseModel("ceo",4,center,center-1.65,8.05);
+ addPenthouseModel("server",4,center+2.15,center+.9,8.4);
+ addPenthouseModel("reception",3,center-2.2,center-.1,8.65);
+ const tower=new THREE.Group();montage.add(tower);tower.visible=false;
+ const towerMat=new THREE.MeshStandardMaterial({color:0x101d2b,roughness:.4,metalness:.3}),towerGlass=new THREE.MeshStandardMaterial({color:0x4ca7d2,emissive:0x123d5a,emissiveIntensity:.18,roughness:.2,metalness:.35});
+ const towerBody=new THREE.Mesh(new THREE.BoxGeometry(3.3,8,2.3),towerMat);towerBody.position.set(center+5,4,-2);tower.add(towerBody);
+ for(let row=0;row<18;row++)for(let col=0;col<5;col++){const w=new THREE.Mesh(new THREE.BoxGeometry(.42,.24,.03),towerGlass);w.position.set(center+3.2+col*.53,.4+row*.42,-.83);tower.add(w);}
+ tower.scale.y=.001;
+ const timerStart=performance.now(),duration=11500;let raf=0,finished=false;
  function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
+ function setCam(cx,cz,zoom,height){const aspect=Math.max(.5,innerWidth/Math.max(1,innerHeight)),span=grid+5;threeCamera.left=-span*aspect/2;threeCamera.right=span*aspect/2;threeCamera.top=span/2;threeCamera.bottom=-span/2;threeCamera.zoom=zoom;threeCamera.position.set(cx+height,height*.82,cz+height);threeCamera.lookAt(cx,1.0,cz);threeCamera.updateProjectionMatrix();}
  function frame(now){if(finished)return;const t=now-timerStart,p=t/duration;
-  // Cinematic progression: empty basement -> two desks -> staffed-looking workstation cluster -> renovation -> premium room -> tower/penthouse.
-  room.visible=p<.79;premiumRoom.visible=p>=.69;tower.visible=p>=.83;
-  const tier=p<.24?0:p<.42?1:p<.59?2:p<.78?3:4;
-  floor.material=tier>=3?mats.premium:mats.floor;backWall.material=tier>=3?mats.dark:mats.wall;sideWall.material=tier>=3?mats.dark:mats.wall;
-  windows.visible=tier>=1;ceilingLight.visible=tier>=2;ceilingLight.material=tier>=3?mats.gold:mats.premium;
-  const refurb=ease((p-.43)/.28);if(p>.43){room.scale.set(1+refurb*.05,1+refurb*.04,1+refurb*.05);mats.floor.color.setHex(tier>=3?0x8799aa:0x34485c);mats.wall.color.setHex(tier>=3?0x172635:0x31475a);}
-  tower.scale.y=Math.max(.01,ease((p-.82)/.14));tower.position.y=-2.8+tower.scale.y*2.8;
-  models.forEach(({holder,delay,duration:d})=>{const a=ease((t/1000-delay)/d);holder.scale.setScalar(Math.max(.001,a));});
-  penthouseDesk.scale.setScalar(Math.max(.001,ease((p-.79)/.09)));penthouseServer.scale.setScalar(Math.max(.001,ease((p-.84)/.08)));
-  if(p<.15){setCam(-1.8,.8,.82,10.8);}else if(p<.38){const a=ease((p-.15)/.23);setCam(-1.5+a*1.2,.5-a*.4,.82+a*.12,10.8-a*1.2);}else if(p<.69){const a=ease((p-.38)/.31);setCam(-.3+a*.25,.2-a*.4,.94+a*.04,9.6-a*.8);}else if(p<.84){const a=ease((p-.69)/.15);setCam(0,-.5+a*.1,1.02+a*.08,8.8-a*.8);}else{const a=ease((p-.84)/.16);setCam(3.2-a*2.8,-1.4+a*.9,.92+a*.08,10.4-a*1.4);}
+  room.visible=p<.73;upgradedRoom.visible=p>=.69;tower.visible=p>=.84;
+  if(p>.48&&p<.73){const a=ease((p-.48)/.25);room.scale.set(1+a*.025,1+a*.02,1+a*.025);}
+  stages.forEach(({g,delay,scale,duration:d})=>{const a=ease((t/1000-delay)/d);g.scale.setScalar(Math.max(.001,a*scale));});
+  tower.scale.y=Math.max(.001,ease((p-.83)/.13));tower.position.y=-3.5+tower.scale.y*3.5;
+  penthouseFurniture.forEach((g,i)=>{const a=ease((p-(.78+i*.025))/.09);g.scale.setScalar(Math.max(.001,a));});
+  if(p<.17)setCam(center-2,.8,.72,grid+5.2);
+  else if(p<.4){const a=ease((p-.17)/.23);setCam(center-1.7+a*1.35,.6-a*.4,.72+a*.15,grid+5.2-a*1.4);}
+  else if(p<.69){const a=ease((p-.4)/.29);setCam(center-.3+a*.35,.25-a*.5,.87+a*.13,grid+3.8-a*.8);}
+  else if(p<.84){const a=ease((p-.69)/.15);setCam(center,-.35+a*.1,1+a*.08,grid+3-a*.7);}
+  else{const a=ease((p-.84)/.16);setCam(center+2.4-a*2.3,-1.1+a*.7,.9+a*.12,grid+4-a*1.3);}
   const labels=["ПОДВАЛ · ПЕРВЫЙ ОФИС","ПЕРВОЕ РАБОЧЕЕ МЕСТО","КОМАНДА И ОБОРУДОВАНИЕ","РЕКОНСТРУКЦИЯ ОФИСА","НОВЫЙ ЭТАЖ","БИЗНЕС-ЦЕНТР","ПЕНТХАУС"];
   const ix=Math.min(labels.length-1,Math.floor(p*labels.length));label.textContent=labels[ix];label.style.opacity=p<.87?"1":"0";
-  const titleP=ease((p-.87)/.11);title.style.opacity=String(titleP);
-  keyLight.intensity=1.3+.25*Math.sin(p*Math.PI);fillLight.intensity=.5;threeAmbientLight.intensity=.65;
+  title.style.opacity=String(ease((p-.87)/.11));
+  keyLight.intensity=1.25+.28*Math.sin(p*Math.PI);fillLight.intensity=.55;threeAmbientLight.intensity=.7;
   threeRenderer.render(threeScene,threeCamera);
   if(t>=duration)finish();else raf=requestAnimationFrame(frame);
  }
@@ -3105,7 +3120,6 @@ function playOfficeGrowthCinematic(){
  skip.onclick=finish;overlay.onclick=e=>{if(e.target===overlay)finish();};
  raf=requestAnimationFrame(frame);
 }
-
 function openIntro(){
  if(intro){intro.classList.remove("leaving");intro.classList.add("show");const card=intro.querySelector(".intro-card");if(card){card.style.animation="none";void card.offsetWidth;card.style.animation="";}}
  if(gate)gate.classList.remove("show");

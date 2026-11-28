@@ -2301,14 +2301,57 @@ function employeePhysicalObstacles(ignoreObject=null){
 }
 function physicalPointBlocked(x,z,obstacles){return obstacles.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ);}
 function findControllerRoute(start,goal,layout,n=currentGridSize(),ignoreObject=null){
- const step=.25,obstacles=employeePhysicalObstacles(ignoreObject),floorBounds=(()=>{if(!threeFloorGroup)return{x:0,z:0,w:n,h:n};threeFloorGroup.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(threeFloorGroup);const p1=new THREE.Vector3(b.min.x,0,b.min.z),p2=new THREE.Vector3(b.max.x,0,b.max.z);threeScene.worldToLocal(p1);threeScene.worldToLocal(p2);return{x:Math.min(p1.x,p2.x),z:Math.min(p1.z,p2.z),w:Math.abs(p2.x-p1.x),h:Math.abs(p2.z-p1.z)}})();
- const minX=floorBounds.x+.08,minZ=floorBounds.z+.08,maxX=floorBounds.x+floorBounds.w-.08,maxZ=floorBounds.z+floorBounds.h-.08;
- const sx=Math.round((start.x-minX)/step),sy=Math.round((start.z-minZ)/step),gx=Math.round((goal.x-minX)/step),gy=Math.round((goal.z-minZ)/step),cols=Math.floor((maxX-minX)/step)+1,rows=Math.floor((maxZ-minZ)/step)+1;
- const valid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;const world=(x,y)=>({x:minX+x*step,z:minZ+y*step});
- const key=(x,y)=>x+","+y,queue=[{x:sx,y:sy}],prev=new Map([[key(sx,sy),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
- for(let qi=0;qi<queue.length;qi++){const cur=queue[qi];if(cur.x===gx&&cur.y===gy)break;for(const [dx,dy] of dirs){const x=cur.x+dx,y=cur.y+dy,k=key(x,y),p=world(x,y);if(prev.has(k)||!valid(x,y)||physicalPointBlocked(p.x,p.z,obstacles))continue;prev.set(k,key(cur.x,cur.y));queue.push({x,y});}}
- let dest={x:gx,y:gy};if(!prev.has(key(gx,gy))){let best=null;for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){const k=key(x,y);if(!prev.has(k))continue;const d=Math.hypot(x-gx,y-gy);if(!best||d<best.d)best={x,y,d};}if(!best)return null;dest={x:best.x,y:best.y};}
- const out=[];let k=key(dest.x,dest.y);while(k){const [x,y]=k.split(",").map(Number);out.push(world(x,y));k=prev.get(k);}return out.reverse();
+ const step=.25;
+ const obstacles=employeePhysicalObstacles(ignoreObject);
+ let floorBounds={x:0,z:0,w:n,h:n};
+ if(threeFloorGroup){
+  threeFloorGroup.updateMatrixWorld(true);
+  const floorBox=new THREE.Box3().setFromObject(threeFloorGroup);
+  const p1=new THREE.Vector3(floorBox.min.x,0,floorBox.min.z);
+  const p2=new THREE.Vector3(floorBox.max.x,0,floorBox.max.z);
+  threeScene.worldToLocal(p1);threeScene.worldToLocal(p2);
+  floorBounds={x:Math.min(p1.x,p2.x),z:Math.min(p1.z,p2.z),w:Math.abs(p2.x-p1.x),h:Math.abs(p2.z-p1.z)};
+ }
+ const minX=floorBounds.x+.08,minZ=floorBounds.z+.08;
+ const maxX=floorBounds.x+floorBounds.w-.08,maxZ=floorBounds.z+floorBounds.h-.08;
+ const cols=Math.floor((maxX-minX)/step)+1,rows=Math.floor((maxZ-minZ)/step)+1;
+ const sx=Math.max(0,Math.min(cols-1,Math.round((start.x-minX)/step)));
+ const sy=Math.max(0,Math.min(rows-1,Math.round((start.z-minZ)/step)));
+ const gx=Math.max(0,Math.min(cols-1,Math.round((goal.x-minX)/step)));
+ const gy=Math.max(0,Math.min(rows-1,Math.round((goal.z-minZ)/step)));
+ function cellKey(x,y){return x+","+y;}
+ function pointAt(x,y){return{x:minX+x*step,z:minZ+y*step};}
+ function inside(x,y){return x>=0&&y>=0&&x<cols&&y<rows;}
+ const queue=[{x:sx,y:sy}],prev=new Map();
+ prev.set(cellKey(sx,sy),null);
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let qi=0;qi<queue.length;qi++){
+  const cur=queue[qi];
+  if(cur.x===gx&&cur.y===gy)break;
+  for(let di=0;di<dirs.length;di++){
+   const nx=cur.x+dirs[di][0],ny=cur.y+dirs[di][1],k=cellKey(nx,ny);
+   if(!inside(nx,ny)||prev.has(k))continue;
+   const p=pointAt(nx,ny);
+   if(physicalPointBlocked(p.x,p.z,obstacles))continue;
+   prev.set(k,cellKey(cur.x,cur.y));queue.push({x:nx,y:ny});
+  }
+ }
+ let destX=gx,destY=gy;
+ if(!prev.has(cellKey(gx,gy))){
+  let bestDistance=Infinity;
+  for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){
+   const k=cellKey(x,y);if(!prev.has(k))continue;
+   const distance=Math.hypot(x-gx,y-gy);
+   if(distance<bestDistance){bestDistance=distance;destX=x;destY=y;}
+  }
+  if(!Number.isFinite(bestDistance))return null;
+ }
+ const path=[];let currentKey=cellKey(destX,destY);
+ while(currentKey!==null){
+  const pair=currentKey.split(",");const x=Number(pair[0]),y=Number(pair[1]);
+  path.push(pointAt(x,y));currentKey=prev.get(currentKey);
+ }
+ path.reverse();return path;
 }
 function updateAutoDoors(now=Date.now()){
  (threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door").forEach(g=>{

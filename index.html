@@ -1983,7 +1983,7 @@ class OfficeCharacterController{
  beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);const m=machine.getWorldPosition(new THREE.Vector3());this.target.set(m.x,0,m.z+.42);this.character.userData.state="walk";this.needType=type;this.phase="needTo";return true;}
  startReturnNeed(){this.character.userData.state="walk";this.phase="needReturning";}
  startReturn(){this.character.userData.state="walk";this.phase="returning";}
- move(t,dt){updateAutoDoors();const dx=t.x-this.character.position.x,dz=t.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.045){this.character.position.x=t.x;this.character.position.z=t.z;this._route=null;return true;}const layout=currentLayout(),targetChanged=!this._routeTarget||Math.hypot(this._routeTarget.x-t.x,this._routeTarget.z-t.z)>.12;if(targetChanged||!this._route||this._routeIndex>=this._route.length){this._route=findControllerRoute(this.character.position,t,layout);this._routeTarget=t.clone();this._routeIndex=1;if(!this._route||this._route.length<2)this._route=null;}let waypoint=this._route?.[this._routeIndex];if(waypoint){const wp=new THREE.Vector3(waypoint.x,0,waypoint.z);if(this.character.position.distanceTo(wp)<.12){this._routeIndex++;waypoint=this._route?.[this._routeIndex];}if(waypoint){const doors=(threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door");doors.forEach(g=>{const o=g.userData.object,ep=decorEdgePosition(o),dist=Math.hypot(this.character.position.x-ep.x,this.character.position.z-ep.z);if(dist<1.05)g.userData.openUntil=Date.now()+2200;});const vx=waypoint.x-this.character.position.x,vz=waypoint.z-this.character.position.z,vd=Math.hypot(vx,vz);if(vd>.03){this.character.rotation.y=Math.atan2(vx,vz);const step=Math.min(vd,this.speed*dt);this.character.position.x+=vx/vd*step;this.character.position.z+=vz/vd*step;return false;}}}const d2=Math.hypot(dx,dz);if(d2<.045){this.character.position.x=t.x;this.character.position.z=t.z;return true;}this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d2,this.speed*dt);this.character.position.x+=dx/d2*step;this.character.position.z+=dz/d2*step;return false;}
+ move(t,dt){updateAutoDoors();const dx=t.x-this.character.position.x,dz=t.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.045){this.character.position.x=t.x;this.character.position.z=t.z;this._route=null;return true;}const layout=currentLayout(),targetChanged=!this._routeTarget||Math.hypot(this._routeTarget.x-t.x,this._routeTarget.z-t.z)>.12;if(targetChanged||!this._route||this._routeIndex>=this._route.length){this._route=findControllerRoute(this.character.position,t,layout,currentGridSize(),this.deskGroup?.userData.object||this.object);this._routeTarget=t.clone();this._routeIndex=1;if(!this._route||this._route.length<2)this._route=null;}let waypoint=this._route?.[this._routeIndex];if(waypoint){const wp=new THREE.Vector3(waypoint.x,0,waypoint.z);if(this.character.position.distanceTo(wp)<.12){this._routeIndex++;waypoint=this._route?.[this._routeIndex];}if(waypoint){const doors=(threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door");doors.forEach(g=>{const o=g.userData.object,ep=decorEdgePosition(o),dist=Math.hypot(this.character.position.x-ep.x,this.character.position.z-ep.z);if(dist<1.05)g.userData.openUntil=Date.now()+2200;});const vx=waypoint.x-this.character.position.x,vz=waypoint.z-this.character.position.z,vd=Math.hypot(vx,vz);if(vd>.03){this.character.rotation.y=Math.atan2(vx,vz);const step=Math.min(vd,this.speed*dt);this.character.position.x+=vx/vd*step;this.character.position.z+=vz/vd*step;return false;}}}const d2=Math.hypot(dx,dz);if(d2<.045){this.character.position.x=t.x;this.character.position.z=t.z;return true;}this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d2,this.speed*dt);this.character.position.x+=dx/d2*step;this.character.position.z+=dz/d2*step;return false;}
  forceDock(){if(!this.character||!this.deskGroup)return;this.releaseCoffee();if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.phase="working";}
  dispose(){this.releaseCoffee();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);this.character=null;}
 }
@@ -2288,24 +2288,27 @@ function freeEmployeeCell(x,y,layout,desk,n=currentGridSize()){
  if(!validFloorCell(x,y,n))return false;
  return !layout.some(o=>o!==desk&&objectFootprintCells(o).some(cell=>cell.x===x&&cell.y===y));
 }
-function employeeWallBetween(a,b,layout){
- const dx=b.x-a.x,dy=b.y-a.y;
- if(Math.abs(dx)+Math.abs(dy)!==1)return true;
- const edge=dx!==0?"x:"+Math.min(a.x,b.x)+":"+a.y:"z:"+a.x+":"+Math.min(a.y,b.y);
- const wall=layout.find(o=>(o.type==="wall_partition"||o.type==="wall_door")&&o.edgeKey===edge);
- return !!wall&&wall.type==="wall_partition";
+function employeePhysicalObstacles(ignoreObject=null){
+ const obstacles=[];
+ (threeFurnitureGroup?.children||[]).forEach(g=>{
+  const o=g.userData.object;if(!o||o===ignoreObject||o.type==="wall_door"||o.type==="painting_1"||o.type==="painting_2"||o.type==="painting_3"||o.type==="entrance_door")return;
+  g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g);if(box.isEmpty())return;
+  const pts=[new THREE.Vector3(box.min.x,0,box.min.z),new THREE.Vector3(box.max.x,0,box.max.z)];
+  pts.forEach(p=>threeScene.worldToLocal(p));
+  obstacles.push({minX:Math.min(pts[0].x,pts[1].x)-.18,maxX:Math.max(pts[0].x,pts[1].x)+.18,minZ:Math.min(pts[0].z,pts[1].z)-.18,maxZ:Math.max(pts[0].z,pts[1].z)+.18,type:o.type});
+ });
+ return obstacles;
 }
-function findControllerRoute(start,goal,layout,n=currentGridSize()){
- const s={x:Math.max(0,Math.min(n-1,Math.floor(start.x))),y:Math.max(0,Math.min(n-1,Math.floor(start.z)))};
- let g={x:Math.max(0,Math.min(n-1,Math.floor(goal.x))),y:Math.max(0,Math.min(n-1,Math.floor(goal.z)))};if(!freeEmployeeCell(g.x,g.y,layout,null,n)){const alternatives=[];for(let x=0;x<n;x++)for(let y=0;y<n;y++)if(freeEmployeeCell(x,y,layout,null,n))alternatives.push({x,y,d:Math.abs(x-g.x)+Math.abs(y-g.y)});alternatives.sort((a,b)=>a.d-b.d);if(alternatives.length)g={x:alternatives[0].x,y:alternatives[0].y};}
- const key=(x,y)=>x+","+y,queue=[s],prev=new Map([[key(s.x,s.y),null]]);
- for(let qi=0;qi<queue.length;qi++){const cur=queue[qi];if(cur.x===g.x&&cur.y===g.y)break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=cur.x+dx,y=cur.y+dy,k=key(x,y),next={x,y};
-   if(prev.has(k)||!validFloorCell(x,y,n)||!freeEmployeeCell(x,y,layout,null,n)||employeeWallBetween(cur,next,layout))continue;
-   prev.set(k,key(cur.x,cur.y));queue.push(next);
-  }
- }
- const kgoal=key(g.x,g.y);if(!prev.has(kgoal))return null;const out=[];let k=kgoal;while(k){const [x,y]=k.split(",").map(Number);out.push({x:x+.5,z:y+.5});k=prev.get(k);}return out.reverse();
+function physicalPointBlocked(x,z,obstacles){return obstacles.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ);}
+function findControllerRoute(start,goal,layout,n=currentGridSize(),ignoreObject=null){
+ const step=.25,obstacles=employeePhysicalObstacles(ignoreObject),floorBounds=(()=>{if(!threeFloorGroup)return{x:0,z:0,w:n,h:n};threeFloorGroup.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(threeFloorGroup);const p1=new THREE.Vector3(b.min.x,0,b.min.z),p2=new THREE.Vector3(b.max.x,0,b.max.z);threeScene.worldToLocal(p1);threeScene.worldToLocal(p2);return{x:Math.min(p1.x,p2.x),z:Math.min(p1.z,p2.z),w:Math.abs(p2.x-p1.x),h:Math.abs(p2.z-p1.z)}})();
+ const minX=floorBounds.x+.08,minZ=floorBounds.z+.08,maxX=floorBounds.x+floorBounds.w-.08,maxZ=floorBounds.z+floorBounds.h-.08;
+ const sx=Math.round((start.x-minX)/step),sy=Math.round((start.z-minZ)/step),gx=Math.round((goal.x-minX)/step),gy=Math.round((goal.z-minZ)/step),cols=Math.floor((maxX-minX)/step)+1,rows=Math.floor((maxZ-minZ)/step)+1;
+ const valid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;const world=(x,y)=>({x:minX+x*step,z:minZ+y*step});
+ const key=(x,y)=>x+","+y,queue=[{x:sx,y:sy}],prev=new Map([[key(sx,sy),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let qi=0;qi<queue.length;qi++){const cur=queue[qi];if(cur.x===gx&&cur.y===gy)break;for(const [dx,dy] of dirs){const x=cur.x+dx,y=cur.y+dy,k=key(x,y),p=world(x,y);if(prev.has(k)||!valid(x,y)||physicalPointBlocked(p.x,p.z,obstacles))continue;prev.set(k,key(cur.x,cur.y));queue.push({x,y});}}
+ let dest={x:gx,y:gy};if(!prev.has(key(gx,gy))){let best=null;for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){const k=key(x,y);if(!prev.has(k))continue;const d=Math.hypot(x-gx,y-gy);if(!best||d<best.d)best={x,y,d};}if(!best)return null;dest={x:best.x,y:best.y};}
+ const out=[];let k=key(dest.x,dest.y);while(k){const [x,y]=k.split(",").map(Number);out.push(world(x,y));k=prev.get(k);}return out.reverse();
 }
 function updateAutoDoors(now=Date.now()){
  (threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door").forEach(g=>{

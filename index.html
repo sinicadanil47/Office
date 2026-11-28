@@ -61,7 +61,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 .upgrade-top{gap:10px}.upgrade-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}.upgrade-title-wrap .sprite-preview{width:64px;height:64px;flex-basis:64px;filter:drop-shadow(0 4px 8px #0007) drop-shadow(0 0 9px rgba(90,190,235,.16))}.upgrade-title-wrap b{display:block}.upgrade-title-wrap small{display:block;color:#9fb0c5;font-size:10px;margin-top:5px}
 
 /* Corporate development technology map */
-.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.nav-btn{font-size:8px;padding-left:1px;padding-right:1px}.nav-btn .ni{font-size:17px}body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:0.001ms!important;animation-iteration-count:1!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}
+.bottom-nav{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bottom-nav::-webkit-scrollbar{display:none}.nav-btn{flex:1 0 62px;font-size:8px;padding-left:1px;padding-right:1px}.nav-btn .ni{font-size:17px}body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:0.001ms!important;animation-iteration-count:1!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}
 .dev-map-shell{background:#0b1423;border:1px solid #293b55;border-radius:15px;overflow:hidden;position:relative}
 .dev-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#111d30;border-bottom:1px solid #283a54}
 .dev-map-toolbar small{font-size:9px;color:#92a5bd}.dev-map-tools{display:flex;gap:5px}.dev-map-tools button{background:#253650;border:1px solid #3a526f;border-radius:8px;width:30px;height:28px;font-weight:900}
@@ -197,7 +197,9 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
  </div>
  <div id="devMapDetail" class="dev-map-detail"></div>
  <div class="dev-map-note">Узлы открываются за игровую валюту и сохраняются. Этап II подключает бонус-заказы; следующие этапы повышают награды за контракты.</div>
-</section> <div class="section-head"><h2>Настройки</h2><span>УПРАВЛЕНИЕ ИГРОЙ</span></div>
+</section>
+<section class="page modal-page" id="page-settings">
+ <div class="section-head"><h2>Настройки</h2><span>УПРАВЛЕНИЕ ИГРОЙ</span></div>
  <div class="panel"><h3>Интерфейс</h3>
   <div class="settings-row"><div><b>Уменьшить анимации</b><small>Отключает переходы и декоративные движения интерфейса.</small></div><button class="settings-toggle" id="settingMotion" type="button" aria-pressed="false">ВЫКЛ</button></div>
   <div class="settings-row"><div><b>Тактильный отклик</b><small>Лёгкая вибрация при нажатии в Telegram.</small></div><button class="settings-toggle" id="settingHaptics" type="button" aria-pressed="true">ВКЛ</button></div>

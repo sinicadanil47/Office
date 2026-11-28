@@ -3060,13 +3060,19 @@ function sysadminPaintDesk(dg,broken){
 function sysadminStaticClear(x,z,ignore=[]){
  const n=currentGridSize();if(x<.08||z<.08||x>n-.08||z>n-.08)return false;
  for(const o of currentLayout()){if(ignore.includes(o)||o.type==="wall_door"||o.type==="entrance_door")continue;
-  for(const c of objectFootprintCells(o)){const pad=.27;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
+  for(const c of objectFootprintCells(o)){const pad=.12;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
  }
  return true;
 }
 function sysadminBuildRoute(start,end,ignore=[]){
  const n=currentGridSize(),step=.25,gridN=Math.ceil(n/step),toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),fromCell=c=>({x:c.x*step,z:c.y*step});
- const a=toCell(start),b=toCell(end),key=c=>c.x+","+c.y,queue=[a],prev=new Map([[key(a),null]]);
+ const a=toCell(start),requested=toCell(end),key=c=>c.x+","+c.y;
+ // Target may be inside the desk footprint or a blocked rounded grid cell.
+ // Snap to the closest reachable clear point near the requested interaction spot.
+ let b=null;for(let radius=0;radius<=7&&!b;radius++)for(let ox=-radius;ox<=radius&&!b;ox++)for(let oy=-radius;oy<=radius;oy++){
+  if(Math.max(Math.abs(ox),Math.abs(oy))!==radius)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN)continue;const p=fromCell(q);if(sysadminStaticClear(p.x,p.z,ignore)){b=q;break;}
+ }
+ if(!b)return[];const queue=[a],prev=new Map([[key(a),null]]);
  for(let qi=0;qi<queue.length;qi++){const c=queue[qi];if(key(c)===key(b))break;
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||prev.has(k))continue;const p=fromCell(q);if(!sysadminStaticClear(p.x,p.z,ignore))continue;prev.set(k,key(c));queue.push(q);}
  }
@@ -3076,11 +3082,11 @@ class SysadminRepairController{
  constructor(character,deskGroup,scene){
   this.character=character;this.deskGroup=deskGroup;this.scene=scene;this.targetDesk=null;
   this.phase="idle";this.timer=0;this.target=new THREE.Vector3();this.speed=1.25;this.route=[];this.routeIndex=0;
-  this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;
+  this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;this.routeFailures=0;this.progressPos=null;this.progressTimer=0;
  }
  move(dt){
   const ignore=[this.targetDesk,this.deskGroup?.userData.object,this.coffeeGroup?.userData.object].filter(Boolean);
-  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length)return false;}
+  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length){this.routeFailures++;return false;}this.routeFailures=0;}
   while(this.routeIndex<this.route.length){const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
    if(d<.07){this.routeIndex++;continue;}
    const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;

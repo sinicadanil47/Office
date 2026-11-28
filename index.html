@@ -2526,8 +2526,8 @@ function showUpgradeCard(index){
  if(o.type==="desk"){const pc=$("employeePortrait"),pr=pc.getContext("2d"),oldCtx=ctx,oldCellW=cellW;pc.width=116;pc.height=116;pr.setTransform(2,0,0,2,0,0);pr.clearRect(0,0,58,58);ctx=pr;cellW=18;drawWorker(29,51,"work",0,false);ctx=oldCtx;cellW=oldCellW;}
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
  if($("upgradeObject"))$("upgradeObject").onclick=()=>{
-  if(maxed)return;if(!freeUpgrade&&state.balance<baseCost){toast("Недостаточно средств");return;}
-  if(!freeUpgrade)state.balance-=baseCost;o.level=level+1;
+  if(maxed)return;if(!devFreeBuild&&state.balance<baseCost){toast("Недостаточно средств");return;}
+  if(!devFreeBuild)state.balance-=baseCost;o.level=level+1;
   if(!security&&!sysadmin)o.baseBonus=(o.baseBonus||0)+Math.max(1,Math.floor((TYPES[o.type].base||0)*.15));
   save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");renderAllFurniturePreviews();draw();toast(security?"Уровень отдела безопасности повышен до "+o.level:sysadmin?"Сисадмин теперь ремонтирует ПК до "+o.level+" уровня":"Уровень объекта повышен");
  };

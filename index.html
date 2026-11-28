@@ -1962,10 +1962,10 @@ function startOfficeEntryWalk(side){
  let veil=document.getElementById("officeEntryVeil");
  if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.01) 30%,rgba(0,0,0,.2) 100%);transition:opacity .35s ease";document.body.appendChild(veil);}
  let title=document.getElementById("officeEntryTitle");
- if(!title){title=document.createElement("div");title.id="officeEntryTitle";title.textContent="НАШИ ИГРЫ";title.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s ease;background:rgba(3,8,16,.18);font-size:clamp(30px,8vw,68px);font-weight:950;letter-spacing:.18em;color:#f4f7fb;text-shadow:0 8px 38px #000,0 0 24px #f59e0b66";document.body.appendChild(title);}
+ if(!title){title=document.createElement("div");title.id="officeEntryTitle";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";title.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s ease;background:rgba(3,8,16,.18);font-size:clamp(30px,8vw,68px);font-weight:950;letter-spacing:.18em;color:#f4f7fb;text-shadow:0 8px 38px #000,0 0 24px #f59e0b66";document.body.appendChild(title);}
  const nav=document.querySelector(".bottom-nav"),navDisplay=nav?nav.style.display:"";
  if(nav){nav.style.display="none";nav.setAttribute("aria-hidden","true");nav.querySelectorAll("button").forEach(b=>b.disabled=true);}
- veil.style.opacity=".16";title.style.opacity="0";title.textContent="НАШИ ИГРЫ";
+ veil.style.opacity=".16";title.style.opacity="0";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
  officeEntryWalk={start:performance.now(),duration:5600,side,outside,threshold,inside,rise,normalPos,normalTarget,doorWorld,forward,oldCamera,perspective};
  officeIntroCinematic=null;
  setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),380);

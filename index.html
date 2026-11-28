@@ -2096,6 +2096,8 @@ function agencyStaffClearSegment(agent,x0,z0,x1,z1){
  const radius=.065,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.025));
  for(let i=1;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
   for(const key of agent.blocked){const [cx,cy]=key.split(",").map(Number),rx=Math.max(cx,Math.min(cx+1,x)),rz=Math.max(cy,Math.min(cy+1,z));if(Math.hypot(x-rx,z-rz)<radius)return false;}
+  for(const other of threeAgencyStaffModels){if(other===agent||!other.holder)continue;if(Math.hypot(x-other.holder.position.x,z-other.holder.position.z)<.29)return false;}
+  for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.29)return false;}
  }
  return true;
 }
@@ -2126,7 +2128,7 @@ function agencyStaffUpdate(agent,dt,time){
    agent.holder.position.x=cx;agent.holder.position.z=cz;
    agent.stuckTimer=(agent.stuckTimer||0)+dt;
    agent.character.userData.state="walk";
-   if(agent.stuckTimer>1.1){agent.path=agencyStaffPath(agent.cell,agent.target||agent.cell,agent.grid,new Set());agent.pathIndex=0;agent.stuckTimer=0;}
+   if(agent.stuckTimer>1.1){agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.05;agent.stuckTimer=0;}
    return;
   }
  }else{agent.holder.position.x=nx;agent.holder.position.z=nz;}
@@ -3112,7 +3114,7 @@ class SysadminRepairController{
   this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;this.routeFailures=0;this.progressPos=null;this.progressTimer=0;
  }
  move(dt){
-  const ignore=[this.targetDesk,this.deskGroup?.userData.object,this.coffeeGroup?.userData.object].filter(Boolean);
+  const ignore=this.phase==="return"?[this.deskGroup?.userData.object].filter(Boolean):[];
   if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length){this.routeFailures++;const n=currentGridSize(),sx=this.character.position.x,sz=this.character.position.z,tx=Math.max(.14,Math.min(n-.14,this.target.x)),tz=Math.max(.14,Math.min(n-.14,this.target.z)),dx=tx-sx,dz=tz-sz,d=Math.hypot(dx,dz);if(d>.06&&this.routeFailures>=2){const creep=Math.min(.018,this.speed*dt*.12),cx=Math.max(.14,Math.min(n-.14,sx+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,sz+dz/d*creep));this.character.position.set(cx,0,cz);this.progressTimer=(this.progressTimer||0)+dt;if(this.progressTimer>2){this.routeFailures=0;this.progressTimer=0;}}return false;}this.routeFailures=0;}
   while(this.routeIndex<this.route.length){const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
    if(d<.07){this.routeIndex++;continue;}
@@ -3142,7 +3144,11 @@ class SysadminRepairController{
  startRepair(desk){
   const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===desk);if(!dg)return false;
   this.targetDesk=desk;this.route=[];this.routeIndex=0;this.scene.attach(this.character);this.character.position.y=0;
-  const p=dg.getWorldPosition(new THREE.Vector3());p.x+=.48;p.z+=.18;p.y=0;this.target.copy(this.worldToSceneTarget(p));
+  // Choose a reachable interaction point OUTSIDE the broken desk footprint.
+  const candidates=[];objectFootprintCells(desk).forEach(c=>[[c.x+1,c.y+.5],[c.x-.2,c.y+.5],[c.x+.5,c.y+1],[c.x+.5,c.y-.2]].forEach(([x,z])=>candidates.push({x,z})));
+  const start=this.character.position.clone();let best=null,bestRoute=null;
+  for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));if(!sysadminStaticClear(local.x,local.z,[]))continue;const route=sysadminBuildRoute(start,local,[]);if(route.length&&(!bestRoute||route.length<bestRoute.length)){best=local;bestRoute=route;}}
+  if(!best){this.phase="idle";return false;}this.target.copy(best);this.route=bestRoute;this.routeIndex=0;
   this.character.userData.state="walk";this.phase="toDesk";return true;
  }
  startCoffee(){

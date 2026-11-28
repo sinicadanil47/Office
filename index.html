@@ -258,7 +258,7 @@ const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");
 let officeSettings={reduceMotion:false,haptics:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
 const tgUser=tg?.initDataUnsafe?.user||null;
 const isDevTelegramUser=!!tgUser&&String(tgUser.id)==="9250724696";
-let devUnlocked=isDevTelegramUser,devFreeBuild=false,devTitleTapCount=0,devTitleTapTimer=0;
+let devUnlocked=isDevTelegramUser,devFreeBuild=(localStorage.getItem('office_dev_free_build')==='1'),devTitleTapCount=0,devTitleTapTimer=0;
 function setDevAccess(enabled){devUnlocked=!!enabled;$("devButton").style.display=devUnlocked?"block":"none";if(!devUnlocked)$("devModal").classList.remove("show");}
 function devAccountInfo(){const id=tgUser?String(tgUser.id):"не Telegram";const auth=tgUser?(isDevTelegramUser?"Telegram ID подтверждён (постоянная авторизация)":"нет Dev-доступа"):"гостевой режим";const cloud=cloudReady?"облако: синхронизировано":(db?"облако: не подтверждено":"облако: клиент Supabase не загружен");const local=localStorage.getItem(KEY)!==null?"локальное сохранение: найдено":"локальное сохранение: пока нет";const err=cloudError?("<br><b>Ошибка облака:</b> "+String(cloudError).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))):"";return "<b>Telegram ID:</b> "+id+"<br><b>Username:</b> "+(tgUser?.username?"@"+tgUser.username:"—")+"<br><b>Dev авторизация:</b> "+auth+"<br><b>Профиль:</b> "+playerId+"<br><b>Сохранение:</b> "+cloud+" · "+local+err;}
 function copyDevTelegramId(){const id=tgUser?.id?String(tgUser.id):"";if(!id){toast("Вы открыли игру не через Telegram");return;}const fallback=()=>{const ta=document.createElement("textarea");ta.value=id;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Telegram ID скопирован");}catch(e){toast("Telegram ID: "+id);}ta.remove();};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>toast("Telegram ID скопирован")).catch(fallback);else fallback();}
@@ -2676,7 +2676,7 @@ $("devButton").addEventListener("click",openDevPanel);$("devCopyTelegramId").add
 $("devClose").addEventListener("click",closeDevPanel);
 $("devModal").addEventListener("click",e=>{if(e.target===$("devModal"))closeDevPanel();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dev3dModal").classList.contains("show"))dev3dClose();else if(e.key==="Escape"&&$("devModal").classList.contains("show"))closeDevPanel();});
-$("devFreeBuild").addEventListener("click",()=>{devFreeBuild=!devFreeBuild;window.__officeFreeBuild=devFreeBuild;updateDevPanel();toast(devFreeBuild?"Бесплатная стройка и апгрейд включены — $0":"Бесплатный режим выключен — обычная стоимость");haptic();});
+$("devFreeBuild").addEventListener("click",()=>{devFreeBuild=!devFreeBuild;localStorage.setItem("office_dev_free_build",devFreeBuild?"1":"0");window.__officeFreeBuild=devFreeBuild;updateDevPanel();toast(devFreeBuild?"Бесплатная стройка и апгрейд включены — $0":"Бесплатный режим выключен — обычная стоимость");haptic();});
 $("devFloorGrid").addEventListener("click",e=>{
  const b=e.target.closest("[data-dev-floor]");if(!b||!devUnlocked)return;
  const tier=Number(b.dataset.devFloor),target=FLOORS[tier];if(!target)return;

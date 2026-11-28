@@ -4082,8 +4082,8 @@ class SysadminRepairController{
    if(d<.06){this.character.position.x=wp.x;this.character.position.z=wp.z;this.routeIndex++;continue;}
    this.character.rotation.y=Math.atan2(dx,dz)+Math.PI;
    const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;
-   if(sysadminNavClear(nx,nz,this.targetDesk?[this.targetDesk]:[])){this.character.position.x=nx;this.character.position.z=nz;}
-   else {this.route=sysadminFindPath(this.character.position,this.target,this.targetDesk?[this.targetDesk]:[]);this.routeIndex=0;if(!this.route.length)return false;}
+   if(sysadminNavClear(nx,nz,[this.deskGroup.userData.object])){this.character.position.x=nx;this.character.position.z=nz;}
+   else {this.route=sysadminFindPath(this.character.position,this.target,[this.deskGroup.userData.object]);this.routeIndex=0;if(!this.route.length)return false;}
    return false;
   }
   return true;
@@ -4095,14 +4095,14 @@ class SysadminRepairController{
   const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===desk);if(!dg)return false;
   const approach=sysadminApproachPoint(dg,this.character);if(!approach)return false;
   this.targetDesk=desk;this.scene.attach(this.character);this.character.position.y=0;
-  if(!this.setRoute(new THREE.Vector3(approach.x,0,approach.z),[desk])){this.targetDesk=null;return false;}
+  if(!this.setRoute(new THREE.Vector3(approach.x,0,approach.z),[this.deskGroup.userData.object])){this.targetDesk=null;return false;}
   this.character.userData.state="walk";this.phase="toDesk";return true;
  }
  startCoffee(){
   const coffee=threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="coffee");if(!coffee)return false;
   const approach=sysadminApproachPoint(coffee,this.character);if(!approach)return false;
   this.coffeeGroup=coffee;this.scene.attach(this.character);this.character.position.y=0;
-  if(!this.setRoute(new THREE.Vector3(approach.x,0,approach.z),[])){this.coffeeGroup=null;return false;}
+  if(!this.setRoute(new THREE.Vector3(approach.x,0,approach.z),[this.deskGroup.userData.object])){this.coffeeGroup=null;return false;}
   this.character.userData.state="walk";this.phase="coffeeTo";this.nextCoffeeAt=Date.now()+90000+Math.random()*60000;return true;
  }
  update(dt,time){

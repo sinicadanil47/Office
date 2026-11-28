@@ -3056,13 +3056,14 @@ class SysadminRepairController{
   this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;
  }
  move(dt){
-  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,[this.targetDesk].filter(Boolean));this.routeIndex=0;if(!this.route.length)return false;}
+  const ignore=[this.targetDesk,this.deskGroup?.userData.object,this.coffeeGroup?.userData.object].filter(Boolean);
+  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length)return false;}
   while(this.routeIndex<this.route.length){const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
    if(d<.07){this.routeIndex++;continue;}
    const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;
    const samples=Math.max(1,Math.ceil(step/.035));let clear=true;
-   for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,[this.targetDesk].filter(Boolean))){clear=false;break;}}
-   if(!clear){this.route=sysadminBuildRoute(this.character.position,this.target,[this.targetDesk].filter(Boolean));this.routeIndex=0;return false;}
+   for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,ignore)){clear=false;break;}}
+   if(!clear){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;return false;}
    this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;
   }
   return Math.hypot(this.target.x-this.character.position.x,this.target.z-this.character.position.z)<.12;

@@ -1983,7 +1983,7 @@ class OfficeCharacterController{
  beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);const m=machine.getWorldPosition(new THREE.Vector3());this.target.set(m.x,0,m.z+.42);this.character.userData.state="walk";this.needType=type;this.phase="needTo";return true;}
  startReturnNeed(){this.character.userData.state="walk";this.phase="needReturning";}
  startReturn(){this.character.userData.state="walk";this.phase="returning";}
- move(t,dt){const dx=t.x-this.character.position.x,dz=t.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.045){this.character.position.x=t.x;this.character.position.z=t.z;return true;}this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d,this.speed*dt);this.character.position.x+=dx/d*step;this.character.position.z+=dz/d*step;return false;}
+ move(t,dt){updateAutoDoors();const dx=t.x-this.character.position.x,dz=t.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.045){this.character.position.x=t.x;this.character.position.z=t.z;this._route=null;return true;}const layout=currentLayout(),targetChanged=!this._routeTarget||Math.hypot(this._routeTarget.x-t.x,this._routeTarget.z-t.z)>.12;if(targetChanged||!this._route||this._routeIndex>=this._route.length){this._route=findControllerRoute(this.character.position,t,layout);this._routeTarget=t.clone();this._routeIndex=1;if(!this._route||this._route.length<2)this._route=null;}let waypoint=this._route?.[this._routeIndex];if(waypoint){const wp=new THREE.Vector3(waypoint.x,0,waypoint.z);if(this.character.position.distanceTo(wp)<.12){this._routeIndex++;waypoint=this._route?.[this._routeIndex];}if(waypoint){const doors=(threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door");doors.forEach(g=>{const o=g.userData.object,ep=decorEdgePosition(o),dist=Math.hypot(this.character.position.x-ep.x,this.character.position.z-ep.z);if(dist<1.05)g.userData.openUntil=Date.now()+2200;});const vx=waypoint.x-this.character.position.x,vz=waypoint.z-this.character.position.z,vd=Math.hypot(vx,vz);if(vd>.03){this.character.rotation.y=Math.atan2(vx,vz);const step=Math.min(vd,this.speed*dt);this.character.position.x+=vx/vd*step;this.character.position.z+=vz/vd*step;return false;}}}const d2=Math.hypot(dx,dz);if(d2<.045){this.character.position.x=t.x;this.character.position.z=t.z;return true;}this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d2,this.speed*dt);this.character.position.x+=dx/d2*step;this.character.position.z+=dz/d2*step;return false;}
  forceDock(){if(!this.character||!this.deskGroup)return;this.releaseCoffee();if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.phase="working";}
  dispose(){this.releaseCoffee();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);this.character=null;}
 }
@@ -2023,7 +2023,7 @@ const DECOR_TYPES=new Set([...DECOR_FLOOR_TYPES,...DECOR_WALL_TYPES,...DECOR_PAI
 function isDecorType(t){return DECOR_TYPES.has(t);}
 function decorEdgeKey(x,y,rot){return (rot%2===0?"z":"x")+":"+x+":"+y;}
 function decorEdgePosition(o){const r=(Number(o.rot)||0)%2;return r===0?{x:o.x+.5,z:o.y}:{x:o.x,z:o.y+.5};}
-function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;if(o.type==="wall_partition")model=DecorModels.createPartitionWall(1);else if(o.type==="wall_door")model=DecorModels.createPartitionWallWithDoor(1);else if(o.type==="entrance_door"){model=DecorModels.createEntranceDoor(1);model.scale.y=.42;}else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_"))model=DecorModels.createPottedPlant(o.type.replace("plant_",""));else if(o.type==="bookshelf")model=DecorModels.createBookshelf();if(model)g.add(model);g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(o.type==="wall_partition"||o.type==="wall_door"){const p=decorEdgePosition(o);g.position.set(p.x,0,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}if(o.type==="wall_partition"||o.type==="wall_door")g.position.y=0.006;return g;}
+function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;if(o.type==="wall_partition")model=DecorModels.createPartitionWall(1);else if(o.type==="wall_door")model=DecorModels.createPartitionWallWithDoor(1);else if(o.type==="entrance_door"){model=DecorModels.createEntranceDoor(1);model.scale.y=.42;}else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_"))model=DecorModels.createPottedPlant(o.type.replace("plant_",""));else if(o.type==="bookshelf")model=DecorModels.createBookshelf();if(model){g.add(model);if(o.type==="wall_door"){g.userData.doorLeaf=model.children.find(ch=>ch.isMesh&&ch.material?.color?.getHex?.()===0x92400e)||model.children.find(ch=>ch.isMesh&&ch.geometry?.type==="BoxGeometry"&&Math.abs(ch.geometry.parameters?.width||0)<.5);g.userData.doorOpenAmount=0;g.userData.openUntil=0;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(o.type==="wall_partition"||o.type==="wall_door"){const p=decorEdgePosition(o);g.position.set(p.x,0,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}if(o.type==="wall_partition"||o.type==="wall_door")g.position.y=0.006;return g;}
 let threeAgencyStaffModels=[];
 function createAgencyStaffBadge(role){
  const c=document.createElement("canvas");c.width=160;c.height=48;const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,23,42,.9)";ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(144,4);ctx.quadraticCurveTo(156,4,156,16);ctx.lineTo(156,32);ctx.quadraticCurveTo(156,44,144,44);ctx.lineTo(16,44);ctx.quadraticCurveTo(4,44,4,32);ctx.lineTo(4,16);ctx.quadraticCurveTo(4,4,16,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(role.name.toUpperCase(),80,25);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(.42,.13,1);sprite.position.y=.82;return sprite;
@@ -2287,6 +2287,32 @@ function validFloorCell(x,y,n=currentGridSize()){return Number.isInteger(x)&&Num
 function freeEmployeeCell(x,y,layout,desk,n=currentGridSize()){
  if(!validFloorCell(x,y,n))return false;
  return !layout.some(o=>o!==desk&&objectFootprintCells(o).some(cell=>cell.x===x&&cell.y===y));
+}
+function employeeWallBetween(a,b,layout){
+ const dx=b.x-a.x,dy=b.y-a.y;
+ if(Math.abs(dx)+Math.abs(dy)!==1)return true;
+ const edge=dx!==0?"x:"+Math.min(a.x,b.x)+":"+a.y:"z:"+a.x+":"+Math.min(a.y,b.y);
+ const wall=layout.find(o=>(o.type==="wall_partition"||o.type==="wall_door")&&o.edgeKey===edge);
+ return !!wall&&wall.type==="wall_partition";
+}
+function findControllerRoute(start,goal,layout,n=currentGridSize()){
+ const s={x:Math.max(0,Math.min(n-1,Math.floor(start.x))),y:Math.max(0,Math.min(n-1,Math.floor(start.z)))};
+ const g={x:Math.max(0,Math.min(n-1,Math.floor(goal.x))),y:Math.max(0,Math.min(n-1,Math.floor(goal.z)))};
+ const key=(x,y)=>x+","+y,queue=[s],prev=new Map([[key(s.x,s.y),null]]);
+ for(let qi=0;qi<queue.length;qi++){const cur=queue[qi];if(cur.x===g.x&&cur.y===g.y)break;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=cur.x+dx,y=cur.y+dy,k=key(x,y),next={x,y};
+   if(prev.has(k)||!validFloorCell(x,y,n)||!freeEmployeeCell(x,y,layout,null,n)||employeeWallBetween(cur,next,layout))continue;
+   prev.set(k,key(cur.x,cur.y));queue.push(next);
+  }
+ }
+ const kgoal=key(g.x,g.y);if(!prev.has(kgoal))return null;const out=[];let k=kgoal;while(k){const [x,y]=k.split(",").map(Number);out.push({x:x+.5,z:y+.5});k=prev.get(k);}return out.reverse();
+}
+function updateAutoDoors(now=Date.now()){
+ (threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door").forEach(g=>{
+  const leaf=g.userData.doorLeaf;if(!leaf)return;const desired=now<(g.userData.openUntil||0)?1:0;
+  g.userData.doorOpenAmount+=(desired-g.userData.doorOpenAmount)*.14;
+  leaf.rotation.y=.3+g.userData.doorOpenAmount*1.25;
+ });
 }
 function findEmployeePath(start,goal,layout,desk,n=currentGridSize()){
  const key=(x,y)=>x+","+y,queue=[{x:start.x,y:start.y}],prev=new Map([[key(start.x,start.y),null]]);
@@ -3009,14 +3035,12 @@ class SysadminRepairController{
   return {minX:Math.min(corners[0].x,corners[1].x)+.42,maxX:Math.max(corners[0].x,corners[1].x)-.42,minZ:Math.min(corners[0].z,corners[1].z)+.42,maxZ:Math.max(corners[0].z,corners[1].z)-.42};
  }
  move(dt){
-  const b=this.floorBounds();
-  if(b){this.target.x=Math.max(b.minX,Math.min(b.maxX,this.target.x));this.target.z=Math.max(b.minZ,Math.min(b.maxZ,this.target.z));}
-  const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);
-  if(!Number.isFinite(d)||d<.055)return true;
-  this.character.rotation.y=Math.atan2(dx,dz);
-  const step=Math.min(d,this.speed*dt);this.character.position.x+=dx/d*step;this.character.position.z+=dz/d*step;
-  if(b){this.character.position.x=Math.max(b.minX,Math.min(b.maxX,this.character.position.x));this.character.position.z=Math.max(b.minZ,Math.min(b.maxZ,this.character.position.z));}
-  return false;
+  updateAutoDoors();const b=this.floorBounds();if(b){this.target.x=Math.max(b.minX,Math.min(b.maxX,this.target.x));this.target.z=Math.max(b.minZ,Math.min(b.maxZ,this.target.z));}
+  const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);if(!Number.isFinite(d)||d<.055)return true;
+  const layout=currentLayout(),changed=!this._routeTarget||this._routeTarget.distanceTo(this.target)>.12;
+  if(changed||!this._route||this._routeIndex>=this._route.length){this._route=findControllerRoute(this.character.position,this.target,layout);this._routeTarget=this.target.clone();this._routeIndex=1;if(!this._route||this._route.length<2)this._route=null;}
+  let wp=this._route?.[this._routeIndex];if(wp){const p=new THREE.Vector3(wp.x,0,wp.z);if(this.character.position.distanceTo(p)<.12){this._routeIndex++;wp=this._route?.[this._routeIndex];}if(wp){(threeFurnitureGroup?.children||[]).filter(g=>g.userData.object?.type==="wall_door").forEach(g=>{const ep=decorEdgePosition(g.userData.object);if(Math.hypot(this.character.position.x-ep.x,this.character.position.z-ep.z)<1.05)g.userData.openUntil=Date.now()+2200;});const vx=wp.x-this.character.position.x,vz=wp.z-this.character.position.z,vd=Math.hypot(vx,vz);if(vd>.03){this.character.rotation.y=Math.atan2(vx,vz);const step=Math.min(vd,this.speed*dt);this.character.position.x+=vx/vd*step;this.character.position.z+=vz/vd*step;return false;}} 
+  this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d,this.speed*dt);this.character.position.x+=dx/d*step;this.character.position.z+=dz/d*step;return false;
  }
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}
  seatTarget(){this.deskGroup.updateMatrixWorld(true);const p=this.deskGroup.userData.seatLocalPos.clone();this.deskGroup.localToWorld(p);p.y=0;return this.worldToSceneTarget(p);}

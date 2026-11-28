@@ -1944,42 +1944,13 @@ let threeCameraCacheKey="",officeIntroCinematic=null;
 function startOfficeIntroCinematic(){officeIntroCinematic={start:performance.now(),duration:1900,fromZoom:.78,toZoom:Math.min(1.12,cameraZoom),fromLift:2.35,toLift:1.75};threeCameraCacheKey="";}
 let officeEntryWalk=null;
 function startOfficeEntryWalk(side){
- const n=currentGridSize(),center=n/2;
- const door=threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="entrance_door");
- const doorWorld=door?door.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(center,0,center);
- // Entrance sides map to the actual wall opening: left is the x=0 wall, right is z=0.
- const forward=new THREE.Vector3(side==="left"?1:0,0,side==="right"?1:0);
- if(door){door.updateMatrixWorld(true);doorWorld.copy(door.getWorldPosition(new THREE.Vector3()));}
- forward.normalize();
- const outside=doorWorld.clone().addScaledVector(forward,-3.1);outside.y=1.62;
- const threshold=doorWorld.clone().addScaledVector(forward,-.12);threshold.y=1.62;
- const inside=doorWorld.clone().addScaledVector(forward,2.25);inside.y=1.62;
- const rise=inside.clone().add(new THREE.Vector3(0,3.25,0));
- const normalPos=new THREE.Vector3(center+(n+5)*1.75,(n+5)*1.75,center+(n+5)*1.75);
- const normalTarget=new THREE.Vector3(center,0,center);
- const oldCamera=threeCamera;
- const perspective=new THREE.PerspectiveCamera(68,Math.max(.5,threeWidth/Math.max(1,threeHeight)),.08,200);
- perspective.position.copy(outside);perspective.lookAt(doorWorld.clone().addScaledVector(forward,1.2));
- threeCamera=perspective;threeCameraCacheKey="";
- let veil=document.getElementById("officeEntryVeil");
- if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.01) 30%,rgba(0,0,0,.2) 100%);transition:opacity .35s ease";document.body.appendChild(veil);}
- let title=document.getElementById("officeEntryTitle");
- if(!title){title=document.createElement("div");title.id="officeEntryTitle";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";title.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s ease;background:rgba(3,8,16,.18);font-size:clamp(30px,8vw,68px);font-weight:950;letter-spacing:.18em;color:#f4f7fb;text-shadow:0 8px 38px #000,0 0 24px #f59e0b66";document.body.appendChild(title);}
- const nav=document.querySelector(".bottom-nav"),navDisplay=nav?nav.style.display:"",hud=document.querySelector(".top-hud"),hudDisplay=hud?hud.style.display:"";
- if(nav){nav.style.display="none";nav.setAttribute("aria-hidden","true");nav.querySelectorAll("button").forEach(b=>b.disabled=true);}
- if(hud){hud.style.display="none";hud.setAttribute("aria-hidden","true");}
- // Add temporary far-side walls for the cinematic so the office never appears open into empty space.
- const shell=new THREE.Group(),wallMat=mat(0xd8d8d5,.96,0),wallH=2.45,th=.16;
- const wall=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.receiveShadow=true;shell.add(m);};
- wall(n,wallH,th,n/2,wallH/2,n+.06);wall(th,wallH,n,n+.06,wallH/2,n/2);
- threeFloorGroup?.add(shell);
- veil.style.opacity=".16";title.style.opacity="0";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
- officeEntryWalk={start:performance.now(),duration:5600,side,outside,threshold,inside,rise,normalPos,normalTarget,doorWorld,forward,oldCamera,perspective};
- officeIntroCinematic=null;
- setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),380);
- setTimeout(()=>{title.style.opacity="1";},5050);
- setTimeout(()=>{title.style.opacity="0";veil.style.opacity="0";},6200);
- setTimeout(()=>{if(threeCamera===perspective)threeCamera=oldCamera;officeEntryWalk=null;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();if(shell.parent)shell.parent.remove(shell);if(nav){nav.style.display=navDisplay;nav.removeAttribute("aria-hidden");nav.querySelectorAll("button").forEach(b=>b.disabled=false);}if(hud){hud.style.display=hudDisplay;hud.removeAttribute("aria-hidden");}},7000);
+ // Startup reveal: no camera fly-through or title cinematic; only open the entrance doors.
+ const nav=document.querySelector(".bottom-nav"),hud=document.querySelector(".top-hud");
+ if(nav){nav.style.display="";nav.removeAttribute("aria-hidden");nav.querySelectorAll("button").forEach(b=>b.disabled=false);}
+ if(hud){hud.style.display="";hud.removeAttribute("aria-hidden");}
+ officeEntryWalk=null;
+ threeCameraCacheKey="";
+ if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();
  requestThreeRender();
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
@@ -3151,16 +3122,8 @@ function playOfficeGrowthCinematic(){
 }
 function openIntro(){
  if(gate)gate.classList.remove("show");
- // Keep the corporation-start screen visible while the 3D engine initializes.
- if(window.__officeIntro3D){playOfficeGrowthCinematic();return;}
+ // Keep the simple centered start screen; the growth montage is intentionally disabled.
  if(intro)intro.classList.add("show");
- if(!window.__officeIntroWaiting3D){
-  window.__officeIntroWaiting3D=true;
-  window.addEventListener("office3d-ready",function(){
-   window.__officeIntroWaiting3D=false;
-   playOfficeGrowthCinematic();
-  },{once:true});
- }
 }
 function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);

@@ -261,10 +261,15 @@ function showOfficeFatal(msg,source,line,col,error){
  var box=document.getElementById("officeFatalDiagnostic"),out=document.getElementById("officeFatalText");
  if(!box||!out)return;
  box.classList.add("show");
- out.textContent=String(msg||"Неизвестная ошибка")+(source?"\\nФайл: "+source:"")+(line?"\\nСтрока: "+line:"")+(col?"\\nКолонка: "+col:"")+(error&&error.stack?"\\n\\n"+error.stack:"");
+ var parts=[String(msg||"Неизвестная ошибка")];
+ if(source)parts.push("Файл: "+source);
+ if(line)parts.push("Строка: "+line);
+ if(col)parts.push("Колонка: "+col);
+ if(error&&error.stack)parts.push(error.stack);
+ out.textContent=parts.join(String.fromCharCode(10));
 }
 window.addEventListener("error",function(e){if(e.error||e.message)showOfficeFatal(e.message,e.filename,e.lineno,e.colno,e.error);},true);
-window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhandled Promise: "+(e.reason&&e.reason.message||e.reason), "",0,0,e.reason);});
+window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhandled Promise: "+(e.reason&&e.reason.message||e.reason),"",0,0,e.reason);});
 })();
 </script>
 <script>

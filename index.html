@@ -2991,10 +2991,10 @@ if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
 try{
- const saved=localStorage.getItem("office_intro_pending");
- const raw=localStorage.getItem("office_player_v1");
- if(saved==="1"||(!raw&&!localStorage.getItem("office_intro_seen"))){openIntro();}
- else if(gate&&!gate.classList.contains("show"))gate.classList.remove("show");
+ const pending=localStorage.getItem("office_intro_pending")==="1";
+ let hasDoor=false;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("corporate_skyscraper_v1")){const v=JSON.parse(localStorage.getItem(k)||"null");if(v&&(v.entranceDoorSide==="left"||v.entranceDoorSide==="right"))hasDoor=true;}}}catch(e){}
+ if(pending||(!hasDoor&&!localStorage.getItem("office_intro_seen"))){openIntro();}
+ else if(gate){gate.classList.toggle("show",!hasDoor);if(!hasDoor)gate.style.display="";}
 }catch(e){}
 })();
 </script>

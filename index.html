@@ -2999,11 +2999,23 @@ class SysadminRepairController{
   this.phase="idle";this.timer=0;this.target=new THREE.Vector3();this.speed=1.25;
   this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;
  }
+ floorBounds(){
+  const fg=typeof threeFloorGroup!=="undefined"?threeFloorGroup:null;
+  if(!fg)return null;
+  fg.updateMatrixWorld(true);this.scene.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(fg);if(box.isEmpty())return null;
+  const corners=[new THREE.Vector3(box.min.x,0,box.min.z),new THREE.Vector3(box.max.x,0,box.max.z)];
+  corners.forEach(p=>this.scene.worldToLocal(p));
+  return {minX:Math.min(corners[0].x,corners[1].x)+.42,maxX:Math.max(corners[0].x,corners[1].x)-.42,minZ:Math.min(corners[0].z,corners[1].z)+.42,maxZ:Math.max(corners[0].z,corners[1].z)-.42};
+ }
  move(dt){
+  const b=this.floorBounds();
+  if(b){this.target.x=Math.max(b.minX,Math.min(b.maxX,this.target.x));this.target.z=Math.max(b.minZ,Math.min(b.maxZ,this.target.z));}
   const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);
-  if(d<.055)return true;
+  if(!Number.isFinite(d)||d<.055)return true;
   this.character.rotation.y=Math.atan2(dx,dz);
   const step=Math.min(d,this.speed*dt);this.character.position.x+=dx/d*step;this.character.position.z+=dz/d*step;
+  if(b){this.character.position.x=Math.max(b.minX,Math.min(b.maxX,this.character.position.x));this.character.position.z=Math.max(b.minZ,Math.min(b.maxZ,this.character.position.z));}
   return false;
  }
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}

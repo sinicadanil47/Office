@@ -1945,8 +1945,9 @@ function startOfficeIntroCinematic(){officeIntroCinematic={start:performance.now
 let officeEntryWalk=null;
 function startOfficeEntryWalk(side){
  const n=currentGridSize(),center=n/2,doorX=side==="left"?center-.8:center+.8,doorZ=side==="left"?-.45:center-.45;
- const veil=document.getElementById("officeEntryVeil");
- if(veil){veil.classList.add("active");}
+ let veil=document.getElementById("officeEntryVeil");
+ if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.02) 28%,rgba(0,0,0,.52) 100%);transition:opacity .55s ease;";document.body.appendChild(veil);}
+ veil.classList.add("active");veil.style.opacity="1";
  officeEntryWalk={start:performance.now(),duration:4400,side,fromX:center,fromZ:center,
   doorX:center*.42+doorX*.58,doorZ:center*.42+doorZ*.58,
   fromZoom:Math.min(1.02,cameraZoom),doorZoom:Math.min(1.26,Math.max(1.12,cameraZoom)),
@@ -1954,7 +1955,7 @@ function startOfficeEntryWalk(side){
  officeIntroCinematic=null;threeCameraCacheKey="";
  // Сначала камера подводит игрока к входу, затем дверь открывается, и только после этого начинается проход.
  setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),1450);
- setTimeout(()=>{if(veil)veil.classList.remove("active");},3650);
+ setTimeout(()=>{if(veil){veil.classList.remove("active");veil.style.opacity="0";}},3650);
  setTimeout(()=>{officeEntryWalk=null;threeCameraCacheKey="";requestThreeRender();},4500);
  requestThreeRender();
 }

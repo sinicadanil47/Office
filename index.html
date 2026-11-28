@@ -2097,7 +2097,11 @@ function agencyStaffUpdate(agent,dt,time){
  if(d<=.045){agent.holder.position.set(tx,0,tz);if(agent.dockPhase&&agent.station){agent.docked=true;agent.target=null;agent.path=[];agent.workTimer=0;agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;}else{agent.cell={...agent.path[agent.pathIndex]};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}}return;}
  const step=Math.min(d,(agent.dockPhase?.42:agent.speed)*dt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
  // Swept radius test against furniture footprints; grid cells alone are insufficient.
- if(!agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){
+ if(agent.dockPhase){
+  // Seating/docking is a controlled final approach: permit overlap with the
+  // workstation/chair footprint so the worker can reach the authored seat point.
+  agent.holder.position.x=nx;agent.holder.position.z=nz;
+ }else if(!agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){
   // Softer squeeze: try a small lateral slide along the obstacle edge before stopping.
   const sx=agent.holder.position.x,sz=agent.holder.position.z,side=step*.72;
   const candidates=[{x:nx+Math.sign(-dz)*side,z:nz+Math.sign(dx)*side},{x:nx-Math.sign(-dz)*side,z:nz-Math.sign(dx)*side},{x:sx+dx/d*step*.45,z:sz+dz/d*step*.45}];

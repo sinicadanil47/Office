@@ -2826,7 +2826,7 @@ $("resetBtn").addEventListener("click",()=>{if(!confirm("Сбросить бал
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=incomeFor(state.layout)*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
-let gameFrameId=0;
+const _officeMoodIncomeFor=incomeFor;incomeFor=function(layout,tier=floorTier,at=Date.now()){const total=_officeMoodIncomeFor(layout,tier,at);if(layout!==state.layout)return total;const workers=layout.filter(o=>o.type==="desk"),moods=workers.map(o=>threeOfficeControllers.get(o)?.mood??100);if(!moods.length)return total;const avg=moods.reduce((a,b)=>a+b,0)/moods.length;return total*(1-Math.max(0,60-avg)*.0015);};\nlet gameFrameId=0;
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=requestAnimationFrame(tick);}
 function tick(now){gameFrameId=0;spawnVip();
  const dt=Math.min((now-last)/1000,.1);last=now;officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */

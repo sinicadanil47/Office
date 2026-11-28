@@ -2079,8 +2079,7 @@ function agencyStaffChooseTarget(agent){
   const path=agencyStaffPath(agent.cell,cell,agent.grid,blocked);
   if(path.length){agent.target={...cell};agent.path=path;agent.pathIndex=0;agent.dockPhase=false;agent.stuckTimer=0;agent.progressTimer=0;agent.character.userData.state="walk";return;}
  }
- if(agent.station&&agent.seat){agent.target={...agent.approach};agent.path=[];agent.pathIndex=0;agent.dockPhase=true;agent.character.userData.state="walk";}
- else{agent.target=null;agent.wait=2.2;agent.character.userData.state="idle";}
+ agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=2.2;agent.character.userData.state="idle";
 }
 function agencyStaffPath(start,end,n,blocked){
  const key=c=>c.x+","+c.y,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[{...start}],came=new Map([[key(start),null]]),cost=new Map([[key(start),0]]);

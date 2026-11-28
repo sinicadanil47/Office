@@ -1946,25 +1946,32 @@ let officeEntryWalk=null;
 function startOfficeEntryWalk(side){
  const n=currentGridSize(),center=n/2;
  const door=threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="entrance_door");
- const doorWorld=door?door.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(side==="left"?0:center,0,side==="left"?center:0);
+ const doorWorld=door?door.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(center,0,center);
  const forward=door?door.getWorldDirection(new THREE.Vector3()):new THREE.Vector3(0,0,1);
  forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,1);forward.normalize();
- // The camera starts outside, faces the real doorway, crosses the threshold, then rises and turns into the standard gameplay angle.
- const outside=doorWorld.clone().addScaledVector(forward,-2.5);outside.y=1.18;
- const threshold=doorWorld.clone().addScaledVector(forward,-.18);threshold.y=1.15;
- const inside=doorWorld.clone().addScaledVector(forward,2.6);inside.y=1.45;
- const high= new THREE.Vector3(center,3.7,center+1.8);
+ const outside=doorWorld.clone().addScaledVector(forward,-3.1);outside.y=1.62;
+ const threshold=doorWorld.clone().addScaledVector(forward,-.12);threshold.y=1.62;
+ const inside=doorWorld.clone().addScaledVector(forward,2.25);inside.y=1.62;
+ const rise=inside.clone().add(new THREE.Vector3(0,3.25,0));
  const normalPos=new THREE.Vector3(center+(n+5)*1.75,(n+5)*1.75,center+(n+5)*1.75);
  const normalTarget=new THREE.Vector3(center,0,center);
+ const oldCamera=threeCamera;
+ const perspective=new THREE.PerspectiveCamera(68,Math.max(.5,threeWidth/Math.max(1,threeHeight)),.08,200);
+ perspective.position.copy(outside);perspective.lookAt(doorWorld.clone().addScaledVector(forward,1.2));
+ threeCamera=perspective;threeCameraCacheKey="";
  let veil=document.getElementById("officeEntryVeil");
- if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.01) 30%,rgba(0,0,0,.12) 100%);transition:opacity .25s ease;";document.body.appendChild(veil);}
- veil.classList.add("active");veil.style.opacity="0.12";
- officeEntryWalk={start:performance.now(),duration:4400,side, outside,threshold,inside,high,normalPos,normalTarget,
-  doorWorld,forward,fromZoom:Math.max(.85,cameraZoom*.9),doorZoom:1.45,insideZoom:1.35,finalZoom:cameraZoom};
- officeIntroCinematic=null;threeCameraCacheKey="";
- setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),520);
- setTimeout(()=>{if(veil){veil.classList.remove("active");veil.style.opacity="0";}},3500);
- setTimeout(()=>{officeEntryWalk=null;threeCameraCacheKey="";requestThreeRender();},4550);
+ if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.01) 30%,rgba(0,0,0,.2) 100%);transition:opacity .35s ease";document.body.appendChild(veil);}
+ let title=document.getElementById("officeEntryTitle");
+ if(!title){title=document.createElement("div");title.id="officeEntryTitle";title.textContent="НАШИ ИГРЫ";title.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s ease;background:rgba(3,8,16,.18);font-size:clamp(30px,8vw,68px);font-weight:950;letter-spacing:.18em;color:#f4f7fb;text-shadow:0 8px 38px #000,0 0 24px #f59e0b66";document.body.appendChild(title);}
+ const nav=document.querySelector(".bottom-nav"),navDisplay=nav?nav.style.display:"";
+ if(nav){nav.style.display="none";nav.setAttribute("aria-hidden","true");nav.querySelectorAll("button").forEach(b=>b.disabled=true);}
+ veil.style.opacity=".16";title.style.opacity="0";title.textContent="НАШИ ИГРЫ";
+ officeEntryWalk={start:performance.now(),duration:5600,side,outside,threshold,inside,rise,normalPos,normalTarget,doorWorld,forward,oldCamera,perspective};
+ officeIntroCinematic=null;
+ setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),380);
+ setTimeout(()=>{title.style.opacity="1";},5050);
+ setTimeout(()=>{title.style.opacity="0";veil.style.opacity="0";},6200);
+ setTimeout(()=>{if(threeCamera===perspective)threeCamera=oldCamera;officeEntryWalk=null;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();if(nav){nav.style.display=navDisplay;nav.removeAttribute("aria-hidden");nav.querySelectorAll("button").forEach(b=>b.disabled=false);}},7000);
  requestThreeRender();
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
@@ -1972,11 +1979,13 @@ function updateThreeCamera(){if(!threeCamera)return;const n=currentGridSize(),sp
  const c=officeEntryWalk,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration));
  const ease=t=>t*t*(3-2*t),lerpVec=(a,b,t)=>a.clone().lerp(b,t);
  let pos,target;
- if(k<.22){const e=ease(k/.22);pos=lerpVec(c.outside,c.threshold,e);target=lerpVec(c.doorWorld,c.doorWorld.clone().addScaledVector(c.forward,1.1),e);zoom=c.fromZoom+(c.doorZoom-c.fromZoom)*e;}
- else if(k<.52){const e=ease((k-.22)/.30);pos=lerpVec(c.threshold,c.inside,e);target=lerpVec(c.doorWorld.clone().addScaledVector(c.forward,1.1),c.inside.clone().addScaledVector(c.forward,2.4),e);zoom=c.doorZoom+(c.insideZoom-c.doorZoom)*e;}
- else if(k<.80){const e=ease((k-.52)/.28);pos=lerpVec(c.inside,c.high,e);target=lerpVec(c.inside.clone().addScaledVector(c.forward,2.4),c.normalTarget,e);zoom=c.insideZoom+(c.finalZoom-c.insideZoom)*e;}
- else {const e=ease((k-.80)/.20);pos=lerpVec(c.high,c.normalPos,e);target=lerpVec(c.normalTarget,c.normalTarget,e);zoom=c.finalZoom;}
- threeCamera.position.copy(pos);threeCamera.lookAt(target);threeCamera.zoom=zoom;threeCamera.updateProjectionMatrix();if(k>=1)officeEntryWalk=null;return;
+ if(k<.24){const e=ease(k/.24);pos=lerpVec(c.outside,c.threshold,e);target=lerpVec(c.doorWorld.clone().addScaledVector(c.forward,1.2),c.doorWorld.clone().addScaledVector(c.forward,1.8),e);}
+ else if(k<.52){const e=ease((k-.24)/.28);pos=lerpVec(c.threshold,c.inside,e);target=lerpVec(c.doorWorld.clone().addScaledVector(c.forward,1.8),c.inside.clone().addScaledVector(c.forward,2.6),e);}
+ else if(k<.72){const e=ease((k-.52)/.20);pos=lerpVec(c.inside,c.rise,e);target=lerpVec(c.inside.clone().addScaledVector(c.forward,2.6),c.normalTarget,e);}
+ else {const e=ease((k-.72)/.28);pos=lerpVec(c.rise,c.normalPos,e);target=lerpVec(c.normalTarget,c.normalTarget,e);}
+ c.perspective.position.copy(pos);c.perspective.lookAt(target);c.perspective.aspect=aspect;c.perspective.updateProjectionMatrix();
+ if(k>=1){threeCamera=c.oldCamera;officeEntryWalk=null;threeCameraCacheKey="";updateThreeCamera();}
+ return;
 }threeCamera.zoom=zoom;threeCamera.position.set(cx+d,d*lift/1.75,cz+d);threeCamera.lookAt(cx,0,cz);threeCamera.updateProjectionMatrix();}
 function fitLargeFloorCamera(){
  const n=currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));

@@ -3126,12 +3126,16 @@ function playOfficeGrowthCinematic(){
 function openIntro(){
  if(intro)intro.classList.remove("show","leaving");
  if(gate)gate.classList.remove("show");
- if(typeof startOfficeIntroCinematic==="function"){startOfficeIntroCinematic();if(typeof requestThreeRender==="function")requestThreeRender();}
- playOfficeGrowthCinematic();
+ if(window.__officeIntro3D){playOfficeGrowthCinematic();return;}
+ if(!window.__officeIntroWaiting3D){
+  window.__officeIntroWaiting3D=true;
+  window.addEventListener("office3d-ready",function(){window.__officeIntroWaiting3D=false;playOfficeGrowthCinematic();},{once:true});
+ }
 }
 function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
+setTimeout(function(){if(window.__officeIntroWaiting3D&&!window.__officeIntro3D){window.__officeIntroWaiting3D=false;if(intro)intro.classList.add("show");}},6000);
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
 try{
  const pending=localStorage.getItem("office_intro_pending")==="1";
@@ -4013,7 +4017,9 @@ rebuildThreeScene=function(){
 
 
 
+
 window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};
+window.dispatchEvent(new Event("office3d-ready"));
 })();
 </script>
 </body>

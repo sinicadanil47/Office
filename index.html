@@ -3043,7 +3043,7 @@ function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
  const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
  const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
- if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup)return;
+ if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup){if(intro)intro.classList.add("show");return;}
  overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;if(intro)intro.classList.remove("show");
  // Cinematic is assembled from the same room geometry and furniture factories used by live gameplay.
  const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
@@ -3124,18 +3124,21 @@ function playOfficeGrowthCinematic(){
  raf=requestAnimationFrame(frame);
 }
 function openIntro(){
- if(intro)intro.classList.remove("show","leaving");
  if(gate)gate.classList.remove("show");
+ // Keep the corporation-start screen visible while the 3D engine initializes.
  if(window.__officeIntro3D){playOfficeGrowthCinematic();return;}
+ if(intro)intro.classList.add("show");
  if(!window.__officeIntroWaiting3D){
   window.__officeIntroWaiting3D=true;
-  window.addEventListener("office3d-ready",function(){window.__officeIntroWaiting3D=false;playOfficeGrowthCinematic();},{once:true});
+  window.addEventListener("office3d-ready",function(){
+   window.__officeIntroWaiting3D=false;
+   playOfficeGrowthCinematic();
+  },{once:true});
  }
 }
 function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
-setTimeout(function(){if(window.__officeIntroWaiting3D&&!window.__officeIntro3D){window.__officeIntroWaiting3D=false;if(intro)intro.classList.add("show");}},6000);
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
 try{
  const pending=localStorage.getItem("office_intro_pending")==="1";

@@ -1975,9 +1975,9 @@ function officeCharacterCanMove(controller,x,z){
  }
  for(const other of threeOfficeControllers.values()){
   if(other===controller||!other.character?.parent)continue;
-  const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.36)return false;
+  const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.28)return false;
  }
- for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.36)return false;}
+ for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.28)return false;}
  return true;
 }
 class OfficeCharacterController{
@@ -2071,8 +2071,9 @@ function agencyStaffChooseTarget(agent){
  const valid=agent.station&&agent.approach?[agent.approach]:agent.targets.filter(c=>!threeAgencyStaffModels.some(other=>other!==agent&&(other.target&&Math.abs(other.target.x-c.x)+Math.abs(other.target.y-c.y)<1||Math.abs(other.cell.x-c.x)+Math.abs(other.cell.y-c.y)<1)));
  if(!valid.length)return;
  const cell=valid[Math.floor(Math.random()*valid.length)];agent.target={...cell};
+ // Dynamic occupants are handled by yielding/avoidance during movement, not by
+ // hard-blocking the grid. Hard blocks caused reciprocal deadlocks in narrow aisles.
  const blocked=new Set(agent.blocked);
- threeAgencyStaffModels.filter(other=>other!==agent).forEach(other=>{blocked.add(other.cell.x+","+other.cell.y);if(other.target)blocked.add(other.target.x+","+other.target.y);});
  blocked.delete(agent.cell.x+","+agent.cell.y);
  agent.path=agencyStaffPath(agent.cell,cell,agent.grid,blocked);agent.pathIndex=0;agent.dockPhase=false;
  if(!agent.path.length){if(agent.station&&agent.seat){agent.dockPhase=true;agent.character.userData.state="walk";}else{agent.target=null;agent.wait=4;}return;}
@@ -2090,9 +2091,17 @@ function agencyStaffUpdate(agent,dt,time){
  agent.holder.rotation.y=agent.dockPhase&&agent.seat?(agent.stationRotation??Math.atan2(dx,dz)):Math.atan2(dx,dz);
  if(d<=.045){agent.holder.position.set(tx,0,tz);if(agent.dockPhase&&agent.station){agent.docked=true;agent.target=null;agent.path=[];agent.workTimer=0;agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;}else{agent.cell={...agent.path[agent.pathIndex]};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}}return;}
  const step=Math.min(d,(agent.dockPhase?.42:agent.speed)*dt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
- const collides=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.38)
-  ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.38);
- if(collides){agent.wait=Math.max(agent.wait,.2);agent.character.userData.state="idle";return;}
+ const collides=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.29)
+  ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.29);
+ if(collides){
+  agent.collisionWait=(agent.collisionWait||0)+dt;
+  // Deadlock escape: after yielding briefly, allow a tight pass instead of freezing both agents.
+  if(agent.collisionWait<1.25){agent.wait=Math.max(agent.wait,.12);agent.character.userData.state="idle";return;}
+  const tight=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.19)
+   ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.19);
+  if(tight){agent.wait=Math.max(agent.wait,.1);return;}
+ }
+ agent.collisionWait=0;
  agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
 }
 function rebuildThreeScene(){
@@ -4074,8 +4083,8 @@ function sysadminNavClear(x,z,ignoreObjects=[]){
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   const r=.22;if(x>box.min.x-r&&x<box.max.x+r&&z>box.min.z-r&&z<box.max.z+r)return false;
  }
- for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.38)return false;}
- for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.38)return false;}
+ for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.28)return false;}
+ for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.28)return false;}
  return true;
 }
 function sysadminFindPath(from,to,ignoreObjects=[]){

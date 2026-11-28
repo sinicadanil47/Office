@@ -1995,6 +1995,7 @@ function stopThreeRenderLoop(){threeRenderLoopEnabled=false;if(threeRenderRaf){c
 function requestThreeRender(){if(threeRenderer&&floorPageActive&&!document.hidden)startThreeRenderLoop();}
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||!floorPageActive||document.hidden)return;
+ if(window.__officeGrowth3DActive){return;}
  const renderNow=performance.now();
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
@@ -3040,7 +3041,7 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
  if(!overlay||!threeRenderer||!threeCamera||!threeScene)return;
- overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";
+ overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;
  const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
  const oldRootVisible=threeRoot.visible;threeRoot.visible=false;
  const camSave={position:threeCamera.position.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,rotation:threeCamera.rotation.clone()};
@@ -3100,7 +3101,7 @@ function playOfficeGrowthCinematic(){
   threeRenderer.render(threeScene,threeCamera);
   if(t>=duration)finish();else raf=requestAnimationFrame(frame);
  }
- function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);threeScene.remove(montage);disposeThreeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestThreeRender();}
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeThreeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestThreeRender();}
  skip.onclick=finish;overlay.onclick=e=>{if(e.target===overlay)finish();};
  raf=requestAnimationFrame(frame);
 }

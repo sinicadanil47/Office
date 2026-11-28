@@ -3047,7 +3047,7 @@ function playOfficeGrowthCinematic(){
  const oldRootVisible=threeRoot.visible;threeRoot.visible=false;
  const camSave={position:threeCamera.position.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,rotation:threeCamera.rotation.clone()};
  const oldLight=[keyLight.intensity,fillLight.intensity,threeAmbientLight.intensity];
- const room=threeFloorGroup.clone(true);room.name="introActualOfficeRoom";montage.add(room);
+ const room=threeFloorGroup.clone(true);room.name="introActualOfficeRoom";room.traverse(o=>{if(o.isMesh){o.geometry=o.geometry?.clone();if(Array.isArray(o.material))o.material=o.material.map(m=>m?.clone());else if(o.material)o.material=o.material.clone();}});montage.add(room);
  const floorMeshes=[];room.traverse(o=>{if(o.isMesh&&o.geometry&&o.position.y<=.08)floorMeshes.push(o);});
  const premiumMat=new THREE.MeshStandardMaterial({color:0x34495c,roughness:.38,metalness:.18});
  const glassMat=new THREE.MeshPhysicalMaterial({color:0x83c9e9,transparent:true,opacity:.42,roughness:.16,metalness:.22});

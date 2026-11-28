@@ -2068,7 +2068,7 @@ function addAgencyStaffModels(parent){
  });
 }
 function agencyStaffChooseTarget(agent){
- const valid=agent.station&&agent.approach?[agent.approach]:agent.targets.filter(c=>!threeAgencyStaffModels.some(other=>other!==agent&&(other.target&&Math.abs(other.target.x-c.x)+Math.abs(other.target.y-c.y)<1||Math.abs(other.cell.x-c.x)+Math.abs(other.cell.y-c.y)<1)));
+ const valid=agent.station&&agent.approach?[agent.approach]:agent.targets;
  if(!valid.length)return;
  const cell=valid[Math.floor(Math.random()*valid.length)];agent.target={...cell};
  const blocked=new Set(agent.blocked);
@@ -2089,13 +2089,19 @@ function agencyStaffUpdate(agent,dt,time){
  agent.holder.rotation.y=agent.dockPhase&&agent.seat?(agent.stationRotation??Math.atan2(dx,dz)):Math.atan2(dx,dz);
  if(d<=.045){agent.holder.position.set(tx,0,tz);if(agent.dockPhase&&agent.station){agent.docked=true;agent.target=null;agent.path=[];agent.workTimer=0;agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;}else{agent.cell={...agent.path[agent.pathIndex]};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}}return;}
  const step=Math.min(d,(agent.dockPhase?.42:agent.speed)*dt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
- const collides=threeAgencyStaffModels.some(other=>other!==agent&&Math.hypot(nx-other.holder.position.x,nz-other.holder.position.z)<.25)
-  ||[...threeOfficeControllers.values()].some(c=>c.character?.parent&&Math.hypot(nx-c.character.getWorldPosition(new THREE.Vector3()).x,nz-c.character.getWorldPosition(new THREE.Vector3()).z)<.25);
- if(collides){agent.collisionWait=(agent.collisionWait||0)+dt;agent.character.userData.state="idle";
-  if(agent.collisionWait<.65){agent.wait=Math.max(agent.wait,.05);return;}
-  // Briefly yield, then continue through the shared aisle rather than deadlock.
+ // NPCs are visual agents, not hard physical blockers. Their previous mutual
+ // collision gate created deadlocks in narrow aisles and against seated staff.
+ agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
+ // Progress watchdog: if an agent has not advanced for 1.4s, discard its stale
+ // destination and choose a new reachable cell rather than remaining frozen.
+ const nowPos=agent.holder.position;
+ if(!agent.progressPos||Math.hypot(nowPos.x-agent.progressPos.x,nowPos.z-agent.progressPos.z)>.035){
+  agent.progressPos={x:nowPos.x,z:nowPos.z};agent.progressTimer=0;
+ }else agent.progressTimer=(agent.progressTimer||0)+dt;
+ if(agent.progressTimer>1.4){
+  agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.1;
+  agent.progressPos={x:nowPos.x,z:nowPos.z};agent.progressTimer=0;agent.character.userData.state="idle";
  }
- agent.collisionWait=0;agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
 }
 function rebuildThreeScene(){
  threeOfficeControllers.forEach(c=>c.forceDock());threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};createDecor3D(threeFurnitureGroup,doorObj);}

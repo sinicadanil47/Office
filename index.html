@@ -3057,8 +3057,8 @@ function playOfficeGrowthCinematic(){
  // These are genuine in-game model factory outputs, staged in a progression.
  const stages=[];
  function make(type,level,x,z,delay,scale=1){
-  const obj={type,x:Math.max(0,Math.floor(x)),y:Math.max(0,Math.floor(z)),rot:0,level};
-  const g=new THREE.Group();g.position.set(x,0,z);montage.add(g);
+  const obj={type,x:0,y:0,rot:0,level};
+  const g=new THREE.Group();g.position.set(x-(type==="meeting"?1:.5),0,z-.5);montage.add(g);
   let model=null;
   try{
    if(type==="desk")model=createDesk(g,obj);

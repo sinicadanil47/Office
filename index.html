@@ -243,7 +243,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
  <div class="dev3d-head"><h2>Редактор 3D-сборок</h2><button class="dev-close" id="dev3dClose">Закрыть ✕</button></div>
  <div class="dev3d-preview"><div class="dev3d-float-tools" id="dev3dFloatTools"><div class="dev3d-tool-caption" id="dev3dSelectedName">Выберите предмет на сцене</div><div class="dev3d-tool-row"><button data-edit="x-">←</button><button data-edit="z-">↑</button><button data-edit="z+">↓</button><button data-edit="x+">→</button><button data-edit="y-">Y−</button><button data-edit="y+">Y+</button></div><div class="dev3d-tool-row"><button data-edit="rotX-">X− 15°</button><button data-edit="rotX+">X+ 15°</button><button data-edit="rotY-">Y− 15°</button><button data-edit="rotY+">Y+ 15°</button><button data-edit="rotZ-">Z− 15°</button><button data-edit="rotZ+">Z+ 15°</button><button data-edit="scale-">− Scale</button><button data-edit="scale+">+ Scale</button><button data-edit="delete" class="dev3d-tool-delete">Удалить</button></div><div class="dev3d-tool-row"><button data-edit="apply">Применить</button><button data-edit="copy">Копировать JSON</button></div></div><canvas id="dev3dCanvas"></canvas><div class="dev3d-status" id="dev3dStatus">Загрузка 3D-библиотеки…</div></div>
  <div class="dev3d-side">
-  <div class="dev-section"><h3>ТИП ОБЪЕКТА ИГРЫ</h3><select id="dev3dType"><option value="meeting">meeting — Переговорная</option><option value="security">security — Отдел безопасности</option><option value="desk_1">desk_1 — IT-стол · уровень 1</option><option value="desk_2">desk_2 — IT-стол · уровень 2</option><option value="desk_3">desk_3 — IT-стол · уровень 3</option><option value="desk_4">desk_4 — IT-стол · уровень 4</option></select></div>
+  <div class="dev-section"><h3>ТИП ОБЪЕКТА ИГРЫ</h3><select id="dev3dType"><option value="meeting">meeting — Переговорная</option><option value="security">security — Отдел безопасности</option><option value="prototype_itservice">IT · Сервисный отдел</option><option value="prototype_itdev">IT · Разработка</option><option value="prototype_itinfra">IT · Инфраструктура</option><option value="prototype_itsec">IT · Центр кибербезопасности (SOC)</option><option value="desk_1">desk_1 — IT-стол · уровень 1</option><option value="desk_2">desk_2 — IT-стол · уровень 2</option><option value="desk_3">desk_3 — IT-стол · уровень 3</option><option value="desk_4">desk_4 — IT-стол · уровень 4</option></select></div>
   <div class="dev-section"><h3>БИБЛИОТЕКА ДЕТАЛЕЙ</h3><div class="dev3d-tabs"><button id="dev3dFurnitureTab" class="active">Мебель</button><button id="dev3dPeopleTab">Персонажи</button></div><div class="dev3d-library" id="dev3dLibrary"></div></div>
   <div class="dev-section"><h3>СОСТАВ СБОРКИ</h3><div class="dev3d-list" id="dev3dParts"></div></div>
   <div class="dev3d-actions"><button class="dev3d-btn" id="dev3dApply">Применить в игре</button><button class="dev3d-btn" id="dev3dCopy">Скопировать JSON</button></div>
@@ -1710,6 +1710,52 @@ function addRoom3D(){
  boxMesh(hoverGroup,.965,.002,.5,.018,.012,.91,hoverMat);
  hoverGroup.visible=false;threeFloorGroup.add(hoverGroup);threeFloorGroup.userData.hoverTile=hoverGroup;
 }
+/* Corporate development branch 3D prototypes — unique assets, not duplicates of existing desks/racks. */
+function createITBranchPrototype(kind){
+ const g=new THREE.Group(),M=(c,r=.55,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
+ const dark=M(0x172333,.55,.35),metal=M(0x71879b,.3,.75),trim=M(0x28b8d8,.24,.2,{emissive:0x087c98,emissiveIntensity:.55}),wood=M(0x6d5039,.62,.1),screenMat=M(0x071522,.22,.3),white=M(0xe5edf4,.6,.15),green=M(0x26d07c,.2,.2,{emissive:0x0b753f,emissiveIntensity:.65}),orange=M(0xf59e0b,.25,.25,{emissive:0x8a4b05,emissiveIntensity:.5});
+ const box=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
+ const cyl=(x,y,z,rt,rb,h,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);q.position.set(x,y,z);q.castShadow=true;g.add(q);return q;};
+ const panel=(x,y,z,w,h,color=trim)=>{box(x,y,z,w,h,.018,screenMat);box(x,y,z+.012,w-.025,h-.025,.006,color);};
+ const screenTexture=(label,color="#38bdf8")=>{const c=document.createElement("canvas");c.width=128;c.height=96;const x=c.getContext("2d");x.fillStyle="#071522";x.fillRect(0,0,128,96);x.strokeStyle=color;x.lineWidth=2;x.strokeRect(3,3,122,90);x.fillStyle=color;x.font="bold 11px monospace";x.fillText(label,8,16);for(let i=0;i<5;i++){x.fillStyle=i%2?"#1d4760":color;x.fillRect(8,25+i*12,38+(i*13)%65,4);}return new THREE.CanvasTexture(c);};
+ const screen=(x,y,z,w,h,label,color)=>{const t=screenTexture(label,color),m=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.5});const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);g.add(q);};
+ // All prototypes are built on a 1×1 footprint and normalized to floor contact.
+ if(kind==="itservice"){
+  // Service/helpdesk: customer-facing counter, ticket dashboard, diagnostic station, tools.
+  box(0,.38,.18,.9,.68,.42,dark);box(0,.73,.18,.96,.06,.46,metal);box(0,.43,.405,.84,.38,.025,trim);
+  box(0,.17,-.18,.7,.05,.32,wood);[-.3,.3].forEach(x=>box(x,.08,-.18,.035,.16,.035,metal));
+  box(-.22,.55,-.05,.24,.16,.025,dark);screen(-.22,.56,-.032,.21,.13,"TICKETS","#34d399");box(-.22,.46,-.05,.25,.025,.12,metal);
+  box(.2,.55,-.05,.24,.16,.025,dark);screen(.2,.56,-.032,.21,.13,"DIAG","#38bdf8");
+  box(.34,.31,-.1,.13,.08,.12,dark);box(.34,.35,-.04,.1,.035,.008,orange);
+  box(-.37,.3,-.1,.14,.09,.12,metal);for(let i=0;i<4;i++)box(-.4+i*.02,.355,-.1,.012,.012,.012,green);
+  const chair=new THREE.Group();chair.position.set(0,0,.48);box(0,.24,.48,.28,.045,.24,dark);box(0,.39,.57,.26,.25,.04,dark);cyl(0,.12,.48,.025,.035,.18,metal);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.cos(a)*.1,.045,.48+Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
+ }else if(kind==="itdev"){
+  // Developer workstation: dual ultrawide displays, tower, mechanical keyboard, drawing tablet.
+  box(0,.48,0,.9,.065,.5,wood);box(0,.45,0,.92,.025,.52,metal);[-.38,.38].forEach(x=>box(x,.22,0,.045,.42,.045,dark));
+  [-.23,.23].forEach(x=>{box(x,.78,-.2,.36,.29,.035,dark);screen(x,.79,-.178,.32,.24,x<0?"CODE":"BUILD",x<0?"#38bdf8":"#a78bfa");box(x,.62,-.18,.035,.12,.035,metal);});
+  box(0,.54,.08,.4,.018,.14,dark);for(let i=0;i<12;i++)box(-.18+i*.033,.552,.08,.025,.008,.09,i%3?metal:trim);
+  box(.34,.26,.1,.16,.34,.25,dark);box(.34,.27,.23,.12,.23,.01,screenMat);for(let i=0;i<5;i++)box(.34,.32+i*.025,.238,.07,.008,.006,i%2?green:trim);
+  box(-.34,.53,.08,.18,.012,.13,white);box(-.34,.54,.08,.15,.006,.1,M(0x64748b,.4,.2));
+  cyl(0,.14,.34,.035,.045,.24,metal);box(0,.26,.34,.3,.04,.25,dark);box(0,.4,.42,.3,.24,.04,dark);
+ }else if(kind==="itinfra"){
+  // Compact infrastructure pod: three server cabinets, network distribution, cable trays and UPS.
+  for(let i=0;i<3;i++){const x=-.3+i*.3;box(x,.43,-.12,.24,.78,.38,dark);box(x,.43,.085,.21,.72,.012,metal);for(let u=0;u<6;u++){box(x,.18+u*.1,.105,.18,.075,.025,screenMat);for(let led=0;led<3;led++)box(x-.07+led*.045,.19+u*.1,.123,.012,.012,.01,led===1?orange:green);}box(x,.83,-.12,.24,.025,.4,metal);}
+  box(0,.9,-.12,.82,.04,.44,dark);box(0,.94,-.12,.78,.018,.4,trim);
+  box(0,.17,.28,.6,.22,.2,dark);box(0,.29,.39,.54,.015,.03,orange);for(let i=0;i<8;i++)box(-.25+i*.07,.22,.395,.04,.05,.01,metal);
+  [-.35,.35].forEach(x=>cyl(x,.96,-.12,.018,.018,.12,orange));
+ }else if(kind==="itsec"){
+  // Security operations center: angled multi-screen console, wall display, alert beacon.
+  box(0,.66,-.32,.98,.62,.055,dark);box(0,.65,-.29,.9,.52,.018,metal);
+  for(let i=0;i<4;i++){const x=-.33+i*.22;box(x,.67,-.265,.19,.31,.015,screenMat);screen(x,.68,-.252,.17,.28,["SOC","LOG","NET","SIEM"][i],["#38bdf8","#34d399","#a78bfa","#f87171"][i]);}
+  box(0,.34,.12,.9,.09,.42,dark);box(0,.4,.12,.94,.035,.46,metal);
+  for(let i=0;i<3;i++){const x=-.28+i*.28;box(x,.52,-.05,.2,.12,.02,dark);screen(x,.53,-.035,.17,.09,"ALERT","#f87171");}
+  box(0,.15,.12,.72,.04,.3,metal);[-.3,.3].forEach(x=>box(x,.25,.2,.04,.2,.04,dark));
+  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.11,16),new THREE.MeshStandardMaterial({color:0xef4444,emissive:0xef4444,emissiveIntensity:1.1}));beacon.position.set(.38,.55,.2);g.add(beacon);
+ }
+ normalizeFurnitureModel(g,.9);g.userData.prototypeKind=kind;return g;
+}
+
 /* ── Dev 3D assembly editor: model loaders, per-cell assembly presets ── */
 const dev3dState={type:"desk_1",tab:"furniture",parts:[],selected:-1,assets:{},names:[],ready:false,loading:false,renderer:null,scene:null,camera:null,root:null,raf:0,mixer:null,previewObjects:[],raycaster:null,pointer:null};
 const dev3dPresets=(()=>{try{const p=JSON.parse(localStorage.getItem("office_custom_presets")||"{}")||{};if(p.ceo){delete p.ceo;localStorage.setItem("office_custom_presets",JSON.stringify(p));}return p;}catch(e){return {};}})();const dev3dGameMixers=[],dev3dProceduralRigs=[],dev3dTypingControllers=[];
@@ -1728,7 +1774,7 @@ function dev3dInitView(){
  const resize=()=>{const w=canvas.clientWidth||360,h=canvas.clientHeight||300;dev3dState.renderer.setSize(w,h,false);dev3dState.camera.aspect=w/h;dev3dState.camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(canvas);resize();
  const loop=()=>{dev3dState.raf=requestAnimationFrame(loop);if(dev3dState.mixer)dev3dState.mixer.update(.016);dev3dState.renderer.render(dev3dState.scene,dev3dState.camera);};loop();
 }
-function dev3dCloneAsset(asset){const src=dev3dState.assets[asset];if(!src)return null;const obj=asset.startsWith("character:")&&THREE.SkeletonUtils?THREE.SkeletonUtils.clone(src):src.clone(true);return obj;}
+function dev3dCloneAsset(asset){const src=dev3dState.assets[asset]||(String(asset).startsWith("prototype:")?createITBranchPrototype(String(asset).split(":")[1]):null);if(!src)return null;const obj=asset.startsWith("character:")&&THREE.SkeletonUtils?THREE.SkeletonUtils.clone(src):src.clone(true);return obj;}
 function dev3dNormalize(obj,target=.84){obj.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(obj),size=b.getSize(new THREE.Vector3()),factor=target/Math.max(size.x,size.z,.0001);obj.scale.multiplyScalar(factor);obj.updateMatrixWorld(true);b.setFromObject(obj);const c=b.getCenter(new THREE.Vector3());obj.position.x-=c.x;obj.position.z-=c.z;obj.position.y-=b.min.y;obj.userData.dev3dPlacementOffset={x:obj.position.x,y:obj.position.y,z:obj.position.z};return obj;}
 function dev3dPlace(obj,p){const pivot=new THREE.Group();pivot.name="dev3dRotationPivot";pivot.add(obj);pivot.position.set(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);pivot.rotation.order="XYZ";pivot.rotation.set(THREE.MathUtils.degToRad(Number(p.rotX)||0),THREE.MathUtils.degToRad(Number(p.rot)||0),THREE.MathUtils.degToRad(Number(p.rotZ)||0));pivot.scale.setScalar(Number(p.scale)||1);return pivot;}
 async function dev3dLoad(){
@@ -1745,7 +1791,7 @@ async function dev3dLoad(){
  Promise.all([loadFurniture,loadGLB("character:employee","models/Typing.glb")]).then(()=>{
   dev3dState.ready=true;dev3dState.loading=false;dev3dStatus("Модели загружены · подиум 1×1 клетка");dev3dRenderLibrary();dev3dRenderParts();dev3dRenderPreview();threeSceneSignature="";if(typeof rebuildThreeScene==="function"&&floorPageActive)rebuildThreeScene();});
 }
-function dev3dOpen(){if(!devUnlocked)return;dev3dState.parts=(dev3dPresets[dev3dState.type]||[]).map(p=>({...p}));dev3dRenderParts();$("dev3dModal").classList.add("show");$("dev3dModal").setAttribute("aria-hidden","false");dev3dInitView();dev3dLoad();}
+function dev3dOpen(){if(!devUnlocked)return;const proto=dev3dState.type.startsWith("prototype_")?dev3dState.type.slice(10):null;dev3dState.parts=(dev3dPresets[dev3dState.type]|| (proto?[{asset:"prototype:"+proto,name:"3D прототип · "+proto,x:0,y:0,z:0,rot:0,scale:1}]:[])).map(p=>({...p}));dev3dRenderParts();$("dev3dModal").classList.add("show");$("dev3dModal").setAttribute("aria-hidden","false");dev3dInitView();dev3dLoad();}
 function dev3dClose(){$("dev3dModal").classList.remove("show");$("dev3dModal").setAttribute("aria-hidden","true");}
 function dev3dRenderLibrary(){
  const box=$("dev3dLibrary");if(!box)return;box.innerHTML="";

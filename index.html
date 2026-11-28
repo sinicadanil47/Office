@@ -2078,6 +2078,13 @@ function agencyStaffChooseTarget(agent){
  agent.character.userData.state="walk";
 }
 function agencyStaffPath(start,end,n,blocked){const q=[start],prev=new Map([[start.x+","+start.y,null]]);const keyOf=c=>c.x+","+c.y;for(let i=0;i<q.length;i++){const c=q[i];if(keyOf(c)===keyOf(end))break;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||blocked.has(k)||prev.has(k))return;prev.set(k,keyOf(c));q.push({x:nx,y:ny});});}let k=keyOf(end);if(!prev.has(k))return[];const out=[];while(k!==null){out.push({x:Number(k.split(",")[0]),y:Number(k.split(",")[1])});k=prev.get(k);}return out.reverse().slice(1);}
+function agencyStaffClearSegment(agent,x0,z0,x1,z1){
+ const radius=.24,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.06));
+ for(let i=1;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+  for(const key of agent.blocked){const [cx,cy]=key.split(",").map(Number),rx=Math.max(cx,Math.min(cx+1,x)),rz=Math.max(cy,Math.min(cy+1,z));if(Math.hypot(x-rx,z-rz)<radius)return false;}
+ }
+ return true;
+}
 function agencyStaffUpdate(agent,dt,time){
  if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.workTimer%8<6?"work_sit":"sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);return;}
  agent.character.userData.update?.(time+agent.phase);
@@ -2089,8 +2096,13 @@ function agencyStaffUpdate(agent,dt,time){
  agent.holder.rotation.y=agent.dockPhase&&agent.seat?(agent.stationRotation??Math.atan2(dx,dz)):Math.atan2(dx,dz);
  if(d<=.045){agent.holder.position.set(tx,0,tz);if(agent.dockPhase&&agent.station){agent.docked=true;agent.target=null;agent.path=[];agent.workTimer=0;agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;}else{agent.cell={...agent.path[agent.pathIndex]};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}}return;}
  const step=Math.min(d,(agent.dockPhase?.42:agent.speed)*dt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
- // NPCs are visual agents, not hard physical blockers. Their previous mutual
- // collision gate created deadlocks in narrow aisles and against seated staff.
+ // Swept radius test against furniture footprints; grid cells alone are insufficient.
+ if(!agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){
+  const blocked=new Set(agent.blocked);blocked.delete(agent.cell.x+","+agent.cell.y);
+  const nextCell=agent.path[agent.pathIndex];
+  if(nextCell){blocked.add(nextCell.x+","+nextCell.y);agent.path=agencyStaffPath(agent.cell,agent.target||agent.cell,agent.grid,blocked);agent.pathIndex=0;}
+  agent.character.userData.state="idle";agent.wait=.12;return;
+ }
  agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";
  // Progress watchdog: if an agent has not advanced for 1.4s, discard its stale
  // destination and choose a new reachable cell rather than remaining frozen.

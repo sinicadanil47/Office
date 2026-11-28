@@ -2084,19 +2084,20 @@ function agencyStaffChooseTarget(agent){
 function agencyStaffPath(start,end,n,blocked){
  const key=c=>c.x+","+c.y,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[{...start}],came=new Map([[key(start),null]]),cost=new Map([[key(start),0]]);
  while(open.length){open.sort((a,b)=>a.f-b.f);const c=open.shift(),ck=key(c);if(ck===key(end))break;
-  for(const [dx,dy] of dirs){const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||blocked.has(k)||came.has(k))continue;
-   if(dx&&dy&&(blocked.has((c.x+dx)+","+c.y)||blocked.has(c.x+","+(c.y+dy))))continue;
-   const step=dx&&dy?1.414:1,g=cost.get(ck)+step;cost.set(k,g);came.set(k,ck);open.push({x:nx,y:ny,f:g+Math.hypot(end.x-nx,end.y-ny)});
+  for(const [dx,dy] of dirs){const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||came.has(k))continue;
+   // Occupied cells are expensive, not forbidden: agents can squeeze through tight layouts.
+   const squeeze=blocked.has(k)?2.35:0,cornerPenalty=dx&&dy&&(blocked.has((c.x+dx)+","+c.y)||blocked.has(c.x+","+(c.y+dy)))?1.2:0;
+   const step=(dx&&dy?1.414:1)+squeeze+cornerPenalty,g=cost.get(ck)+step;cost.set(k,g);came.set(k,ck);open.push({x:nx,y:ny,f:g+Math.hypot(end.x-nx,end.y-ny)});
   }
  }
  let k=key(end);if(!came.has(k))return[];const out=[];while(k!==null){const [x,y]=k.split(",").map(Number);out.push({x,y});k=came.get(k);}return out.reverse().slice(1);
 }
 function agencyStaffClearSegment(agent,x0,z0,x1,z1){
- const radius=.065,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.025));
+ const radius=.035,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.025));
  for(let i=1;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
   for(const key of agent.blocked){const [cx,cy]=key.split(",").map(Number),rx=Math.max(cx,Math.min(cx+1,x)),rz=Math.max(cy,Math.min(cy+1,z));if(Math.hypot(x-rx,z-rz)<radius)return false;}
-  for(const other of threeAgencyStaffModels){if(other===agent||!other.holder)continue;if(Math.hypot(x-other.holder.position.x,z-other.holder.position.z)<.29)return false;}
-  for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.29)return false;}
+  for(const other of threeAgencyStaffModels){if(other===agent||!other.holder)continue;if(Math.hypot(x-other.holder.position.x,z-other.holder.position.z)<.20)return false;}
+  for(const c of threeOfficeControllers.values()){if(!c.character?.parent)continue;const p=c.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.20)return false;}
  }
  return true;
 }

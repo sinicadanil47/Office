@@ -1943,9 +1943,31 @@ function rebuildThreeScene(){
 let threeCameraCacheKey="",officeIntroCinematic=null;
 function startOfficeIntroCinematic(){officeIntroCinematic={start:performance.now(),duration:1900,fromZoom:.78,toZoom:Math.min(1.12,cameraZoom),fromLift:2.35,toLift:1.75};threeCameraCacheKey="";}
 let officeEntryWalk=null;
-function startOfficeEntryWalk(side){const n=currentGridSize(),center=n/2,doorX=side==="left"?center-.8:center+.8,doorZ=side==="left" ? -.45 : center-.45;officeEntryWalk={start:performance.now(),duration:2900,side,fromX:center,fromZ:center,toX:center*.72+doorX*.28,toZ:center*.72+doorZ*.28,fromZoom:Math.min(1.05,cameraZoom),toZoom:Math.min(1.22,Math.max(1.08,cameraZoom)),fromLift:1.75,toLift:1.42};officeIntroCinematic=null;threeCameraCacheKey="";const veil=document.getElementById("officeEntryVeil");if(veil){veil.classList.add("active");setTimeout(()=>veil.classList.remove("active"),2600);}setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),420);setTimeout(()=>{officeEntryWalk=null;threeCameraCacheKey="";requestThreeRender();},3000);requestThreeRender();}
+function startOfficeEntryWalk(side){
+ const n=currentGridSize(),center=n/2,doorX=side==="left"?center-.8:center+.8,doorZ=side==="left"?-.45:center-.45;
+ const veil=document.getElementById("officeEntryVeil");
+ if(veil){veil.classList.add("active");}
+ officeEntryWalk={start:performance.now(),duration:4400,side,fromX:center,fromZ:center,
+  doorX:center*.42+doorX*.58,doorZ:center*.42+doorZ*.58,
+  fromZoom:Math.min(1.02,cameraZoom),doorZoom:Math.min(1.26,Math.max(1.12,cameraZoom)),
+  fromLift:1.82,doorLift:1.43,finalX:center,finalZ:center,finalZoom:cameraZoom,finalLift:1.75};
+ officeIntroCinematic=null;threeCameraCacheKey="";
+ // Сначала камера подводит игрока к входу, затем дверь открывается, и только после этого начинается проход.
+ setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),1450);
+ setTimeout(()=>{if(veil)veil.classList.remove("active");},3650);
+ setTimeout(()=>{officeEntryWalk=null;threeCameraCacheKey="";requestThreeRender();},4500);
+ requestThreeRender();
+}
 window.startOfficeEntryWalk=startOfficeEntryWalk;
-function updateThreeCamera(){if(!threeCamera)return;const n=currentGridSize(),span=n+5,aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=n/2+cameraOffsetX*.018+threePanX,baseCz=n/2+cameraOffsetY*.018+threePanZ,key=[n,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/32):0].join("|");if(key===threeCameraCacheKey)return;threeCameraCacheKey=key;threeCamera.left=-span*aspect*.5;threeCamera.right=span*aspect*.5;threeCamera.top=span*.5;threeCamera.bottom=-span*.5;let zoom=cameraZoom,d=span*1.75,lift=1.75,cx=baseCx,cz=baseCz;if(officeIntroCinematic){const c=officeIntroCinematic,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration)),e=1-Math.pow(1-k,3);zoom=c.fromZoom+(c.toZoom-c.fromZoom)*e;d=span*(2.05-.3*e);lift=c.fromLift+(c.toLift-c.fromLift)*e;if(k>=1)officeIntroCinematic=null;}if(officeEntryWalk){const c=officeEntryWalk,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration)),e=k<.72?1-Math.pow(1-k/.72,3):1-Math.pow((k-.72)/.28,2);cx=c.fromX+(c.toX-c.fromX)*Math.min(1,e);cz=c.fromZ+(c.toZ-c.fromZ)*Math.min(1,e);zoom=c.fromZoom+(c.toZoom-c.fromZoom)*Math.min(1,e);lift=c.fromLift+(c.toLift-c.fromLift)*Math.min(1,e);if(k>=1)officeEntryWalk=null;}threeCamera.zoom=zoom;threeCamera.position.set(cx+d,d*lift/1.75,cz+d);threeCamera.lookAt(cx,0,cz);threeCamera.updateProjectionMatrix();}
+function updateThreeCamera(){if(!threeCamera)return;const n=currentGridSize(),span=n+5,aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=n/2+cameraOffsetX*.018+threePanX,baseCz=n/2+cameraOffsetY*.018+threePanZ,key=[n,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/32):0].join("|");if(key===threeCameraCacheKey)return;threeCameraCacheKey=key;threeCamera.left=-span*aspect*.5;threeCamera.right=span*aspect*.5;threeCamera.top=span*.5;threeCamera.bottom=-span*.5;let zoom=cameraZoom,d=span*1.75,lift=1.75,cx=baseCx,cz=baseCz;if(officeIntroCinematic){const c=officeIntroCinematic,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration)),e=1-Math.pow(1-k,3);zoom=c.fromZoom+(c.toZoom-c.fromZoom)*e;d=span*(2.05-.3*e);lift=c.fromLift+(c.toLift-c.fromLift)*e;if(k>=1)officeIntroCinematic=null;}if(officeEntryWalk){
+ const c=officeEntryWalk,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration));
+ const ease=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
+ if(k<.30){const e=ease(k/.30);cx=lerp(c.fromX,c.doorX,e);cz=lerp(c.fromZ,c.doorZ,e);zoom=lerp(c.fromZoom,c.doorZoom,e);lift=lerp(c.fromLift,c.doorLift,e);}
+ else if(k<.43){cx=c.doorX;cz=c.doorZ;zoom=c.doorZoom;lift=c.doorLift;}
+ else if(k<.78){const e=ease((k-.43)/.35);cx=lerp(c.doorX,c.finalX,e);cz=lerp(c.doorZ,c.finalZ,e);zoom=lerp(c.doorZoom,c.finalZoom,e);lift=lerp(c.doorLift,c.finalLift,e);}
+ else {const e=ease((k-.78)/.22);cx=c.finalX;cz=c.finalZ;zoom=c.finalZoom;lift=c.finalLift;d=span*(1.75-.08*(1-e));}
+ if(k>=1)officeEntryWalk=null;
+}threeCamera.zoom=zoom;threeCamera.position.set(cx+d,d*lift/1.75,cz+d);threeCamera.lookAt(cx,0,cz);threeCamera.updateProjectionMatrix();}
 function fitLargeFloorCamera(){
  const n=currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
  if(n>=11){

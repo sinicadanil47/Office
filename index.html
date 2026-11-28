@@ -2070,14 +2070,28 @@ function addAgencyStaffModels(parent){
 function agencyStaffChooseTarget(agent){
  const valid=agent.station&&agent.approach?[agent.approach]:agent.targets;
  if(!valid.length)return;
- const cell=valid[Math.floor(Math.random()*valid.length)];agent.target={...cell};
- const blocked=new Set(agent.blocked);
- blocked.delete(agent.cell.x+","+agent.cell.y);
- agent.path=agencyStaffPath(agent.cell,cell,agent.grid,blocked);agent.pathIndex=0;agent.dockPhase=false;
- if(!agent.path.length){if(agent.station&&agent.seat){agent.dockPhase=true;agent.character.userData.state="walk";}else{agent.target=null;agent.wait=4;}return;}
- agent.character.userData.state="walk";
+ const candidates=valid.slice().sort(()=>Math.random()-.5);
+ const baseBlocked=new Set(agent.blocked);baseBlocked.delete(agent.cell.x+","+agent.cell.y);
+ // Treat other people as temporary costs, not permanent walls. Try multiple destinations.
+ for(const cell of candidates){
+  const blocked=new Set(baseBlocked);
+  for(const other of threeAgencyStaffModels){if(other===agent)continue;const c=other.cell;if(c)blocked.add(c.x+","+c.y);}
+  const path=agencyStaffPath(agent.cell,cell,agent.grid,blocked);
+  if(path.length){agent.target={...cell};agent.path=path;agent.pathIndex=0;agent.dockPhase=false;agent.stuckTimer=0;agent.progressTimer=0;agent.character.userData.state="walk";return;}
+ }
+ if(agent.station&&agent.seat){agent.target={...agent.approach};agent.path=[];agent.pathIndex=0;agent.dockPhase=true;agent.character.userData.state="walk";}
+ else{agent.target=null;agent.wait=2.2;agent.character.userData.state="idle";}
 }
-function agencyStaffPath(start,end,n,blocked){const q=[start],prev=new Map([[start.x+","+start.y,null]]);const keyOf=c=>c.x+","+c.y;for(let i=0;i<q.length;i++){const c=q[i];if(keyOf(c)===keyOf(end))break;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||blocked.has(k)||prev.has(k))return;prev.set(k,keyOf(c));q.push({x:nx,y:ny});});}let k=keyOf(end);if(!prev.has(k))return[];const out=[];while(k!==null){out.push({x:Number(k.split(",")[0]),y:Number(k.split(",")[1])});k=prev.get(k);}return out.reverse().slice(1);}
+function agencyStaffPath(start,end,n,blocked){
+ const key=c=>c.x+","+c.y,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[{...start}],came=new Map([[key(start),null]]),cost=new Map([[key(start),0]]);
+ while(open.length){open.sort((a,b)=>a.f-b.f);const c=open.shift(),ck=key(c);if(ck===key(end))break;
+  for(const [dx,dy] of dirs){const nx=c.x+dx,ny=c.y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=n||ny>=n||blocked.has(k)||came.has(k))continue;
+   if(dx&&dy&&(blocked.has((c.x+dx)+","+c.y)||blocked.has(c.x+","+(c.y+dy))))continue;
+   const step=dx&&dy?1.414:1,g=cost.get(ck)+step;cost.set(k,g);came.set(k,ck);open.push({x:nx,y:ny,f:g+Math.hypot(end.x-nx,end.y-ny)});
+  }
+ }
+ let k=key(end);if(!came.has(k))return[];const out=[];while(k!==null){const [x,y]=k.split(",").map(Number);out.push({x,y});k=came.get(k);}return out.reverse().slice(1);
+}
 function agencyStaffClearSegment(agent,x0,z0,x1,z1){
  const radius=.065,steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.025));
  for(let i=1;i<=steps;i++){const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
@@ -3073,18 +3087,23 @@ function sysadminStaticClear(x,z,ignore=[]){
  return true;
 }
 function sysadminBuildRoute(start,end,ignore=[]){
- const n=currentGridSize(),step=.25,gridN=Math.ceil(n/step),toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),fromCell=c=>({x:c.x*step,z:c.y*step});
- const a=toCell(start),requested=toCell(end),key=c=>c.x+","+c.y;
- // Target may be inside the desk footprint or a blocked rounded grid cell.
- // Snap to the closest reachable clear point near the requested interaction spot.
- let b=null;for(let radius=0;radius<=7&&!b;radius++)for(let ox=-radius;ox<=radius&&!b;ox++)for(let oy=-radius;oy<=radius;oy++){
-  if(Math.max(Math.abs(ox),Math.abs(oy))!==radius)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN)continue;const p=fromCell(q);if(sysadminStaticClear(p.x,p.z,ignore)){b=q;break;}
+ const n=currentGridSize(),step=.20,gridN=Math.ceil(n/step),toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),fromCell=c=>({x:c.x*step,z:c.y*step}),key=c=>c.x+","+c.y;
+ const a=toCell(start),requested=toCell(end);
+ const clear=c=>{const p=fromCell(c);return sysadminStaticClear(p.x,p.z,ignore);};
+ let b=null;for(let r=0;r<=12&&!b;r++)for(let ox=-r;ox<=r&&!b;ox++)for(let oy=-r;oy<=r;oy++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x>=0&&q.y>=0&&q.x<gridN&&q.y<gridN&&clear(q))b=q;}
+ if(!b)return[];
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[{...a,f:0}],came=new Map([[key(a),null]]),cost=new Map([[key(a),0]]);
+ while(open.length){open.sort((u,v)=>u.f-v.f);const c=open.shift(),ck=key(c);if(ck===key(b))break;
+  for(const [dx,dy] of dirs){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||came.has(k)||!clear(q))continue;
+   if(dx&&dy&&(!clear({x:c.x+dx,y:c.y})||!clear({x:c.x,y:c.y+dy})))continue;
+   const g=cost.get(ck)+(dx&&dy?1.414:1);cost.set(k,g);came.set(k,ck);open.push({...q,f:g+Math.hypot(b.x-q.x,b.y-q.y)});
+  }
  }
- if(!b)return[];const queue=[a],prev=new Map([[key(a),null]]);
- for(let qi=0;qi<queue.length;qi++){const c=queue[qi];if(key(c)===key(b))break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||prev.has(k))continue;const p=fromCell(q);if(!sysadminStaticClear(p.x,p.z,ignore))continue;prev.set(k,key(c));queue.push(q);}
- }
- if(!prev.has(key(b)))return[];const out=[];let k=key(b);while(k!==null){const [x,y]=k.split(",").map(Number);out.push(fromCell({x,y}));k=prev.get(k);}return out.reverse();
+ if(!came.has(key(b)))return[];let k=key(b),cells=[];while(k!==null){const [x,y]=k.split(",").map(Number);cells.push({x,y});k=came.get(k);}cells.reverse();
+ const raw=cells.map(fromCell);if(raw.length<3)return raw;
+ // Line-of-sight smoothing: keep the farthest safe waypoint to reduce jitter/turns.
+ const smooth=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;for(;j>i+1;j--){let ok=true,dist=Math.hypot(raw[j].x-raw[i].x,raw[j].z-raw[i].z),samples=Math.ceil(dist/.04);for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(raw[i].x+(raw[j].x-raw[i].x)*t,raw[i].z+(raw[j].z-raw[i].z)*t,ignore)){ok=false;break;}}if(ok)break;}smooth.push(raw[j]);i=j;}
+ return smooth;
 }
 class SysadminRepairController{
  constructor(character,deskGroup,scene){

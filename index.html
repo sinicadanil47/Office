@@ -2996,6 +2996,7 @@ function chooseOfficeEntrance(side){
 window.chooseOfficeEntrance=chooseOfficeEntrance;
 document.addEventListener("click",function(e){var b=e.target.closest("[data-entrance-side]");if(b){chooseOfficeEntrance(b.getAttribute("data-entrance-side"));}},true);
 })();
+window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};
 </script><style>#entranceGate{display:none;position:fixed;inset:0;z-index:999;background:#050b14ed;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:22px}#entranceGate.show{display:flex}#entranceGate .gate-card{width:min(420px,100%);background:linear-gradient(145deg,#1b2b42,#101a2a);border:1px solid #435b78;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}#entranceGate h2{margin:0 0 8px;font-size:20px}#entranceGate p{color:#b5c5d8;font-size:13px;line-height:1.55;margin:0 0 16px}#entranceGate .gate-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}#entranceGate button{background:#263b56;border:1px solid #54708d;border-radius:12px;padding:14px 10px;font-weight:800}#entranceGate button small{display:block;font-size:10px;color:#bdcde0;margin-top:5px;font-weight:500}</style><style>
 #officeIntro{display:none;position:fixed;inset:0;z-index:99990;align-items:flex-end;justify-content:center;padding:20px 16px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 22%,#b88a3a22 0%,transparent 42%),linear-gradient(180deg,#03071118 0%,#060b15a8 40%,#050913f5 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;transition:opacity .42s ease}
 #officeIntro.show{display:flex;opacity:1}
@@ -3040,7 +3041,9 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- if(!overlay||!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup)return;
+ const G=window.__officeIntro3D;if(!overlay||!G)return;
+ const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
+ if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup)return;
  overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;
  // Cinematic is assembled from the same room geometry and furniture factories used by live gameplay.
  const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
@@ -3053,7 +3056,7 @@ function playOfficeGrowthCinematic(){
  const glassMat=new THREE.MeshPhysicalMaterial({color:0x83c9e9,transparent:true,opacity:.42,roughness:.16,metalness:.22});
  const goldMat=new THREE.MeshStandardMaterial({color:0xc8a05c,roughness:.3,metalness:.7});
  const premiumTrim=new THREE.Group();montage.add(premiumTrim);
- const grid=currentGridSize(),center=grid/2;
+ const grid=gridSize(),center=grid/2;
  // These are genuine in-game model factory outputs, staged in a progression.
  const stages=[];
  function make(type,level,x,z,delay,scale=1){
@@ -3116,7 +3119,7 @@ function playOfficeGrowthCinematic(){
   threeRenderer.render(threeScene,threeCamera);
   if(t>=duration)finish();else raf=requestAnimationFrame(frame);
  }
- function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeThreeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestThreeRender();}
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];threeCameraCacheKey="";overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestRender();}
  skip.onclick=finish;overlay.onclick=e=>{if(e.target===overlay)finish();};
  raf=requestAnimationFrame(frame);
 }

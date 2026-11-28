@@ -1947,8 +1947,10 @@ function startOfficeEntryWalk(side){
  const n=currentGridSize(),center=n/2;
  const door=threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="entrance_door");
  const doorWorld=door?door.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(center,0,center);
- const forward=door?door.getWorldDirection(new THREE.Vector3()):new THREE.Vector3(0,0,1);
- forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,1);forward.normalize();
+ // Entrance sides map to the actual wall opening: left is the x=0 wall, right is z=0.
+ const forward=new THREE.Vector3(side==="left"?1:0,0,side==="right"?1:0);
+ if(door){door.updateMatrixWorld(true);doorWorld.copy(door.getWorldPosition(new THREE.Vector3()));}
+ forward.normalize();
  const outside=doorWorld.clone().addScaledVector(forward,-3.1);outside.y=1.62;
  const threshold=doorWorld.clone().addScaledVector(forward,-.12);threshold.y=1.62;
  const inside=doorWorld.clone().addScaledVector(forward,2.25);inside.y=1.62;
@@ -1963,15 +1965,21 @@ function startOfficeEntryWalk(side){
  if(!veil){veil=document.createElement("div");veil.id="officeEntryVeil";veil.style.cssText="position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.01) 30%,rgba(0,0,0,.2) 100%);transition:opacity .35s ease";document.body.appendChild(veil);}
  let title=document.getElementById("officeEntryTitle");
  if(!title){title=document.createElement("div");title.id="officeEntryTitle";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";title.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s ease;background:rgba(3,8,16,.18);font-size:clamp(30px,8vw,68px);font-weight:950;letter-spacing:.18em;color:#f4f7fb;text-shadow:0 8px 38px #000,0 0 24px #f59e0b66";document.body.appendChild(title);}
- const nav=document.querySelector(".bottom-nav"),navDisplay=nav?nav.style.display:"";
+ const nav=document.querySelector(".bottom-nav"),navDisplay=nav?nav.style.display:"",hud=document.querySelector(".top-hud"),hudDisplay=hud?hud.style.display:"";
  if(nav){nav.style.display="none";nav.setAttribute("aria-hidden","true");nav.querySelectorAll("button").forEach(b=>b.disabled=true);}
+ if(hud){hud.style.display="none";hud.setAttribute("aria-hidden","true");}
+ // Add temporary far-side walls for the cinematic so the office never appears open into empty space.
+ const shell=new THREE.Group(),wallMat=mat(0xd8d8d5,.96,0),wallH=2.45,th=.16;
+ const wall=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);m.receiveShadow=true;shell.add(m);};
+ wall(n,wallH,th,n/2,wallH/2,n+.06);wall(th,wallH,n,n+.06,wallH/2,n/2);
+ threeFloorGroup?.add(shell);
  veil.style.opacity=".16";title.style.opacity="0";title.textContent="КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
  officeEntryWalk={start:performance.now(),duration:5600,side,outside,threshold,inside,rise,normalPos,normalTarget,doorWorld,forward,oldCamera,perspective};
  officeIntroCinematic=null;
  setTimeout(()=>window.playOfficeEntranceDoor&&window.playOfficeEntranceDoor(),380);
  setTimeout(()=>{title.style.opacity="1";},5050);
  setTimeout(()=>{title.style.opacity="0";veil.style.opacity="0";},6200);
- setTimeout(()=>{if(threeCamera===perspective)threeCamera=oldCamera;officeEntryWalk=null;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();if(nav){nav.style.display=navDisplay;nav.removeAttribute("aria-hidden");nav.querySelectorAll("button").forEach(b=>b.disabled=false);}},7000);
+ setTimeout(()=>{if(threeCamera===perspective)threeCamera=oldCamera;officeEntryWalk=null;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();if(shell.parent)shell.parent.remove(shell);if(nav){nav.style.display=navDisplay;nav.removeAttribute("aria-hidden");nav.querySelectorAll("button").forEach(b=>b.disabled=false);}if(hud){hud.style.display=hudDisplay;hud.removeAttribute("aria-hidden");}},7000);
  requestThreeRender();
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
@@ -3017,7 +3025,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
 
 </script><style>#entranceGate{display:none;position:fixed;inset:0;z-index:999;background:#050b14ed;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:22px}#entranceGate.show{display:flex}#entranceGate .gate-card{width:min(420px,100%);background:linear-gradient(145deg,#1b2b42,#101a2a);border:1px solid #435b78;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}#entranceGate h2{margin:0 0 8px;font-size:20px}#entranceGate p{color:#b5c5d8;font-size:13px;line-height:1.55;margin:0 0 16px}#entranceGate .gate-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}#entranceGate button{background:#263b56;border:1px solid #54708d;border-radius:12px;padding:14px 10px;font-weight:800}#entranceGate button small{display:block;font-size:10px;color:#bdcde0;margin-top:5px;font-weight:500}</style><style>
 #officeIntro{display:none;position:fixed;inset:0;z-index:99990;align-items:flex-end;justify-content:center;padding:20px 16px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 22%,#b88a3a22 0%,transparent 42%),linear-gradient(180deg,#03071118 0%,#060b15a8 40%,#050913f5 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;transition:opacity .42s ease}
-#officeIntro.show{display:flex;opacity:1}
+#officeIntro.show{display:flex;opacity:1;align-items:center;justify-content:center}\nbody:has(#officeIntro.show) .top-hud,body:has(#officeIntro.show) .bottom-nav,body:has(#officeGrowthCinematic.active) .top-hud,body:has(#officeGrowthCinematic.active) .bottom-nav{display:none!important}
 #officeIntro.leaving{opacity:0;pointer-events:none}
 #officeIntro .intro-card{width:min(100%,560px);border:1px solid #3d536f;border-radius:26px;background:linear-gradient(155deg,#1b2b43f5,#0c1422f8);box-shadow:0 24px 70px #0009;padding:24px 22px 20px;animation:officeIntroRise .62s cubic-bezier(.2,.8,.2,1) both;position:relative;overflow:hidden}
 #officeIntro .intro-card:before{content:"";position:absolute;top:-80px;left:-30%;width:160%;height:180px;background:linear-gradient(90deg,transparent,#e5b45c16,transparent);transform:rotate(-12deg);pointer-events:none}

@@ -2034,6 +2034,10 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
    if(this._navPoints.length)this._navPoints.push({x:t.x,z:t.z});
    else {this._navTarget=null;this._navPoints=null;return false;}
   }
+  // Detect being blocked by a temporarily crowded doorway and recalculate.
+  const moved=Math.hypot(pos.x-(this._navLastPos?.x??pos.x),pos.z-(this._navLastPos?.z??pos.z));
+  this._navLastPos={x:pos.x,z:pos.z};this._navStuck=(moved<.012?(this._navStuck||0)+dt:0);
+  if(this._navStuck>1.1){this._navPoints=null;this._navTarget=null;this._navStuck=0;return false;}
   while(this._navPoints.length>1&&Math.hypot(this._navPoints[0].x-pos.x,this._navPoints[0].z-pos.z)<.12)this._navPoints.shift();
   const w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);if(wd<.001)return false;
   this.character.rotation.y=Math.atan2(wx,wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;

@@ -2043,7 +2043,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   this.character.rotation.y=Math.atan2(wx,wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;
   if(officeCharacterCanMove(this,nx,nz)){this.character.rotation.y=Math.atan2(wx,wz);pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
   const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
-  if(canX){pos.x=nx;this.character.rotation.y=Math.atan2(wx,0);return false;}if(canZ){pos.z=nz;this.character.rotation.y=Math.atan2(0,wz);return false;}
+  if(canX){const mx=nx-pos.x;pos.x=nx;this.character.rotation.y=Math.atan2(mx,0);return false;}if(canZ){const mz=nz-pos.z;pos.z=nz;this.character.rotation.y=Math.atan2(0,mz);return false;}
   // If the obstruction is another NPC, deliberately step aside instead of
   // repeatedly trying the same shared waypoint. Stable per-character side preference.
   if(officeCharacterCanMove(this,nx,nz,true)){

@@ -1967,22 +1967,20 @@ function dev3dUsePreset(parent,o,key){
 function brokenDeskLike(obj){return !!(obj?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(obj));}
 function officeCharacterCanMove(controller,x,z){
  const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
- // Furniture is no longer treated as a broad solid rectangle: this previously
- // forced employees into long detours and deadlocks. Only actual wall objects block.
+ // Accurate mesh bounds keep furniture and walls solid without using oversized grid rectangles.
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
-  if(o.type!=="wall_partition"&&o.type!=="wall_door"&&o.type!=="entrance_door")continue;
+  if(o.type==="plant_monstera"||o.type==="plant_palm"||o.type==="plant_cactus"||o.type==="bookshelf"||o.type==="coffee"||o.type==="watercooler"||o.type==="foodmachine")continue;
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
-  const pad=.055;
+  const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.075;
   if(x>box.min.x-pad&&x<box.max.x+pad&&z>box.min.z-pad&&z<box.max.z+pad)return false;
  }
- // Small personal-space radius. Large previous radius caused two walking
- // characters to block one another and remain stuck face-to-face.
+ // Soft avoidance: allow passing, but prefer not to overlap another character.
  for(const other of threeOfficeControllers.values()){
   if(other===controller||!other.character?.parent)continue;
-  const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.24)return false;
+  const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.20)return false;
  }
- for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.24)return false;}
+ for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.20)return false;}
  return true;
 }
 class OfficeCharacterController{
@@ -2005,7 +2003,29 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);const m=machine.getWorldPosition(new THREE.Vector3());this.target.set(m.x,0,m.z+.42);this.character.userData.state="walk";this.needType=type;this.phase="needTo";return true;}
  startReturnNeed(){this.character.userData.state="walk";this.phase="needReturning";}
  startReturn(){this.character.userData.state="walk";this.phase="returning";}
- move(t,dt){const dx=t.x-this.character.position.x,dz=t.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.045&&officeCharacterCanMove(this,t.x,t.z)){this.character.position.x=t.x;this.character.position.z=t.z;return true;}if(d<.001)return false;this.character.rotation.y=Math.atan2(dx,dz);const step=Math.min(d,this.speed*dt),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step;if(officeCharacterCanMove(this,nx,nz)){this.character.position.x=nx;this.character.position.z=nz;return false;}const canX=officeCharacterCanMove(this,nx,this.character.position.z),canZ=officeCharacterCanMove(this,this.character.position.x,nz);if(canX){this.character.position.x=nx;return false;}if(canZ){this.character.position.z=nz;return false;}return false;}
+ move(t,dt){
+  const pos=this.character.position,dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz);
+  if(d<.055){if(officeCharacterCanMove(this,t.x,t.z)){pos.x=t.x;pos.z=t.z;}this._navTarget=null;this._navPoints=null;return true;}
+  if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.12||!this._navPoints){
+   this._navTarget={x:t.x,z:t.z};this._navPoints=[];
+   const n=currentGridSize(),start={x:Math.max(0,Math.min(n-1,Math.floor(pos.x))),y:Math.max(0,Math.min(n-1,Math.floor(pos.z)))},goal={x:Math.max(0,Math.min(n-1,Math.floor(t.x))),y:Math.max(0,Math.min(n-1,Math.floor(t.z)))};
+   const nearest=(cell,ignore)=>{if(!officeCellBlocked(cell.x,cell.y,ignore))return cell;let best=null,bd=1e9;for(let rad=1;rad<=4;rad++)for(let yy=Math.max(0,cell.y-rad);yy<=Math.min(n-1,cell.y+rad);yy++)for(let xx=Math.max(0,cell.x-rad);xx<=Math.min(n-1,cell.x+rad);xx++){if(Math.abs(xx-cell.x)+Math.abs(yy-cell.y)>rad||officeCellBlocked(xx,yy,ignore))continue;const dd=Math.hypot(xx-cell.x,yy-cell.y);if(dd<bd){bd=dd;best={x:xx,y:yy};}}return best||cell;};
+   const gs=nearest(start,this.object),gg=nearest(goal,this.object),path=officePath(gs,gg,this.object);
+   if(path&&path.length>1)this._navPoints=path.slice(1).map(c=>({x:c.x+.5,z:c.y+.5}));
+   // If no grid route exists, try a short local sidestep before direct travel.
+   if(!this._navPoints.length)this._navPoints=[{x:t.x,z:t.z}];
+   this._navPoints.push({x:t.x,z:t.z});
+  }
+  let w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);
+  if(wd<.12&&this._navPoints.length>1){this._navPoints.shift();w=this._navPoints[0];wx=w.x-pos.x;wz=w.z;wd=Math.hypot(wx,wz);}
+  if(wd<.001)return false;this.character.rotation.y=Math.atan2(wx,wz);
+  const step=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*step,nz=pos.z+wz/wd*step;
+  if(officeCharacterCanMove(this,nx,nz)){pos.x=nx;pos.z=nz;return false;}
+  // Try either axis to slide around a corner or yield around a colleague.
+  const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
+  if(canX){pos.x=nx;return false;}if(canZ){pos.z=nz;return false;}
+  return false;
+ }
  forceDock(){if(!this.character||!this.deskGroup)return;this.releaseCoffee();if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.phase="working";}
  dispose(){this.releaseCoffee();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);this.character=null;}
 }

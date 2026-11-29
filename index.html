@@ -3404,11 +3404,17 @@ rebuildThreeScene=function(){
     // Continue toward the same repair target, but recalculate from current position.
     c.startRepair(c.targetDesk);
    }else if(workingPhase==="repair"&&c.targetDesk&&currentLayout().includes(c.targetDesk)&&sysadminIsBroken(c.targetDesk)){
-    c.phase="repair";c.timer=snap.repairTimer;c.targetDesk=snap.targetDesk;snap.ch.userData.state="repair";snap.ch.userData.setRepairingTool?.(true);
+    // If the repaired desk was moved during the rebuild, approach its new position from here.
+    c.startRepair(c.targetDesk);c.timer=snap.repairTimer;
    }else if(workingPhase==="coffeeTo"||workingPhase==="coffeePause"||workingPhase==="return"){
     c.phase=workingPhase;c.timer=snap.repairTimer;if(snap.repairTarget)c.target.copy(snap.repairTarget);c.route=[];c.routeIndex=0;
    }else if(workingPhase!=="idle"){
-    c.targetDesk=null;c.phase="idle";c.dockAtSeat();
+    // Removed repair target: continue from current coordinates to another broken desk,
+    // or walk back to the workstation instead of teleporting.
+    const next=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(dg.userData.object?.level||1))
+      .sort((a,b)=>Math.hypot(a.x-c.character.position.x,a.y-c.character.position.z)-Math.hypot(b.x-c.character.position.x,b.y-c.character.position.z))[0];
+    if(next&&c.startRepair(next)){}
+    else {c.phase="return";c.target.copy(c.seatTarget());c.route=[];c.routeIndex=0;c.character.userData.state="walk";}
    }
   });
  };
@@ -3416,7 +3422,7 @@ rebuildThreeScene=function(){
  const _employeeUpdate=OfficeCharacterController.prototype.update;
  OfficeCharacterController.prototype.update=function(dt,time){_employeeUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};
  const _sysUpdate=SysadminRepairController.prototype.update;
- SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle"&&this.phase!=="repair")officeClampXZ(this.character.position);};
+ SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle")officeClampXZ(this.character.position);};
 })();
 </script>
 <script>

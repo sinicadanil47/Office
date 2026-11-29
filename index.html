@@ -3217,7 +3217,12 @@ class SysadminRepairController{
    this.timer-=dt;
    if(this.timer<=0){
     sysadminSetBroken(this.targetDesk,false);
-    this.character.userData.setRepairingTool?.(false);this.targetDesk=null;this.returnToSeat();
+    this.character.userData.setRepairingTool?.(false);this.targetDesk=null;
+    // Chain repairs without returning to the workstation between damaged computers.
+    const nextBroken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)&&!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()))
+      .sort((a,b)=>Math.hypot(a.x-this.character.position.x,a.y-this.character.position.z)-Math.hypot(b.x-this.character.position.x,b.y-this.character.position.z))[0];
+    if(nextBroken&&this.startRepair(nextBroken))return;
+    this.returnToSeat();
    }
   }else if(this.phase==="coffeeTo"&&this.move(dt)){
    this.character.userData.setHasCup?.(true);this.character.userData.state="drink";this.timer=5;this.phase="coffeePause";

@@ -3347,6 +3347,8 @@ rebuildThreeScene=function(){
   }
  });
 };
+window.__officeGetRebuild=function(){return rebuildThreeScene;};
+window.__officeSetRebuild=function(fn){rebuildThreeScene=fn;};
 
 
 
@@ -3356,7 +3358,7 @@ rebuildThreeScene=function(){
 <script>
 (function(){
  // Construction refreshes may rebuild furniture meshes, but character rigs/controllers survive.
- const _preserveRebuild=rebuildThreeScene;
+ const _preserveRebuild=window.__officeGetRebuild();
  function officeClampXZ(p,pad=.3){
   const n=currentGridSize(),max=Math.max(pad,n-pad);
   p.x=Math.max(pad,Math.min(max,p.x));p.z=Math.max(pad,Math.min(max,p.z));
@@ -3367,7 +3369,7 @@ rebuildThreeScene=function(){
   const wp=ch.getWorldPosition(new THREE.Vector3()),wr=ch.getWorldQuaternion(new THREE.Quaternion());
   return {ch,wp,wr,state:ch.userData.state,phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...(c.relations||{})},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),navTarget:c._navTarget?{...c._navTarget}:null,navPoints:c._navPoints?.map(p=>({...p})),navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,softPassTimer:c._softPassTimer,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer};
  }
- rebuildThreeScene=function(){
+ const officePreserveWrapper=function(){
   const employees=new Map();threeOfficeControllers.forEach((c,o)=>employees.set(o,captureController(c)));
   const sysadmins=new Map();sysadminControllers.forEach((c,o)=>{
    const snap=captureController(c);if(!snap)return;
@@ -3418,7 +3420,8 @@ rebuildThreeScene=function(){
     else {c.phase="return";c.target.copy(c.seatTarget());c.route=[];c.routeIndex=0;c.character.userData.state="walk";}
    }
   });
- };
+ }
+ window.__officeSetRebuild(officePreserveWrapper);;
  // Clamp through controller prototypes so it applies to future instances as well.
  const _employeeUpdate=OfficeCharacterController.prototype.update;
  OfficeCharacterController.prototype.update=function(dt,time){_employeeUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};

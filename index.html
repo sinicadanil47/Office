@@ -1096,8 +1096,8 @@ const OfficeApplianceModels={
   return group;
  }
 };
-function createFoodMachineModel(){return OfficeApplianceModels.createVendingMachine();}
-function createWaterCoolerModel(){return OfficeApplianceModels.createWaterCooler();}
+function createFoodMachineModel(){const g=OfficeApplianceModels.createVendingMachine();g.scale.setScalar(.52);return g;}
+function createWaterCoolerModel(){const g=OfficeApplianceModels.createWaterCooler();g.scale.setScalar(.56);return g;}
 function createFoodMachine(parent,o){const g=createFoodMachineModel();parent.add(g);g.position.set(o.x+.5,0,o.y+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
 function createWaterCooler(parent,o){const g=createWaterCoolerModel();parent.add(g);g.position.set(o.x+.5,0,o.y+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
 function createCoffee(parent, o) {
@@ -2066,7 +2066,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
  socialStart(){const candidates=currentLayout().filter(o=>o.type==="desk"&&o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);if(!candidates.length||Math.random()>.38)return false;const partner=candidates[Math.floor(Math.random()*candidates.length)],dg=threeFurnitureGroup?.children.find(g=>g.userData.object===partner);if(!dg)return false;this.socialPartner=partner;const p=dg.getWorldPosition(new THREE.Vector3());const here=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(here.x,0,here.z);this.target.set(p.x+.55,0,p.z+.55);this.walkNow();this.phase="socialTo";return true;}
  startSocialReturn(){this.walkNow();this.phase="socialReturning";}
- beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.43:.25,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
+ beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.24:.15,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
  startReturnNeed(){this.walkNow();this.phase="needReturning";}
  startReturn(){this.walkNow();this.phase="returning";}
  move(t,dt){

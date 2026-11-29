@@ -3218,8 +3218,19 @@ function sysadminWallSegmentClear(a,b,ignore=[]){
 function sysadminSegmentClear(a,b,ignore=[]){const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.06));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(!sysadminStaticClear(p.x,p.z,ignore))return false;}return sysadminWallSegmentClear(a,b,ignore);}
 function sysadminBuildRoute(start,end,ignore=[]){
  const n=currentGridSize(),step=.20,gridN=Math.ceil(n/step),toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),fromCell=c=>({x:c.x*step,z:c.y*step}),key=c=>c.x+","+c.y;
- const a=toCell(start),requested=toCell(end);
+ const requested=toCell(end);
  const clear=c=>{const p=fromCell(c);return sysadminStaticClear(p.x,p.z,ignore);};
+ // The character may start inside the desk/chair footprint after being detached.
+ // Find a nearby navigable start cell and validate the short exit segment.
+ let a=null;const origin=toCell(start);
+ for(let r=0;r<=12&&!a;r++)for(let ox=-r;ox<=r&&!a;ox++)for(let oy=-r;oy<=r;oy++){
+  if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;
+  const q={x:origin.x+ox,y:origin.y+oy};
+  if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||!clear(q))continue;
+  const p=fromCell(q),dist=Math.hypot(p.x-start.x,p.z-start.z);
+  if(dist<=.65&&sysadminSegmentClear(start,p,ignore))a=q;
+ }
+ if(!a)return[];
  let b=null;for(let r=0;r<=12&&!b;r++)for(let ox=-r;ox<=r&&!b;ox++)for(let oy=-r;oy<=r;oy++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x>=0&&q.y>=0&&q.x<gridN&&q.y<gridN&&clear(q)&&sysadminWallSegmentClear(fromCell(q),end,ignore))b=q;}
  if(!b)return[];
  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];

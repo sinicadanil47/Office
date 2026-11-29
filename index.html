@@ -3419,7 +3419,7 @@ rebuildThreeScene=function(){
    }
   });
  }
- window.__officeSetRebuild(officePreserveWrapper);;
+ rebuildThreeScene=officePreserveWrapper;;
  // Clamp through controller prototypes so it applies to future instances as well.
  const _employeeUpdate=OfficeCharacterController.prototype.update;
  OfficeCharacterController.prototype.update=function(dt,time){_employeeUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};

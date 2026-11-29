@@ -2133,12 +2133,10 @@ function agencyStaffUpdate(agent,dt,time){
   }
   if(best){agent.holder.position.x=best.x;agent.holder.position.z=best.z;agent.stuckTimer=0;}
   else{
-   // A tiny, slow edge squeeze is allowed only after all steering options fail.
-   const creep=Math.min(step*.12,.006),cx=sx+dx/d*creep,cz=sz+dz/d*creep;
-   agent.holder.position.x=cx;agent.holder.position.z=cz;
+   // Do not penetrate an obstacle center: wait briefly, then replan from current position.
    agent.stuckTimer=(agent.stuckTimer||0)+dt;
    agent.character.userData.state="walk";
-   if(agent.stuckTimer>1.5){agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.08;agent.stuckTimer=0;}
+   if(agent.stuckTimer>1.25){agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.08;agent.stuckTimer=0;}
    return;
   }
  }else{agent.holder.position.x=nx;agent.holder.position.z=nz;}
@@ -3144,8 +3142,8 @@ class SysadminRepairController{
      if(!ok)continue;const score=Math.hypot(this.target.x-qx,this.target.z-qz)+Math.abs(a)*.2-dist*.1;if(score<bestScore){bestScore=score;best={x:qx,z:qz};}
     }
     if(best){this.character.position.x=best.x;this.character.position.z=best.z;this.progressTimer=0;}
-    else if(this.progressTimer>1.2){const creep=Math.min(step*.1,.005),cx=Math.max(.14,Math.min(n-.14,sx+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,sz+dz/d*creep));this.character.position.x=cx;this.character.position.z=cz;}
-    if(this.progressTimer>2.8){this.route=[];this.routeIndex=0;this.progressTimer=0;}
+    // If every steering direction is blocked, stay outside the furniture and re-route.
+    if(this.progressTimer>2.0){this.route=[];this.routeIndex=0;this.progressTimer=0;}
     return false;
    }
    this.progressTimer=0;this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;

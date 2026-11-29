@@ -3355,6 +3355,70 @@ rebuildThreeScene=function(){
 </script>
 <script>
 (function(){
+ // Construction refreshes may rebuild furniture meshes, but character rigs/controllers survive.
+ const _preserveRebuild=rebuildThreeScene;
+ function officeClampXZ(p,pad=.3){
+  const n=currentGridSize(),max=Math.max(pad,n-pad);
+  p.x=Math.max(pad,Math.min(max,p.x));p.z=Math.max(pad,Math.min(max,p.z));
+  return p;
+ }
+ function captureController(c){
+  const ch=c.character;if(!ch)return null;
+  const wp=ch.getWorldPosition(new THREE.Vector3()),wr=ch.getWorldQuaternion(new THREE.Quaternion());
+  return {ch,wp,wr,state:ch.userData.state,phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...(c.relations||{})},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),navTarget:c._navTarget?{...c._navTarget}:null,navPoints:c._navPoints?.map(p=>({...p})),navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,softPassTimer:c._softPassTimer,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer};
+ }
+ rebuildThreeScene=function(){
+  const employees=new Map();threeOfficeControllers.forEach((c,o)=>employees.set(o,captureController(c)));
+  const sysadmins=new Map();sysadminControllers.forEach((c,o)=>{
+   const snap=captureController(c);if(!snap)return;
+   Object.assign(snap,{repairPhase:c.phase,repairTimer:c.timer,targetDesk:c.targetDesk,repairTarget:c.target?.clone(),repairRoute:c.route?.map(p=>({...p})),repairRouteIndex:c.routeIndex,routeFailures:c.routeFailures,progressPos:c.progressPos?.clone(),progressTimer:c.progressTimer,nextCoffeeAt:c.nextCoffeeAt,coffeeGroup:c.coffeeGroup,failedDeskUntil:c.failedDeskUntil?new Map(c.failedDeskUntil):null});
+   sysadmins.set(o,snap);
+  });
+  _preserveRebuild();
+  employees.forEach((snap,o)=>{
+   const c=threeOfficeControllers.get(o);if(!c||!snap?.ch)return;
+   const newCh=c.character;
+   newCh?.parent?.remove(newCh);
+   snap.ch.parent?.remove(snap.ch);
+   c.deskGroup.updateMatrixWorld(true);
+   if(snap.phase==="working"||snap.phase==="broken"){
+    c.deskGroup.add(snap.ch);snap.ch.position.copy(c.deskGroup.userData.seatLocalPos||new THREE.Vector3());snap.ch.rotation.set(0,c.deskGroup.userData.seatLocalRotY||0,0);
+   }else{
+    threeScene.add(snap.ch);officeClampXZ(snap.wp);snap.ch.position.copy(snap.wp);snap.ch.quaternion.copy(snap.wr);
+   }
+   c.character=snap.ch;c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;
+   if(snap.target)c.target.copy(snap.target);
+   // Furniture changes can invalidate the route; rebuild it from the actual position on next movement tick.
+   c._navTarget=null;c._navPoints=null;c._navLastPos=null;c._navStuck=0;c._yieldPoint=null;c._softPassTimer=snap.softPassTimer||0;c._stuckCheckPos={x:c.character.position.x,z:c.character.position.z};c._stuckCheckTimer=0;
+   c.object.employeeSim={hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};
+  });
+  sysadmins.forEach((snap,o)=>{
+   const c=sysadminControllers.get(o),dg=threeFurnitureGroup?.children.find(g=>g.userData.object===o);if(!c||!snap?.ch||!dg)return;
+   c.character?.parent?.remove(c.character);snap.ch.parent?.remove(snap.ch);
+   c.character=snap.ch;c.deskGroup=dg;dg.userData.character=snap.ch;
+   const workingPhase=snap.repairPhase;
+   if(workingPhase==="idle"){dg.add(snap.ch);snap.ch.position.copy(dg.userData.seatLocalPos||new THREE.Vector3());snap.ch.rotation.set(0,dg.userData.seatLocalRotY||0,0);}
+   else {threeScene.add(snap.ch);officeClampXZ(snap.wp);snap.ch.position.copy(snap.wp);snap.ch.quaternion.copy(snap.wr);}
+   c.phase=workingPhase;c.timer=snap.repairTimer;c.targetDesk=snap.targetDesk;c.nextCoffeeAt=snap.nextCoffeeAt;c.coffeeGroup=snap.coffeeGroup;c.failedDeskUntil=snap.failedDeskUntil;
+   if(workingPhase==="toDesk"&&c.targetDesk&&currentLayout().includes(c.targetDesk)&&sysadminIsBroken(c.targetDesk)){
+    // Continue toward the same repair target, but recalculate from current position.
+    c.startRepair(c.targetDesk);
+   }else if(workingPhase==="repair"&&c.targetDesk&&currentLayout().includes(c.targetDesk)&&sysadminIsBroken(c.targetDesk)){
+    c.phase="repair";c.timer=snap.repairTimer;c.targetDesk=snap.targetDesk;snap.ch.userData.state="repair";snap.ch.userData.setRepairingTool?.(true);
+   }else if(workingPhase==="coffeeTo"||workingPhase==="coffeePause"||workingPhase==="return"){
+    c.phase=workingPhase;c.timer=snap.repairTimer;if(snap.repairTarget)c.target.copy(snap.repairTarget);c.route=[];c.routeIndex=0;
+   }else if(workingPhase!=="idle"){
+    c.targetDesk=null;c.phase="idle";c.dockAtSeat();
+   }
+  });
+ };
+ // Clamp walkers after their update tick, independent of build/edit mode.
+ threeOfficeControllers.forEach(c=>{const old=c.update.bind(c);c.update=function(dt,time){old(dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};});
+ sysadminControllers.forEach(c=>{const old=c.update.bind(c);c.update=function(dt,time){old(dt,time);if(this.character?.parent&&this.phase!=="idle"&&this.phase!=="repair")officeClampXZ(this.character.position);};});
+})();
+</script>
+<script>
+(function(){
 function chooseOfficeEntrance(side){
  if(side!=="left"&&side!=="right")return;
  try{localStorage.setItem("office_entrance_side_pending",side);}catch(e){}

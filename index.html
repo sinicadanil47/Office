@@ -2118,17 +2118,27 @@ function agencyStaffUpdate(agent,dt,time){
   // workstation/chair footprint so the worker can reach the authored seat point.
   agent.holder.position.x=nx;agent.holder.position.z=nz;
  }else if(!agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){
-  // Softer squeeze: try a small lateral slide along the obstacle edge before stopping.
-  const sx=agent.holder.position.x,sz=agent.holder.position.z,side=step*.72;
-  const candidates=[{x:nx+Math.sign(-dz)*side,z:nz+Math.sign(dx)*side},{x:nx-Math.sign(-dz)*side,z:nz-Math.sign(dx)*side},{x:sx+dx/d*step*.45,z:sz+dz/d*step*.45}];
-  let moved=false;for(const q of candidates){if(agencyStaffClearSegment(agent,sx,sz,q.x,q.z)){agent.holder.position.x=q.x;agent.holder.position.z=q.z;moved=true;break;}}
-  if(!moved){
-   // Soft penetration: permit a very small forward step when blocked, at reduced speed.
-   const creep=Math.min(step*.22,.012),cx=sx+dx/d*creep,cz=sz+dz/d*creep;
+  // Soft obstacle-aware steering: sample several directions around the desired
+  // heading. Prefer a safe lateral route instead of pushing into the model center.
+  const sx=agent.holder.position.x,sz=agent.holder.position.z,heading=Math.atan2(dx,dz);
+  const angles=[0,Math.PI/12,-Math.PI/12,Math.PI/6,-Math.PI/6,Math.PI/4,-Math.PI/4,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3,Math.PI];
+  let best=null,bestScore=Infinity;
+  for(const a of angles){
+   const h=heading+a,dist=step*(Math.abs(a)<.001?1:(Math.abs(a)<.4?.92:Math.abs(a)<.9?.78:.58));
+   const q={x:sx+Math.sin(h)*dist,z:sz+Math.cos(h)*dist};
+   if(!agencyStaffClearSegment(agent,sx,sz,q.x,q.z))continue;
+   const remaining=Math.hypot(tx-q.x,tz-q.z),deviation=Math.abs(a);
+   const score=remaining+deviation*.20-dist*.12;
+   if(score<bestScore){bestScore=score;best=q;}
+  }
+  if(best){agent.holder.position.x=best.x;agent.holder.position.z=best.z;agent.stuckTimer=0;}
+  else{
+   // A tiny, slow edge squeeze is allowed only after all steering options fail.
+   const creep=Math.min(step*.12,.006),cx=sx+dx/d*creep,cz=sz+dz/d*creep;
    agent.holder.position.x=cx;agent.holder.position.z=cz;
    agent.stuckTimer=(agent.stuckTimer||0)+dt;
    agent.character.userData.state="walk";
-   if(agent.stuckTimer>1.1){agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.05;agent.stuckTimer=0;}
+   if(agent.stuckTimer>1.5){agent.target=null;agent.path=[];agent.pathIndex=0;agent.dockPhase=false;agent.wait=.08;agent.stuckTimer=0;}
    return;
   }
  }else{agent.holder.position.x=nx;agent.holder.position.z=nz;}
@@ -3124,13 +3134,18 @@ class SysadminRepairController{
    if(!clear){
     this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;
     this.progressTimer=(this.progressTimer||0)+dt;
-    // If the route repeatedly fails at a narrow gap, gently squeeze forward
-    // instead of freezing: tiny movement with reduced collision clearance.
-    if(this.progressTimer>1.0){
-     const n=currentGridSize(),creep=Math.min(step*.2,.012),cx=Math.max(.14,Math.min(n-.14,this.character.position.x+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,this.character.position.z+dz/d*creep));
-     this.character.position.x=cx;this.character.position.z=cz;
-     if(this.progressTimer>2.8){this.route=[];this.routeIndex=0;this.progressTimer=0;}
+    // Local steering tries to slip around the nearest furniture edge instead
+    // of repeatedly taking the blocked straight-line step.
+    const sx=this.character.position.x,sz=this.character.position.z,heading=Math.atan2(dx,dz);
+    const angles=[0,Math.PI/12,-Math.PI/12,Math.PI/6,-Math.PI/6,Math.PI/4,-Math.PI/4,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3];
+    let best=null,bestScore=Infinity;
+    for(const a of angles){const h=heading+a,dist=step*(Math.abs(a)<.001?1:(Math.abs(a)<.4?.9:Math.abs(a)<.9?.75:.55)),qx=Math.max(.14,Math.min(n-.14,sx+Math.sin(h)*dist)),qz=Math.max(.14,Math.min(n-.14,sz+Math.cos(h)*dist));
+     let ok=true;for(let q=1;q<=Math.max(1,Math.ceil(dist/.035));q++){const t=q/Math.max(1,Math.ceil(dist/.035));if(!sysadminStaticClear(sx+(qx-sx)*t,sz+(qz-sz)*t,ignore)){ok=false;break;}}
+     if(!ok)continue;const score=Math.hypot(this.target.x-qx,this.target.z-qz)+Math.abs(a)*.2-dist*.1;if(score<bestScore){bestScore=score;best={x:qx,z:qz};}
     }
+    if(best){this.character.position.x=best.x;this.character.position.z=best.z;this.progressTimer=0;}
+    else if(this.progressTimer>1.2){const creep=Math.min(step*.1,.005),cx=Math.max(.14,Math.min(n-.14,sx+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,sz+dz/d*creep));this.character.position.x=cx;this.character.position.z=cz;}
+    if(this.progressTimer>2.8){this.route=[];this.routeIndex=0;this.progressTimer=0;}
     return false;
    }
    this.progressTimer=0;this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;

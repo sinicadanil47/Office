@@ -3163,7 +3163,7 @@ class SysadminRepairController{
    [c.x+1.16,c.y+.5],[c.x-.16,c.y+.5],[c.x+.5,c.y+1.16],[c.x+.5,c.y-.16],
    [c.x+1.12,c.y+1.12],[c.x-.12,c.y-.12],[c.x+1.12,c.y-.12],[c.x-.12,c.y+1.12]
   ].forEach(([x,z])=>candidates.push({x,z})));
-  const start=this.character.position.clone(),ignore=[desk];let best=null,bestRoute=null;
+  const start=this.character.position.clone(),ignore=[desk,this.deskGroup.userData.object].filter(Boolean);let best=null,bestRoute=null;
   for(const p of candidates){
    const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));
    if(!sysadminStaticClear(local.x,local.z,ignore))continue;
@@ -3188,7 +3188,7 @@ class SysadminRepairController{
  update(dt,time){
   if(!this.character?.parent||!this.deskGroup?.parent)return;
   this.character.userData.update?.(time);
-  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
+  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
   // A breakdown has priority over a coffee break: interrupt coffee immediately.
   if(broken&&this.phase.startsWith("coffee")){
    this.phase="idle";this.character.userData.state="walk";
@@ -3219,7 +3219,7 @@ class SysadminRepairController{
     sysadminSetBroken(this.targetDesk,false);
     this.character.userData.setRepairingTool?.(false);this.targetDesk=null;
     // Chain repairs without returning to the workstation between damaged computers.
-    const nextBroken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)&&!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()))
+    const nextBroken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()))
       .sort((a,b)=>Math.hypot(a.x-this.character.position.x,a.y-this.character.position.z)-Math.hypot(b.x-this.character.position.x,b.y-this.character.position.z))[0];
     if(nextBroken&&this.startRepair(nextBroken))return;
     this.returnToSeat();

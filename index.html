@@ -2291,7 +2291,8 @@ function agencyStaffUpdate(agent,dt,time){
  }
 }
 function rebuildThreeScene(){
- clearSellHighlight();pendingSellEntity=null;\n // Preserve each employee's live animation/movement state across furniture rebuilds.
+ clearSellHighlight();pendingSellEntity=null;
+ // Preserve each employee's live animation/movement state across furniture rebuilds.
  const employeeSnapshots=new Map();
  threeOfficeControllers.forEach((c,o)=>{
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);

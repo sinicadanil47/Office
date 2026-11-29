@@ -2041,9 +2041,9 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   while(this._navPoints.length>1&&Math.hypot(this._navPoints[0].x-pos.x,this._navPoints[0].z-pos.z)<.12)this._navPoints.shift();
   const w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);if(wd<.001)return false;
   this.character.rotation.y=Math.atan2(wx,wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;
-  if(officeCharacterCanMove(this,nx,nz)){pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
+  if(officeCharacterCanMove(this,nx,nz)){pos.x=nx;pos.z=nz;this.character.rotation.y=Math.atan2(nx-pos.x+(nx-pos.x===0?wx:0),nz-pos.z+(nz-pos.z===0?wz:0));this._yieldPoint=null;return false;}
   const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
-  if(canX){pos.x=nx;return false;}if(canZ){pos.z=nz;return false;}
+  if(canX){pos.x=nx;this.character.rotation.y=Math.atan2(wx,0);return false;}if(canZ){pos.z=nz;this.character.rotation.y=Math.atan2(0,wz);return false;}
   // If the obstruction is another NPC, deliberately step aside instead of
   // repeatedly trying the same shared waypoint. Stable per-character side preference.
   if(officeCharacterCanMove(this,nx,nz,true)){
@@ -2056,7 +2056,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
     if(officeCharacterCanMove(this,sx,sz)){
      this._yieldPoint={x:sx,z:sz};this._navPoints=null;this._navTarget=null;
      const sd=Math.hypot(sx-pos.x,sz-pos.z),ss=Math.min(sd,this.speed*dt);
-     if(sd>.001){pos.x+= (sx-pos.x)/sd*ss;pos.z+=(sz-pos.z)/sd*ss;}
+     if(sd>.001){const mx=(sx-pos.x)/sd*ss,mz=(sz-pos.z)/sd*ss;pos.x+=mx;pos.z+=mz;this.character.rotation.y=Math.atan2(mx,mz);}
      return false;
     }
    }

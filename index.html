@@ -1971,6 +1971,8 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
   if(o.type==="plant_monstera"||o.type==="plant_palm"||o.type==="plant_cactus"||o.type==="bookshelf"||o.type==="coffee"||o.type==="watercooler"||o.type==="foodmachine")continue;
+  // During recovery, furniture is soft-passable, but wall segments and doors remain solid.
+  if(controller._softPassTimer>0&&o.type!=="wall_partition"&&o.type!=="wall_door"&&o.type!=="entrance_door")continue;
   // Desk: collide with the tabletop only. Keep the chair/seat approach area
   // clear so employees can leave and return to their workstation.
   if(o.type==="desk"){
@@ -1981,8 +1983,6 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
    continue;
   }
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
-  // During the short recovery window, ignore furniture but never walls or doors.
-  if(controller._softPassTimer>0&&o.type!=="wall_partition"&&o.type!=="wall_door"&&o.type!=="entrance_door")continue;
   const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.04;
   if(o.type==="wall_door"){
    // The door partition is a wall with a real walk-through opening.

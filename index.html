@@ -3157,7 +3157,12 @@ class SysadminRepairController{
    const route=sysadminBuildRoute(start,local,ignore);
    if(route.length&&(!bestRoute||route.length<bestRoute.length)){best=local;bestRoute=route;}
   }
-  if(!best){this.failedDeskUntil??=new Map();this.failedDeskUntil.set(sysadminDeskKey(desk),Date.now()+12000);this.targetDesk=null;this.phase="idle";this.route=[];this.routeIndex=0;this.dockAtSeat();return false;}
+  if(!best){
+   // Route search can fail when the seat's initial point overlaps its desk.
+   // Temporarily relax clearance only for the target desk and retry candidate points.
+   for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));const route=sysadminBuildRoute(start,local,ignore);if(route.length){best=local;bestRoute=route;break;}}
+  }
+  if(!best){this.failedDeskUntil??=new Map();this.failedDeskUntil.set(sysadminDeskKey(desk),Date.now()+1800);this.targetDesk=null;this.phase="idle";this.route=[];this.routeIndex=0;this.dockAtSeat();return false;}
   this.target.copy(best);this.route=bestRoute;this.routeIndex=0;this.routeFailures=0;this.progressTimer=0;
   this.character.userData.state="walk";this.phase="toDesk";return true;
  }
@@ -3170,7 +3175,7 @@ class SysadminRepairController{
  update(dt,time){
   if(!this.character?.parent||!this.deskGroup?.parent)return;
   this.character.userData.update?.(time);
-  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)).sort((a,b)=>{const da=Math.hypot(a.x-this.character.position.x,a.y-this.character.position.z),db=Math.hypot(b.x-this.character.position.x,b.y-this.character.position.z);return da-db;}).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
+  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
   // A breakdown has priority over a coffee break: interrupt coffee immediately.
   if(broken&&this.phase.startsWith("coffee")){
    this.phase="idle";this.character.userData.state="walk";

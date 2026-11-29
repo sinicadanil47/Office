@@ -2380,23 +2380,13 @@ function drawSecurity(o){
 // Employee pathfinding is scoped to the active floor. Furniture cells are hard obstacles.
 function employeeKey(o){return Math.round(o.x)+":"+Math.round(o.y);}
 function validFloorCell(x,y,n=currentGridSize()){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<n&&y<n;}
+// Employees use direct point-to-point routes. Furniture is visual only for navigation.
 function freeEmployeeCell(x,y,layout,desk,n=currentGridSize()){
- if(!validFloorCell(x,y,n))return false;
- return !layout.some(o=>o!==desk&&objectFootprintCells(o).some(cell=>cell.x===x&&cell.y===y));
+ return validFloorCell(x,y,n);
 }
 function findEmployeePath(start,goal,layout,desk,n=currentGridSize()){
- const key=(x,y)=>x+","+y,queue=[{x:start.x,y:start.y}],prev=new Map([[key(start.x,start.y),null]]);
- for(let qi=0;qi<queue.length;qi++){
-  const c=queue[qi];if(c.x===goal.x&&c.y===goal.y)break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=c.x+dx,y=c.y+dy,k=key(x,y);
-   if(prev.has(k)||!freeEmployeeCell(x,y,layout,desk,n))continue;
-   prev.set(k,key(c.x,c.y));queue.push({x,y});
-  }
- }
- const goalKey=key(goal.x,goal.y);if(!prev.has(goalKey))return null;
- const path=[];let k=goalKey;while(k){const [x,y]=k.split(",").map(Number);path.push({x,y});k=prev.get(k);}
- return path.reverse();
+ if(!validFloorCell(goal.x,goal.y,n))return null;
+ return [{x:start.x,y:start.y},{x:goal.x,y:goal.y}];
 }
 function chooseEmployeeWalk(desk,layout,n=currentGridSize()){
  const home={x:desk.x,y:desk.y},reachable=[];
@@ -3122,32 +3112,13 @@ class SysadminRepairController{
   this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;this.routeFailures=0;this.progressPos=null;this.progressTimer=0;
  }
  move(dt){
-  const ignore=this.phase==="return"?[this.deskGroup?.userData.object].filter(Boolean):[];
-  if(!this.route.length||this.routeIndex>=this.route.length){this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;if(!this.route.length){this.routeFailures++;const n=currentGridSize(),sx=this.character.position.x,sz=this.character.position.z,tx=Math.max(.14,Math.min(n-.14,this.target.x)),tz=Math.max(.14,Math.min(n-.14,this.target.z)),dx=tx-sx,dz=tz-sz,d=Math.hypot(dx,dz);if(d>.06&&this.routeFailures>=2){const creep=Math.min(.018,this.speed*dt*.12),cx=Math.max(.14,Math.min(n-.14,sx+dx/d*creep)),cz=Math.max(.14,Math.min(n-.14,sz+dz/d*creep));this.character.position.set(cx,0,cz);this.progressTimer=(this.progressTimer||0)+dt;if(this.progressTimer>2){this.routeFailures=0;this.progressTimer=0;}}return false;}this.routeFailures=0;}
-  while(this.routeIndex<this.route.length){const wp=this.route[this.routeIndex],dx=wp.x-this.character.position.x,dz=wp.z-this.character.position.z,d=Math.hypot(dx,dz);
-   if(d<.07){this.routeIndex++;continue;}
-   const n=currentGridSize(),step=Math.min(d,this.speed*dt),nx=Math.max(.14,Math.min(n-.14,this.character.position.x+dx/d*step)),nz=Math.max(.14,Math.min(n-.14,this.character.position.z+dz/d*step));
-   const samples=Math.max(1,Math.ceil(step/.035));let clear=true;
-   for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(this.character.position.x+(nx-this.character.position.x)*t,this.character.position.z+(nz-this.character.position.z)*t,ignore)){clear=false;break;}}
-   if(!clear){
-    this.route=sysadminBuildRoute(this.character.position,this.target,ignore);this.routeIndex=0;
-    this.progressTimer=(this.progressTimer||0)+dt;
-    // Local steering tries to slip around the nearest furniture edge instead
-    // of repeatedly taking the blocked straight-line step.
-    const sx=this.character.position.x,sz=this.character.position.z,heading=Math.atan2(dx,dz);
-    const angles=[0,Math.PI/12,-Math.PI/12,Math.PI/6,-Math.PI/6,Math.PI/4,-Math.PI/4,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3];
-    let best=null,bestScore=Infinity;
-    for(const a of angles){const h=heading+a,dist=step*(Math.abs(a)<.001?1:(Math.abs(a)<.4?.9:Math.abs(a)<.9?.75:.55)),qx=Math.max(.14,Math.min(n-.14,sx+Math.sin(h)*dist)),qz=Math.max(.14,Math.min(n-.14,sz+Math.cos(h)*dist));
-     let ok=true;for(let q=1;q<=Math.max(1,Math.ceil(dist/.035));q++){const t=q/Math.max(1,Math.ceil(dist/.035));if(!sysadminStaticClear(sx+(qx-sx)*t,sz+(qz-sz)*t,ignore)){ok=false;break;}}
-     if(!ok)continue;const score=Math.hypot(this.target.x-qx,this.target.z-qz)+Math.abs(a)*.2-dist*.1;if(score<bestScore){bestScore=score;best={x:qx,z:qz};}
-    }
-    if(best){this.character.position.x=best.x;this.character.position.z=best.z;this.progressTimer=0;}
-    // If every steering direction is blocked, stay outside the furniture and re-route.
-    if(this.progressTimer>2.0){this.route=[];this.routeIndex=0;this.progressTimer=0;}
-    return false;
-   }
-   this.progressTimer=0;this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;return false;
-  }
+  const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);
+  if(d<.12)return true;
+  const step=Math.min(d,this.speed*dt);
+  this.character.rotation.y=Math.atan2(dx,dz);
+  this.character.position.x+=dx/d*step;
+  this.character.position.z+=dz/d*step;
+  this.route=[{x:this.target.x,z:this.target.z}];this.routeIndex=0;this.routeFailures=0;this.progressTimer=0;
   return Math.hypot(this.target.x-this.character.position.x,this.target.z-this.character.position.z)<.12;
  }
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}
@@ -3157,26 +3128,14 @@ class SysadminRepairController{
  startRepair(desk){
   const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===desk);if(!dg)return false;
   this.targetDesk=desk;this.route=[];this.routeIndex=0;this.scene.attach(this.character);this.character.position.y=0;
-  // Four deliberately offset interaction points; ignore only the target desk
-  // during path search so its footprint doesn't seal the final approach.
   const candidates=[];objectFootprintCells(desk).forEach(c=>[
    [c.x+1.16,c.y+.5],[c.x-.16,c.y+.5],[c.x+.5,c.y+1.16],[c.x+.5,c.y-.16],
    [c.x+1.12,c.y+1.12],[c.x-.12,c.y-.12],[c.x+1.12,c.y-.12],[c.x-.12,c.y+1.12]
   ].forEach(([x,z])=>candidates.push({x,z})));
-  const start=this.character.position.clone(),ignore=[desk,this.deskGroup.userData.object].filter(Boolean);let best=null,bestRoute=null;
-  for(const p of candidates){
-   const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));
-   if(!sysadminStaticClear(local.x,local.z,ignore))continue;
-   const route=sysadminBuildRoute(start,local,ignore);
-   if(route.length&&(!bestRoute||route.length<bestRoute.length)){best=local;bestRoute=route;}
-  }
-  if(!best){
-   // Route search can fail when the seat's initial point overlaps its desk.
-   // Temporarily relax clearance only for the target desk and retry candidate points.
-   for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));const route=sysadminBuildRoute(start,local,ignore);if(route.length){best=local;bestRoute=route;break;}}
-  }
-  if(!best){this.failedDeskUntil??=new Map();this.failedDeskUntil.set(sysadminDeskKey(desk),Date.now()+1800);this.targetDesk=null;this.phase="idle";this.route=[];this.routeIndex=0;this.dockAtSeat();return false;}
-  this.target.copy(best);this.route=bestRoute;this.routeIndex=0;this.routeFailures=0;this.progressTimer=0;
+  const start=this.character.position.clone();let best=null,bestDist=Infinity;
+  for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z)),dist=Math.hypot(local.x-start.x,local.z-start.z);if(dist<bestDist){best=local;bestDist=dist;}}
+  if(!best){this.targetDesk=null;this.phase="idle";this.dockAtSeat();return false;}
+  this.target.copy(best);this.route=[{x:best.x,z:best.z}];this.routeIndex=0;this.routeFailures=0;this.progressTimer=0;
   this.character.userData.state="walk";this.phase="toDesk";return true;
  }
  startCoffee(){
@@ -3188,7 +3147,7 @@ class SysadminRepairController{
  update(dt,time){
   if(!this.character?.parent||!this.deskGroup?.parent)return;
   this.character.userData.update?.(time);
-  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
+  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)).find(o=>!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()));
   // A breakdown has priority over a coffee break: interrupt coffee immediately.
   if(broken&&this.phase.startsWith("coffee")){
    this.phase="idle";this.character.userData.state="walk";
@@ -3219,7 +3178,7 @@ class SysadminRepairController{
     sysadminSetBroken(this.targetDesk,false);
     this.character.userData.setRepairingTool?.(false);this.targetDesk=null;
     // Chain repairs without returning to the workstation between damaged computers.
-    const nextBroken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()))
+    const nextBroken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.deskGroup.userData.object?.level||1)&&!(this.failedDeskUntil?.get(sysadminDeskKey(o))>Date.now()))
       .sort((a,b)=>Math.hypot(a.x-this.character.position.x,a.y-this.character.position.z)-Math.hypot(b.x-this.character.position.x,b.y-this.character.position.z))[0];
     if(nextBroken&&this.startRepair(nextBroken))return;
     this.returnToSeat();

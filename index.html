@@ -2390,19 +2390,31 @@ function findEmployeePath(start,goal,layout,desk,n=currentGridSize()){
 }
 function chooseEmployeeWalk(desk,layout,n=currentGridSize()){
  const home={x:desk.x,y:desk.y},reachable=[];
+ const doors=layout.filter(o=>o.type==="entrance_door");
+ const isDoorAdjacent=(x,y)=>doors.some(d=>Math.abs(x-d.x)+Math.abs(y-d.y)<=1);
  for(let x=0;x<n;x++)for(let y=0;y<n;y++){
-  if(!freeEmployeeCell(x,y,layout,desk,n))continue;
+  if(!freeEmployeeCell(x,y,layout,desk,n)||isDoorAdjacent(x,y))continue;
   const path=findEmployeePath(home,{x,y},layout,desk,n);
-  if(path&&path.length>1)reachable.push({target:{x,y},path});
+  if(path&&path.length>1)reachable.push({target:{x,y},path,distance:Math.hypot(x-desk.x,y-desk.y)});
  }
  if(!reachable.length)return null;
  const rt=employeeMotion.get(employeeKey(desk)),energy=rt?.energy??100;
- const machines=layout.filter(o=>o.type==="coffee").sort((a,b)=>(Math.abs(a.x-desk.x)+Math.abs(a.y-desk.y))-(Math.abs(b.x-desk.x)+Math.abs(b.y-desk.y)));
+ const machines=layout.filter(o=>o.type==="coffee").sort((a,b)=>Math.hypot(a.x-desk.x,a.y-desk.y)-Math.hypot(b.x-desk.x,b.y-desk.y));
  if(energy<=58&&machines.length){
   const m=machines[0],near=reachable.filter(v=>Math.abs(v.target.x-m.x)+Math.abs(v.target.y-m.y)===1);
-  if(near.length)return {...near[0],coffeeStop:true};
+  if(near.length){
+   // Pick the adjacent stand point closest to this desk, not an arbitrary first cell.
+   near.sort((a,b)=>Math.hypot(a.target.x-desk.x,a.target.y-desk.y)-Math.hypot(b.target.x-desk.x,b.target.y-desk.y));
+   return {...near[0],coffeeStop:true};
+  }
  }
- return reachable.filter(v=>v.path.length<=5).sort((a,b)=>a.path.length-b.path.length)[0]||reachable.sort((a,b)=>a.path.length-b.path.length)[0];
+ // Direct paths are always two nodes; path length is no longer a distance metric.
+ // Keep short leisure walks near the workstation and never send employees to the floor edge.
+ const local=reachable.filter(v=>v.distance>=1&&v.distance<=3);
+ const pool=local.length?local:reachable;
+ pool.sort((a,b)=>a.distance-b.distance);
+ const nearest=pool.slice(0,Math.min(5,pool.length));
+ return nearest[Math.floor(Math.random()*nearest.length)]||null;
 }
 function startEmployeeWalk(desk,layout,n=currentGridSize()){
  const old=employeeMotion.get(employeeKey(desk))||{},energy=old.energy??100;

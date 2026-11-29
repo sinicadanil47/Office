@@ -3287,9 +3287,9 @@ function sysadminWallSegmentClear(a,b,ignore=[]){
  return true;
 }
 function sysadminHasRepairLineOfSight(admin,desk){
- const center={x:desk.x+.5,z:desk.y+.5},a={x:admin.x,z:admin.z};
- // A repair is allowed only when the approach point and the desk center are on a clear side of every partition.
- // Door gaps are respected, but solid wall spans are never treated as passable.
+ // desk is already a scene-local THREE.Vector3/world-converted point. Do not add cell offsets:
+ // doing so moved the ray to a fake point near (x+0.5, z=0.5), which could bypass partitions.
+ const center={x:Number(desk.x),z:Number(desk.z)},a={x:Number(admin.x),z:Number(admin.z)};
  return sysadminWallSegmentClear(a,center,[]);
 }
 function sysadminSegmentClear(a,b,ignore=[]){const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.06));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(!sysadminStaticClear(p.x,p.z,ignore))return false;}return sysadminWallSegmentClear(a,b,ignore);}

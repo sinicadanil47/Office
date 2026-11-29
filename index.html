@@ -1974,13 +1974,16 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
   // Desk: collide with the tabletop only. Keep the chair/seat approach area
   // clear so employees can leave and return to their workstation.
   if(o.type==="desk"){
+   // Only the compact tabletop core is solid; the chair and seated employee are soft/passable.
    const local=g.worldToLocal(new THREE.Vector3(x,0,z));
-   const halfW=.36,halfD=.19,centerZ=-.14;
+   const halfW=.36*.60,halfD=.19*.60,centerZ=-.14;
    if(Math.abs(local.x)<halfW&&Math.abs(local.z-centerZ)<halfD)return false;
    continue;
   }
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
-  const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.075;
+  // During the short recovery window, ignore furniture but never walls or doors.
+  if(controller._softPassTimer>0&&o.type!=="wall_partition"&&o.type!=="wall_door"&&o.type!=="entrance_door")continue;
+  const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.04;
   if(o.type==="wall_door"){
    // The door partition is a wall with a real walk-through opening.
    // Its side panels block movement; the doorway center remains traversable.
@@ -1996,7 +1999,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
  if(!ignoreCharacters){
   for(const other of threeOfficeControllers.values()){
    if(other===controller||!other.character?.parent)continue;
-   const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.27)return false;
+   const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.23)return false;
   }
   for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.20)return false;}
  }
@@ -2024,6 +2027,14 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  startReturn(){this.character.userData.state="walk";this.phase="returning";}
  move(t,dt){
   const pos=this.character.position,dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz);
+  this._softPassTimer=Math.max(0,(this._softPassTimer||0)-dt);
+  if(!this._stuckCheckPos){this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;}
+  this._stuckCheckTimer=(this._stuckCheckTimer||0)+dt;
+  if(this._stuckCheckTimer>=.9){
+   const progress=Math.hypot(pos.x-this._stuckCheckPos.x,pos.z-this._stuckCheckPos.z);
+   if(progress<.05){this._softPassTimer=1.5;this._navPoints=null;this._navTarget=null;this._navStuck=0;}
+   this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;
+  }
   if(d<.16){this._navPoints=null;this._navTarget=null;return true;}
   if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.08||!this._navPoints){
    this._navTarget={x:t.x,z:t.z};this._navPoints=[];

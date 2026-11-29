@@ -1996,7 +1996,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
  if(!ignoreCharacters){
   for(const other of threeOfficeControllers.values()){
    if(other===controller||!other.character?.parent)continue;
-   const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.20)return false;
+   const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.27)return false;
   }
   for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.20)return false;}
  }
@@ -2031,7 +2031,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
    // even when those desks occupy adjacent whole placement-grid cells.
    const step=.20,n=currentGridSize(),max=Math.round(n/step),toKey=(x,z)=>x+","+z;
    const start={x:Math.round(pos.x/step),z:Math.round(pos.z/step)},goal={x:Math.round(t.x/step),z:Math.round(t.z/step)};
-   const valid=(a)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step,true);
+   const valid=(a)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step,false);
    const nearest=(a)=>{if(valid(a))return a;for(let r=1;r<=max;r++){let best=null,bd=1e9;for(let z=a.z-r;z<=a.z+r;z++)for(let x=a.x-r;x<=a.x+r;x++){if(Math.abs(x-a.x)+Math.abs(z-a.z)>r||!valid({x,z}))continue;const q=Math.hypot(x-a.x,z-a.z);if(q<bd){bd=q;best={x,z};}}if(best)return best;}return a;};
    const st=nearest(start),en=nearest(goal),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
    const open=[st],prev=new Map(),cost=new Map([[toKey(st.x,st.z),0]]),closed=new Set();let found=null,iterations=0;

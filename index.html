@@ -3197,28 +3197,41 @@ function sysadminPaintDesk(dg,broken){
 
 function sysadminStaticClear(x,z,ignore=[]){
  const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
- for(const o of currentLayout()){if(ignore.includes(o)||o.type==="wall_door"||o.type==="entrance_door")continue;
+ for(const o of currentLayout()){if(ignore.includes(o)||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door")continue;
   for(const c of objectFootprintCells(o)){const pad=.055;if(x>c.x-pad&&x<c.x+1+pad&&z>c.y-pad&&z<c.y+1+pad)return false;}
  }
  return true;
 }
+function sysadminWallSegmentClear(a,b,ignore=[]){
+ const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"));
+ for(const o of walls){const r=(Number(o.rot)||0)%2,edge=decorEdgePosition(o),door=o.type==="wall_door"||o.type==="entrance_door";
+  if(r===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.34)continue;return false;
+  }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.34)continue;return false;}
+ }
+ return true;
+}
+function sysadminSegmentClear(a,b,ignore=[]){const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.06));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(!sysadminStaticClear(p.x,p.z,ignore))return false;}return sysadminWallSegmentClear(a,b,ignore);}
 function sysadminBuildRoute(start,end,ignore=[]){
  const n=currentGridSize(),step=.20,gridN=Math.ceil(n/step),toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),fromCell=c=>({x:c.x*step,z:c.y*step}),key=c=>c.x+","+c.y;
  const a=toCell(start),requested=toCell(end);
  const clear=c=>{const p=fromCell(c);return sysadminStaticClear(p.x,p.z,ignore);};
- let b=null;for(let r=0;r<=12&&!b;r++)for(let ox=-r;ox<=r&&!b;ox++)for(let oy=-r;oy<=r;oy++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x>=0&&q.y>=0&&q.x<gridN&&q.y<gridN&&clear(q))b=q;}
+ let b=null;for(let r=0;r<=12&&!b;r++)for(let ox=-r;ox<=r&&!b;ox++)for(let oy=-r;oy<=r;oy++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const q={x:requested.x+ox,y:requested.y+oy};if(q.x>=0&&q.y>=0&&q.x<gridN&&q.y<gridN&&clear(q)&&sysadminWallSegmentClear(fromCell(q),end,ignore))b=q;}
  if(!b)return[];
- const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[{...a,f:0}],came=new Map([[key(a),null]]),cost=new Map([[key(a),0]]);
- while(open.length){open.sort((u,v)=>u.f-v.f);const c=open.shift(),ck=key(c);if(ck===key(b))break;
-  for(const [dx,dy] of dirs){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||came.has(k)||!clear(q))continue;
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ // Binary min-heap avoids sorting the entire open set on every A* iteration.
+ const open=[],push=v=>{let i=open.length;open.push(v);while(i){let p=(i-1)>>1;if(open[p].f<=v.f)break;open[i]=open[p];i=p;}open[i]=v;},pop=()=>{const root=open[0],last=open.pop();if(open.length){let i=0;while(true){let l=i*2+1,r=l+1,c=l;if(r<open.length&&open[r].f<open[l].f)c=r;if(c>=open.length||open[c].f>=last.f)break;open[i]=open[c];i=c;}open[i]=last;}return root;};
+ push({...a,f:0});const came=new Map([[key(a),null]]),cost=new Map([[key(a),0]]);
+ let guard=0;
+ while(open.length&&guard++<5000){const c=pop(),ck=key(c);if(ck===key(b))break;
+  for(const [dx,dy] of dirs){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(q.x<0||q.y<0||q.x>=gridN||q.y>=gridN||!clear(q))continue;
+   const cp=fromCell(c),qp=fromCell(q);if(!sysadminWallSegmentClear(cp,qp,ignore))continue;
    if(dx&&dy&&(!clear({x:c.x+dx,y:c.y})||!clear({x:c.x,y:c.y+dy})))continue;
-   const g=cost.get(ck)+(dx&&dy?1.414:1);cost.set(k,g);came.set(k,ck);open.push({...q,f:g+Math.hypot(b.x-q.x,b.y-q.y)});
+   const g=cost.get(ck)+(dx&&dy?1.414:1);if(cost.has(k)&&cost.get(k)<=g)continue;cost.set(k,g);came.set(k,ck);push({...q,f:g+Math.hypot(b.x-q.x,b.y-q.y)});
   }
  }
  if(!came.has(key(b)))return[];let k=key(b),cells=[];while(k!==null){const [x,y]=k.split(",").map(Number);cells.push({x,y});k=came.get(k);}cells.reverse();
  const raw=cells.map(fromCell);if(raw.length<3)return raw;
- // Line-of-sight smoothing: keep the farthest safe waypoint to reduce jitter/turns.
- const smooth=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;for(;j>i+1;j--){let ok=true,dist=Math.hypot(raw[j].x-raw[i].x,raw[j].z-raw[i].z),samples=Math.ceil(dist/.04);for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(raw[i].x+(raw[j].x-raw[i].x)*t,raw[i].z+(raw[j].z-raw[i].z)*t,ignore)){ok=false;break;}}if(ok)break;}smooth.push(raw[j]);i=j;}
+ const smooth=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;for(;j>i+1;j--){if(sysadminSegmentClear(raw[i],raw[j],ignore))break;}smooth.push(raw[j]);i=j;}
  return smooth;
 }
 class SysadminRepairController{

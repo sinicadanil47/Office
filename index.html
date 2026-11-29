@@ -1973,6 +1973,15 @@ function officeCharacterCanMove(controller,x,z){
   if(o.type==="plant_monstera"||o.type==="plant_palm"||o.type==="plant_cactus"||o.type==="bookshelf"||o.type==="coffee"||o.type==="watercooler"||o.type==="foodmachine")continue;
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.075;
+  if(o.type==="wall_door"){
+   // The door partition is a wall with a real walk-through opening.
+   // Its side panels block movement; the doorway center remains traversable.
+   const rot=((Number(o.rot)||0)%2+2)%2,center=rot===0?(Number(o.x)+.5):(Number(o.y)+.5);
+   const along=rot===0?x:z,across=rot===0?z:x,acrossCenter=rot===0?g.position.z:g.position.x;
+   const thickness=.12/2+pad,halfOpening=.48/2-.035;
+   if(Math.abs(across-acrossCenter)<thickness&&Math.abs(along-center)>halfOpening&&Math.abs(along-center)<.5+pad)return false;
+   continue;
+  }
   if(x>box.min.x-pad&&x<box.max.x+pad&&z>box.min.z-pad&&z<box.max.z+pad)return false;
  }
  // Soft avoidance: allow passing, but prefer not to overlap another character.

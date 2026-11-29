@@ -2291,7 +2291,7 @@ function agencyStaffUpdate(agent,dt,time){
  }
 }
 function rebuildThreeScene(){
- // Preserve each employee's live animation/movement state across furniture rebuilds.
+ clearSellHighlight();pendingSellEntity=null;\n // Preserve each employee's live animation/movement state across furniture rebuilds.
  const employeeSnapshots=new Map();
  threeOfficeControllers.forEach((c,o)=>{
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
@@ -2804,7 +2804,9 @@ function pickEntityAtPointer(event){
  resolved.sort((a,b)=>{const ap=String(a.entity.type||"").startsWith("painting_")?0:1,bp=String(b.entity.type||"").startsWith("painting_")?0:1;return ap-bp||a.distance-b.distance;});
  return resolved[0].entity;
 }
-let pendingSellEntity=null;
+let pendingSellEntity=null,sellHighlight=null;
+function clearSellHighlight(){if(sellHighlight){threeScene.remove(sellHighlight);sellHighlight.geometry?.dispose?.();sellHighlight.material?.dispose?.();sellHighlight=null;}}
+function showSellHighlight(entity){clearSellHighlight();const group=threeFurnitureGroup?.children.find(g=>g.userData.object===entity);if(!group)return;group.updateMatrixWorld(true);sellHighlight=new THREE.BoxHelper(group,0xffc247);sellHighlight.material.transparent=true;sellHighlight.material.opacity=.95;sellHighlight.material.depthTest=false;sellHighlight.renderOrder=1000;threeScene.add(sellHighlight);requestThreeRender();}
 function handleRoomTap(e){
  if(state.viewing)return;
  const c=cellFromEvent(e);if(c.x<0||c.x>=gridSize||c.y<0||c.y>=gridSize)return;
@@ -2816,7 +2818,7 @@ function handleRoomTap(e){
   if(i>=0){
    if(pendingSellEntity!==picked){pendingSellEntity=picked;toast("Объект выделен. Нажмите по нему ещё раз для подтверждения продажи.");draw();return;}
    pendingSellEntity=null;const o=picked,controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();updateUI();toast("Объект продан · возвращено "+money(TYPES[o.type].cost*.5));
-  }else{pendingSellEntity=null;toast("Наведите на объект для продажи");}
+  }else{pendingSellEntity=null;clearSellHighlight();toast("Наведите на объект для продажи");}
   draw();return;
  }
  pendingSellEntity=null;

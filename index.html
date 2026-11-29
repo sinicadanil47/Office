@@ -3286,7 +3286,12 @@ function sysadminWallSegmentClear(a,b,ignore=[]){
  }
  return true;
 }
-function sysadminHasRepairLineOfSight(admin,desk){const center={x:desk.x+.5,z:desk.y+.5};return sysadminWallSegmentClear({x:admin.x,z:admin.z},center,[]);}
+function sysadminHasRepairLineOfSight(admin,desk){
+ const center={x:desk.x+.5,z:desk.y+.5},a={x:admin.x,z:admin.z};
+ // A repair is allowed only when the approach point and the desk center are on a clear side of every partition.
+ // Door gaps are respected, but solid wall spans are never treated as passable.
+ return sysadminWallSegmentClear(a,center,[]);
+}
 function sysadminSegmentClear(a,b,ignore=[]){const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.06));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(!sysadminStaticClear(p.x,p.z,ignore))return false;}return sysadminWallSegmentClear(a,b,ignore);}
 function sysadminBuildRoute(start,end,ignore=[]){
  // Furniture is passable for the sysadmin, but walls and partitions remain solid.
@@ -3353,6 +3358,8 @@ rebuildThreeScene=function(){
   }
   if(o.type==="sysadmin"){
    const dg=createSysadminFurniture(threeFurnitureGroup,o);
+   // Make the sysadmin workstation selectable: it is created after the main scene tagging pass.
+   dg.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=true;}});
    const character=dg.userData.character,old=saved.get(o);
    if(old&&character){dg.remove(character);dg.add(old.ch);old.ch.position.copy(old.pos);old.ch.rotation.copy(old.rot);old.ch.userData.state=old.state;dg.userData.character=old.ch;if(old.seatPos)dg.userData.seatLocalPos.copy(old.seatPos);if(old.seatRot!=null)dg.userData.seatLocalRotY=old.seatRot;}
    const active=dg.userData.character;

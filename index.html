@@ -1971,6 +1971,15 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
   if(o.type==="plant_monstera"||o.type==="plant_palm"||o.type==="plant_cactus"||o.type==="bookshelf"||o.type==="coffee"||o.type==="watercooler"||o.type==="foodmachine")continue;
+  // Desk collision uses the tabletop footprint only. The attached chair and
+  // seated worker are visual parts of the desk model, not solid navigation blockers.
+  if(o.type==="desk"){
+   const local=g.worldToLocal(new THREE.Vector3(x,0,z));
+   const deskCenterZ=.11-.05; // tabletop is centered around the monitor/work surface
+   const halfW=(Number(o.level)>=4?.20:.16)+.035,halfD=.13+.035;
+   if(Math.abs(local.x+.04)<halfW&&Math.abs(local.z-deskCenterZ)<halfD)return false;
+   continue;
+  }
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   const pad=o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"?.035:.075;
   if(o.type==="wall_door"){

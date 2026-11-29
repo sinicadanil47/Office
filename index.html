@@ -3347,18 +3347,16 @@ rebuildThreeScene=function(){
   }
  });
 };
-window.__officeGetRebuild=function(){return rebuildThreeScene;};
-window.__officeSetRebuild=function(fn){rebuildThreeScene=fn;};
+};
 
 
 
 
-})();
-</script>
-<script>
-(function(){
+
+
  // Construction refreshes may rebuild furniture meshes, but character rigs/controllers survive.
- const _preserveRebuild=window.__officeGetRebuild();
+ const _preserveRebuild=rebuildThreeScene;
+ functiod();
  function officeClampXZ(p,pad=.3){
   const n=currentGridSize(),max=Math.max(pad,n-pad);
   p.x=Math.max(pad,Math.min(max,p.x));p.z=Math.max(pad,Math.min(max,p.z));

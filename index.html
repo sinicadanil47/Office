@@ -3412,9 +3412,11 @@ rebuildThreeScene=function(){
    }
   });
  };
- // Clamp walkers after their update tick, independent of build/edit mode.
- threeOfficeControllers.forEach(c=>{const old=c.update.bind(c);c.update=function(dt,time){old(dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};});
- sysadminControllers.forEach(c=>{const old=c.update.bind(c);c.update=function(dt,time){old(dt,time);if(this.character?.parent&&this.phase!=="idle"&&this.phase!=="repair")officeClampXZ(this.character.position);};});
+ // Clamp through controller prototypes so it applies to future instances as well.
+ const _employeeUpdate=OfficeCharacterController.prototype.update;
+ OfficeCharacterController.prototype.update=function(dt,time){_employeeUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="working"&&this.phase!=="broken")officeClampXZ(this.character.position);};
+ const _sysUpdate=SysadminRepairController.prototype.update;
+ SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle"&&this.phase!=="repair")officeClampXZ(this.character.position);};
 })();
 </script>
 <script>

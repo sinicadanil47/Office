@@ -3224,7 +3224,7 @@ class SysadminRepairController{
  constructor(character,deskGroup,scene){
   this.character=character;this.deskGroup=deskGroup;this.scene=scene;this.targetDesk=null;
   this.phase="idle";this.timer=0;this.target=new THREE.Vector3();this.speed=1.25;this.route=[];this.routeIndex=0;
-  this.nextCoffeeAt=Date.now()+60000+Math.random()*60000;this.coffeeGroup=null;this.routeFailures=0;this.progressPos=null;this.progressTimer=0;
+  this.nextCoffeeAt=Infinity;this.coffeeGroup=null;this.routeFailures=0;this.progressPos=null;this.progressTimer=0;
  }
  move(dt){
   const dx=this.target.x-this.character.position.x,dz=this.target.z-this.character.position.z,d=Math.hypot(dx,dz);
@@ -3271,11 +3271,10 @@ class SysadminRepairController{
    this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);
   }
   if(this.phase==="idle"){
-   // Keep the sysadmin docked to his own workstation, never at a stale world coordinate.
+   // Sysadmin remains anchored to his own workstation except for repair tasks.
    if(this.character.parent!==this.deskGroup)this.dockAtSeat();
    else {this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";}
    if(broken){this.startRepair(broken);return;}
-   if(Date.now()>=this.nextCoffeeAt){this.startCoffee();return;}
    return;
   }
   if(this.phase==="toDesk"){

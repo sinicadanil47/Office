@@ -3217,10 +3217,25 @@ function sysadminWallSegmentClear(a,b,ignore=[]){
 }
 function sysadminSegmentClear(a,b,ignore=[]){const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.06));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(!sysadminStaticClear(p.x,p.z,ignore))return false;}return sysadminWallSegmentClear(a,b,ignore);}
 function sysadminBuildRoute(start,end,ignore=[]){
- // Match ordinary employee navigation: direct walking routes, without furniture collision blocking.
- const n=currentGridSize();
- if(start.x<0||start.z<0||end.x<0||end.z<0||start.x>n||start.z>n||end.x>n||end.z>n)return[];
- return [{x:start.x,z:start.z},{x:end.x,z:end.z}];
+ // Furniture is passable for the sysadmin, but walls and partitions remain solid.
+ const n=currentGridSize(),step=.20,gridN=Math.ceil(n/step),
+  toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),
+  fromCell=c=>({x:c.x*step,z:c.y*step}),key=c=>c.x+","+c.y;
+ const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"));
+ const wallClear=(a,b)=>{
+  for(const o of walls){const edge=decorEdgePosition(o),door=o.type==="wall_door"||o.type==="entrance_door";
+   if((Number(o.rot)||0)%2===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.34)continue;return false;
+   }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.34)continue;return false;}
+  }return true;
+ };
+ const segmentClear=(a,b)=>{const d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.05));for(let i=0;i<=samples;i++){const t=i/samples;if(!wallClear({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t},{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}))return false;}return wallClear(a,b);};
+ const a=toCell(start),requested=toCell(end),clear=c=>c.x>=0&&c.y>=0&&c.x<gridN&&c.y<gridN;
+ let b=null;for(let r=0;r<=10&&!b;r++)for(let ox=-r;ox<=r&&!b;ox++)for(let oy=-r;oy<=r;oy++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const q={x:requested.x+ox,y:requested.y+oy};if(!clear(q))continue;const p=fromCell(q);if(segmentClear(p,end))b=q;}
+ if(!b)return[];
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],open=[],push=v=>{let i=open.length;open.push(v);while(i){let p=(i-1)>>1;if(open[p].f<=v.f)break;open[i]=open[p];i=p;}open[i]=v;},pop=()=>{const root=open[0],last=open.pop();if(open.length){let i=0;while(true){let l=i*2+1,r=l+1,c=l;if(r<open.length&&open[r].f<open[l].f)c=r;if(c>=open.length||open[c].f>=last.f)break;open[i]=open[c];i=c;}open[i]=last;}return root;};
+ push({...a,f:0});const came=new Map([[key(a),null]]),cost=new Map([[key(a),0]]);let guard=0;
+ while(open.length&&guard++<6000){const c=pop(),ck=key(c);if(ck===key(b))break;for(const [dx,dy] of dirs){const q={x:c.x+dx,y:c.y+dy},k=key(q);if(!clear(q))continue;const cp=fromCell(c),qp=fromCell(q);if(!wallClear(cp,qp))continue;if(dx&&dy&&(!wallClear(cp,fromCell({x:c.x+dx,y:c.y}))||!wallClear(cp,fromCell({x:c.x,y:c.y+dy}))))continue;const g=cost.get(ck)+(dx&&dy?1.414:1);if(cost.has(k)&&cost.get(k)<=g)continue;cost.set(k,g);came.set(k,ck);push({...q,f:g+Math.hypot(b.x-q.x,b.y-q.y)});}}
+ if(!came.has(key(b)))return[];let k=key(b),cells=[];while(k!==null){const [x,y]=k.split(",").map(Number);cells.push({x,y});k=came.get(k);}cells.reverse();const raw=cells.map(fromCell);if(raw.length<3)return raw;const smooth=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;for(;j>i+1;j--){if(wallClear(raw[i],raw[j]))break;}smooth.push(raw[j]);i=j;}if(!wallClear(smooth[0],smooth[1]))return raw;return smooth;
 }
 class SysadminRepairController{
  constructor(character,deskGroup,scene){this.character=character;this.deskGroup=deskGroup;this.scene=scene;this.targetDesk=null;this.phase="idle";this.timer=0;this.target=new THREE.Vector3();this.speed=.9;this.route=[];this.routeIndex=0;this.failedDeskUntil=new Map();this.routeFailures=0;this.progressPos=null;this.progressTimer=0;this.retryTimer=0;this.nextCoffeeAt=Infinity;this.coffeeGroup=null;}

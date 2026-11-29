@@ -2005,26 +2005,30 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  startReturn(){this.character.userData.state="walk";this.phase="returning";}
  move(t,dt){
   const pos=this.character.position,dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz);
-  if(d<.055){if(officeCharacterCanMove(this,t.x,t.z)){pos.x=t.x;pos.z=t.z;}this._navTarget=null;this._navPoints=null;return true;}
-  if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.12||!this._navPoints){
+  if(d<.07){this._navPoints=null;this._navTarget=null;return true;}
+  if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.08||!this._navPoints){
    this._navTarget={x:t.x,z:t.z};this._navPoints=[];
-   const n=currentGridSize(),start={x:Math.max(0,Math.min(n-1,Math.floor(pos.x))),y:Math.max(0,Math.min(n-1,Math.floor(pos.z)))},goal={x:Math.max(0,Math.min(n-1,Math.floor(t.x))),y:Math.max(0,Math.min(n-1,Math.floor(t.z)))};
-   const nearest=(cell,ignore)=>{if(!officeCellBlocked(cell.x,cell.y,ignore))return cell;let best=null,bd=1e9;for(let rad=1;rad<=4;rad++)for(let yy=Math.max(0,cell.y-rad);yy<=Math.min(n-1,cell.y+rad);yy++)for(let xx=Math.max(0,cell.x-rad);xx<=Math.min(n-1,cell.x+rad);xx++){if(Math.abs(xx-cell.x)+Math.abs(yy-cell.y)>rad||officeCellBlocked(xx,yy,ignore))continue;const dd=Math.hypot(xx-cell.x,yy-cell.y);if(dd<bd){bd=dd;best={x:xx,y:yy};}}return best||cell;};
-   const gs=nearest(start,this.object),gg=nearest(goal,this.object),path=officePath(gs,gg,this.object);
-   if(path&&path.length>1)this._navPoints=path.slice(1).map(c=>({x:c.x+.5,z:c.y+.5}));
-   // If no grid route exists, try a short local sidestep before direct travel.
+   // Fine-grained A* (20 cm cells) lets NPCs pass through real gaps between desks,
+   // even when those desks occupy adjacent whole placement-grid cells.
+   const step=.20,n=currentGridSize(),max=Math.round(n/step),toKey=(x,z)=>x+","+z;
+   const start={x:Math.round(pos.x/step),z:Math.round(pos.z/step)},goal={x:Math.round(t.x/step),z:Math.round(t.z/step)};
+   const valid=(a)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step);
+   const nearest=(a)=>{if(valid(a))return a;for(let r=1;r<=6;r++){let best=null,bd=1e9;for(let z=a.z-r;z<=a.z+r;z++)for(let x=a.x-r;x<=a.x+r;x++){if(Math.abs(x-a.x)+Math.abs(z-a.z)>r||!valid({x,z}))continue;const q=Math.hypot(x-a.x,z-a.z);if(q<bd){bd=q;best={x,z};}}if(best)return best;}return a;};
+   const st=nearest(start),en=nearest(goal),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+   const open=[st],prev=new Map(),cost=new Map([[toKey(st.x,st.z),0]]),closed=new Set();let found=null,iterations=0;
+   while(open.length&&iterations++<2200){open.sort((a,b)=>(a.f||0)-(b.f||0));const cur=open.shift(),ck=toKey(cur.x,cur.z);if(closed.has(ck))continue;closed.add(ck);if(cur.x===en.x&&cur.z===en.z){found=cur;break;}
+    for(const [ox,oz] of dirs){const q={x:cur.x+ox,z:cur.z+oz},k=toKey(q.x,q.z);if(closed.has(k)||!valid(q))continue;if(ox&&oz&&!valid({x:cur.x+ox,z:cur.z})&&!valid({x:cur.x,z:cur.z+oz}))continue;const nc=cost.get(ck)+(ox&&oz?1.414:1);if(nc>=(cost.get(k)??1e9))continue;cost.set(k,nc);prev.set(k,ck);q.f=nc+Math.hypot(q.x-en.x,q.z-en.z);open.push(q);}
+   }
+   if(found){let route=[],k=toKey(found.x,found.z);while(k){const [x,z]=k.split(",").map(Number);route.push({x:x*step,z:z*step});k=prev.get(k);}route.reverse();route.shift();this._navPoints=route;}
    if(!this._navPoints.length)this._navPoints=[{x:t.x,z:t.z}];
    this._navPoints.push({x:t.x,z:t.z});
   }
-  let w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);
-  if(wd<.12&&this._navPoints.length>1){this._navPoints.shift();w=this._navPoints[0];wx=w.x-pos.x;wz=w.z;wd=Math.hypot(wx,wz);}
-  if(wd<.001)return false;this.character.rotation.y=Math.atan2(wx,wz);
-  const step=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*step,nz=pos.z+wz/wd*step;
+  while(this._navPoints.length>1&&Math.hypot(this._navPoints[0].x-pos.x,this._navPoints[0].z-pos.z)<.12)this._navPoints.shift();
+  const w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);if(wd<.001)return false;
+  this.character.rotation.y=Math.atan2(wx,wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;
   if(officeCharacterCanMove(this,nx,nz)){pos.x=nx;pos.z=nz;return false;}
-  // Try either axis to slide around a corner or yield around a colleague.
   const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
-  if(canX){pos.x=nx;return false;}if(canZ){pos.z=nz;return false;}
-  return false;
+  if(canX){pos.x=nx;return false;}if(canZ){pos.z=nz;return false;}return false;
  }
  forceDock(){if(!this.character||!this.deskGroup)return;this.releaseCoffee();if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.phase="working";}
  dispose(){this.releaseCoffee();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);this.character=null;}

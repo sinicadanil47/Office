@@ -2393,7 +2393,7 @@ function chooseEmployeeWalk(desk,layout,n=currentGridSize()){
  for(let x=0;x<n;x++)for(let y=0;y<n;y++){
   if(!freeEmployeeCell(x,y,layout,desk,n))continue;
   const path=findEmployeePath(home,{x,y},layout,desk,n);
-  if(path&&path.length>2)reachable.push({target:{x,y},path});
+  if(path&&path.length>1)reachable.push({target:{x,y},path});
  }
  if(!reachable.length)return null;
  const rt=employeeMotion.get(employeeKey(desk)),energy=rt?.energy??100;

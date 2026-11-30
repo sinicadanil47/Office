@@ -2378,6 +2378,8 @@ function renderThreeScene(){
  threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});
  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));officeEnsureVisitorMesh();
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
+ // Auto doors smoothly open for nearby employees, then close when clear.
+ threeFurnitureGroup?.children.forEach(g=>{const o=g.userData?.object,pivot=g.userData?.autoDoorPivot;if(o?.type!=="wall_door"||!pivot)return;const center=g.getWorldPosition(new THREE.Vector3());let near=false;for(const ctrl of threeOfficeControllers.values()){if(!ctrl.character?.parent)continue;const p=ctrl.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(p.x-center.x,p.z-center.z)<.78){near=true;break;}}if(!near)for(const ctrl of sysadminControllers){if(!ctrl.character?.parent)continue;const p=ctrl.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(p.x-center.x,p.z-center.z)<.78){near=true;break;}}const target=near?Math.PI/2:0;g.userData.autoDoorAngle+=(target-g.userData.autoDoorAngle)*Math.min(1,frameDt*7);pivot.rotation.y=g.userData.autoDoorAngle;});
  if(Date.now()>=sysadminNextBreakAt){
   const candidates=currentLayout().filter(o=>o.type==="desk"&&!sysadminIsBroken(o));
   if(candidates.length){const chosen=candidates[Math.floor(Math.random()*candidates.length)];sysadminSetBroken(chosen,true);sysadminNotify("⚠️ Сломался ПК на рабочем месте!");}

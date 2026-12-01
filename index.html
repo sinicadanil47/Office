@@ -751,8 +751,7 @@ let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
 function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup)basementEarthGroup.visible=true;}
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||floorTier!==0||state.viewing)return;
- // Hide the original basement cutaway temporarily; preview shows one unified enlarged L-shaped terrain model instead.
- const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup)basementEarthGroup.visible=false;
+ // Keep the original basement soil visible. Upper-floor preview adds only the outward continuation of that terrain.
  const g=new THREE.Group(),start=-2,n=7,baseY=1.2,groundY=1.2;
  // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
  const upperFloorMat=new THREE.MeshStandardMaterial({color:0xffffff,map:basementFloorTex,roughness:.9,metalness:0});
@@ -760,23 +759,24 @@ function updateUpperFloorPreview(){
  const edgeMat=new THREE.LineBasicMaterial({color:0x7d8b91,transparent:true,opacity:.5,depthWrite:false});
  const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
- // Recreate the existing basement earth cutaway as a SINGLE expanded preview mesh set.
- // It uses the same soil texture, soil depth, grass thickness and cutaway orientation; no duplicate grass cap.
- const earthThickness=4,grassThickness=.08,join=.04,grassInset=.018,outerX=-.24,outerZ=-.24;
- const grassTop=groundY,soilTop=grassTop-grassThickness,soilBottom=-.85,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
- const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
- const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
- // One continuous U-shaped earth band matching the user's marked outline.
- // The existing side columns remain connected; a rear 2-cell strip bridges them.
- const ext=2,outerStart=start-ext,outerSize=n+ext;
- const earthParts=[
-  // Left and right arms: 2 cells thick, running from the rear strip toward the front.
-  {w:ext+join,d:outerSize+join,x:outerStart+ext/2,z:start+n/2},
-  {w:ext+join,d:outerSize+join,x:start+n-ext/2,z:start+n/2},
-  // Continuous rear bridge joining both arms.
-  {w:outerSize+ext+join,d:ext+join,x:start+n/2,z:outerStart+ext/2},
+ // Continue the existing basement terrain instead of rebuilding it.
+ // The basement already extends 2 cells from its office; preview adds only the next 2 cells,
+ // so the upper office is surrounded by a 4-cell U-shaped terrain band.
+ const earthThickness=4,grassThickness=.08,join=.04,grassInset=.018;
+ const soilBottom=-.85,soilTop=groundY-grassThickness,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
+ const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;
+ const soilSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.material?.map)?.material;
+ const grassSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.geometry?.parameters?.height===grassThickness&&o.material?.color?.getHex?.()===0x3a5a28)?.material;
+ const soilMat=soilSource?.clone()||new THREE.MeshStandardMaterial({color:0x665342,roughness:.95});
+ const grassMat=grassSource?.clone()||new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
+ const ext=2,outerStart=start-ext,outerEnd=start+n+ext;
+ const continuationParts=[
+  // Additional 2-cell strips outside the existing 2-cell perimeter.
+  {w:ext+join,d:n+2*ext+join,x:start-2*ext+ext/2,z:start+n/2},
+  {w:ext+join,d:n+2*ext+join,x:start+n+ext+ext/2,z:start+n/2},
+  {w:n+2*ext+join,d:ext+join,x:start+n/2,z:start-2*ext+ext/2},
  ];
- earthParts.forEach(p=>{
+ continuationParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);
   const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),grassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
  });

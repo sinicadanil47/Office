@@ -432,7 +432,7 @@ const FLOORS=[
  {tier:4,name:"Пентхаус",floorLabel:"ЭТАЖ 50 · 13×13",gridSize:13,reqPrestige:500,cost:85000,incomeMult:2.0,bonus:100}
 ];
 let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:null,doorSetupCompleted:false};
-document.getElementById("upperFloorPreviewBtn")?.addEventListener("click",()=>{if(floorTier!==0){toast("Предпросмотр объединения доступен для подвала");return;}upperFloorPreviewOn=!upperFloorPreviewOn;document.querySelector(".room-wrap")?.classList.toggle("previewing",upperFloorPreviewOn);updateUpperFloorPreview();haptic();});
+document.getElementById("upperFloorPreviewBtn")?.addEventListener("click",()=>{if(floorTier!==0){toast("Предпросмотр объединения доступен для подвала");return;}upperFloorPreviewOn=!upperFloorPreviewOn;document.querySelector(".room-wrap")?.classList.toggle("previewing",upperFloorPreviewOn);const btn=document.getElementById("upperFloorPreviewBtn");if(btn)btn.textContent=upperFloorPreviewOn?"× СКРЫТЬ":"＋ 2 ЭТАЖ";updateUpperFloorPreview();haptic();});
 document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate)gate.classList.remove("show");if(window.__officeIntroClose)window.__officeIntroClose();try{localStorage.setItem("office_intro_seen","1");localStorage.removeItem("office_intro_pending");}catch(err){}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
 let hasLocalCyberSecurityState=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
@@ -758,8 +758,8 @@ function updateUpperFloorPreview(){
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
  // Preview ground extension: a 9x9 ring around the current 5x5 basement, on its existing level.
  const ext=9,inner=5,ring=(ext-inner)/2;
- slab(start-1,2.5,ring,ext,groundY,groundMat);slab(start+6,2.5,ring,ext,groundY,groundMat);
- slab(2.5,start-1,inner,ring,groundY,groundMat);slab(2.5,start+6,inner,ring,groundY,groundMat);
+ slab(-1,2.5,ring,ext,groundY,groundMat);slab(6,2.5,ring,ext,groundY,groundMat);
+ slab(2.5,-1,inner,ring,groundY,groundMat);slab(2.5,6,inner,ring,groundY,groundMat);
  // Ghost 7x7 floor, aligned to center of the basement footprint and stacked above it.
  const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.035,n),ghostMat);floor.position.set(start+n/2,baseY,start+n/2);g.add(floor);
  const wallH=1.2,wallT=.06;

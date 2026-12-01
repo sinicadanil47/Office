@@ -762,14 +762,14 @@ function updateUpperFloorPreview(){
  // Continue the existing basement terrain instead of rebuilding it.
  // The basement already extends 2 cells from its office; preview adds only the next 2 cells,
  // so the upper office is surrounded by a 4-cell U-shaped terrain band.
- const earthThickness=4,grassThickness=.08,join=.04,grassInset=.018;
+ const grassThickness=.08,join=.04,grassInset=.018;
  const soilBottom=-.85,soilTop=groundY-grassThickness,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
  const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;
  const soilSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.material?.map)?.material;
  const grassSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.geometry?.parameters?.height===grassThickness&&o.material?.color?.getHex?.()===0x3a5a28)?.material;
  const soilMat=soilSource?.clone()||new THREE.MeshStandardMaterial({color:0x665342,roughness:.95});
  const grassMat=grassSource?.clone()||new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
- const ext=2,outerStart=start-ext,outerEnd=start+n+ext;
+ const ext=2;
  const continuationParts=[
   // Additional 2-cell strips outside the existing 2-cell perimeter.
   {w:ext+join,d:n+2*ext+join,x:start-2*ext+ext/2,z:start+n/2},

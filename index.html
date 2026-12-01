@@ -766,18 +766,15 @@ function updateUpperFloorPreview(){
  const grassTop=groundY,soilTop=grassTop-grassThickness,soilBottom=-.85,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
  const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
  const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
- // Widen the existing basement earth arms to 4 cells; preview uses one continuous ground footprint, not a second soil layer.
- // Retain the two existing basement side-earth pieces as separate visible arms.
+ // One continuous U-shaped earth band matching the user's marked outline.
+ // The existing side columns remain connected; a rear 2-cell strip bridges them.
  const ext=2,outerStart=start-ext,outerSize=n+ext;
  const earthParts=[
-  {w:ext+join,d:outerSize+join,x:outerStart+ext/2,z:outerStart+outerSize/2},
-  {w:outerSize+join,d:ext+join,x:outerStart+outerSize/2,z:outerStart+ext/2},
-  {w:ext+join,d:ext+join,x:outerStart+ext/2,z:outerStart+ext/2},
-  {w:earthThickness+join,d:5+join,x:-.24-earthThickness/2+join/2,z:2.5},
-  {w:5+join,d:earthThickness+join,x:2.5,z:-.24-earthThickness/2+join/2},
-  // Widen the two existing side extensions from 2x2 to 4x4, keeping their attachment points.
-  {w:4+join,d:2+join,x:-1.24,z:6},
-  {w:2+join,d:4+join,x:6,z:-1.24},
+  // Left and right arms: 2 cells thick, running from the rear strip toward the front.
+  {w:ext+join,d:outerSize+join,x:outerStart+ext/2,z:start+n/2},
+  {w:ext+join,d:outerSize+join,x:start+n-ext/2,z:start+n/2},
+  // Continuous rear bridge joining both arms.
+  {w:outerSize+ext+join,d:ext+join,x:start+n/2,z:outerStart+ext/2},
  ];
  earthParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);

@@ -1866,6 +1866,39 @@ function addInteriorDecor(parent,n,tier,wallH){
   back(n/2,.12,.105,n-.32,.025,.045,led);side(.105,.12,n/2,.045,.025,n-.32,led);
  }
 }
+function createSoilTexture(){
+ const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;const ctx=canvas.getContext("2d");
+ ctx.fillStyle="#4a3525";ctx.fillRect(0,0,256,256);
+ const layers=[{y:0,h:35,color:"#2d2016"},{y:35,h:75,color:"#593e2b"},{y:110,h:80,color:"#463020"},{y:190,h:66,color:"#382619"}];
+ layers.forEach(l=>{ctx.fillStyle=l.color;ctx.fillRect(0,l.y,256,l.h);});
+ for(let i=0;i<600;i++){const x=Math.random()*256,y=Math.random()*256,r=Math.random()*3+.8;ctx.fillStyle=Math.random()>.4?"rgba(20,12,6,.35)":"rgba(130,105,85,.25)";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ const texture=new THREE.CanvasTexture(canvas);texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;return texture;
+}
+function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
+ const group=new THREE.Group();group.name="BasementEarthCutaway";
+ const earthThickness=1.6,baseDepth=.65,concreteGap=.14;
+ const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
+ const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
+ const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
+ const concreteMat=new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.8});
+ // Scene coordinates: room occupies x/z 0..size; rear walls are at x=-.12 and z=-.12.
+ const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+concreteGap,baseDepth,roomDepth+concreteGap),concreteMat);
+ foundation.position.set(roomWidth/2,-baseDepth/2-.01,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
+ // Soil is placed outside the rear x-wall; its inner face is flush with the wall's outside face.
+ const leftEarthD=roomDepth+.04,leftEarth=new THREE.Mesh(new THREE.BoxGeometry(earthThickness,wallHeight+baseDepth,leftEarthD),soilMat);
+ leftEarth.position.set(-.24-earthThickness/2,(wallHeight-baseDepth)/2,roomDepth/2);leftEarth.receiveShadow=true;group.add(leftEarth);
+ const leftGrass=new THREE.Mesh(new THREE.BoxGeometry(earthThickness+.02,.08,leftEarthD+.02),grassMat);
+ leftGrass.position.set(leftEarth.position.x,wallHeight-.04,leftEarth.position.z);group.add(leftGrass);
+ // Soil is placed outside the rear z-wall; both front cutaway sides remain unobstructed.
+ const rightEarthW=roomWidth+.04,rightEarth=new THREE.Mesh(new THREE.BoxGeometry(rightEarthW,wallHeight+baseDepth,earthThickness),soilMat);
+ rightEarth.position.set(roomWidth/2,-.24-earthThickness/2,(wallHeight-baseDepth)/2);rightEarth.receiveShadow=true;group.add(rightEarth);
+ const rightGrass=new THREE.Mesh(new THREE.BoxGeometry(rightEarthW+.02,.08,earthThickness+.02),grassMat);
+ rightGrass.position.set(rightEarth.position.x,wallHeight-.04,rightEarth.position.z);group.add(rightGrass);
+ const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
+ const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth),trimMat);leftTrim.position.set(-.245,wallHeight-.03,roomDepth/2);
+ const rightTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,.06,.04),trimMat);rightTrim.position.set(roomWidth/2,wallHeight-.03,-.245);
+ group.add(leftTrim,rightTrim);return group;
+}
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
@@ -1895,6 +1928,8 @@ function addRoom3D(){
   const lampGlow=new THREE.PointLight(0xffbd73,1.15,5.2,2);lampGlow.position.set(.12,2.15,n*.72);threeFloorGroup.add(lampGlow);
   const windowGlow=new THREE.PointLight(0xffd4a0,.72,4.2,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
   applyBasementTextures();
+  // Underground cutaway is exclusive to the basement and aligned to the two rear wall exteriors.
+  const basementEarth=createBasementEarthCutaway(n,n,wallH);threeFloorGroup.add(basementEarth);
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const floorMat=mat(0xb8b9b5,.94,0),slabMat=mat(0x777b7c,.9,0),wallMat=mat(0xd8d8d5,.96,0);

@@ -1881,23 +1881,26 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
  const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
  const concreteMat=new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.8});
- // Scene coordinates: room occupies x/z 0..size; rear walls are at x=-.12 and z=-.12.
+ const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
+ const outerX=-.24,outerZ=-.24,centerY=(wallHeight-baseDepth)/2;
  const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+concreteGap,baseDepth,roomDepth+concreteGap),concreteMat);
  foundation.position.set(roomWidth/2,-baseDepth/2-.01,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
- // Soil is placed outside the rear x-wall; its inner face is flush with the wall's outside face.
- const leftEarthD=roomDepth+.04,leftEarth=new THREE.Mesh(new THREE.BoxGeometry(earthThickness,wallHeight+baseDepth,leftEarthD),soilMat);
- leftEarth.position.set(-.24-earthThickness/2,(wallHeight-baseDepth)/2,roomDepth/2);leftEarth.receiveShadow=true;group.add(leftEarth);
- const leftGrass=new THREE.Mesh(new THREE.BoxGeometry(earthThickness+.02,.08,leftEarthD+.02),grassMat);
- leftGrass.position.set(leftEarth.position.x,wallHeight-.04,leftEarth.position.z);group.add(leftGrass);
- // Soil is placed outside the rear z-wall; both front cutaway sides remain unobstructed.
- const rightEarthW=roomWidth+.04,rightEarth=new THREE.Mesh(new THREE.BoxGeometry(rightEarthW,wallHeight+baseDepth,earthThickness),soilMat);
- rightEarth.position.set(roomWidth/2,-.24-earthThickness/2,(wallHeight-baseDepth)/2);rightEarth.receiveShadow=true;group.add(rightEarth);
- const rightGrass=new THREE.Mesh(new THREE.BoxGeometry(rightEarthW+.02,.08,earthThickness+.02),grassMat);
- rightGrass.position.set(rightEarth.position.x,wallHeight-.04,rightEarth.position.z);group.add(rightGrass);
- const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
- const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth),trimMat);leftTrim.position.set(-.245,wallHeight-.03,roomDepth/2);
- const rightTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,.06,.04),trimMat);rightTrim.position.set(roomWidth/2,wallHeight-.03,-.245);
- group.add(leftTrim,rightTrim);return group;
+ // Soil footprint is a continuous L: both rear strips plus the connecting corner.
+ const soilParts=[
+  {w:earthThickness,d:roomDepth+.04,x:outerX-earthThickness/2,z:roomDepth/2},
+  {w:roomWidth+.04,d:earthThickness,x:roomWidth/2,z:outerZ-earthThickness/2},
+  {w:earthThickness,d:earthThickness,x:outerX-earthThickness/2,z:outerZ-earthThickness/2}
+ ];
+ soilParts.forEach(p=>{
+  const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,wallHeight+baseDepth,p.d),soilMat);
+  earth.position.set(p.x,centerY,p.z);earth.receiveShadow=true;group.add(earth);
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w+.02,.08,p.d+.02),grassMat);
+  grass.position.set(p.x,wallHeight-.04,p.z);grass.receiveShadow=true;group.add(grass);
+ });
+ const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.03,roomDepth/2);
+ const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,.06,.04),trimMat);rearTrim.position.set(roomWidth/2,wallHeight-.03,outerZ-.005);
+ group.add(leftTrim,rearTrim);
+ return group;
 }
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}

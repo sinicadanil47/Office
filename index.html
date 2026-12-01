@@ -2121,7 +2121,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   const nearDoorway=currentLayout().some(o=>{if(o.type!=="wall_door"&&o.type!=="entrance_door")return false;const r=((Number(o.rot)||0)%2+2)%2,e=decorEdgePosition(o);if(r===0)return Math.abs(pos.z-e.z)<.48&&pos.x>=o.x-.18&&pos.x<=o.x+1.18;if(r===1)return Math.abs(pos.x-e.x)<.48&&pos.z>=o.y-.18&&pos.z<=o.y+1.18;return false;});
   // Do not axis-slide or side-yield at a doorway: these fallback moves cause the
   // forward/back oscillation and diagonal jamb collisions. Re-route the centered corridor instead.
-  if(nearDoorway){this._navPoints=null;this._navTarget=null;this._navRetryCooldown=.7;return false;}
+  if(nearDoorway){return false;}
   const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
   if(canX){const mx=nx-pos.x;this.character.lookAt(nx,pos.y,pos.z);pos.x=nx;return false;}if(canZ){const mz=nz-pos.z;this.character.lookAt(pos.x,pos.y,nz);pos.z=nz;return false;}
   // If the obstruction is another NPC, deliberately step aside instead of

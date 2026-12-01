@@ -1953,7 +1953,10 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const soilParts=[
   {w:earthThickness+join,d:roomDepth-outerZ+join,x:outerX-earthThickness/2+join/2,z:(outerZ+roomDepth)/2},
   {w:roomWidth-outerX+join,d:earthThickness+join,x:(outerX+roomWidth)/2-join/2,z:outerZ-earthThickness/2+join/2},
-  {w:earthThickness+join,d:earthThickness+join,x:outerX-earthThickness/2+join/2,z:outerZ-earthThickness/2+join/2}
+  {w:earthThickness+join,d:earthThickness+join,x:outerX-earthThickness/2+join/2,z:outerZ-earthThickness/2+join/2},
+  // The two preview extensions are also part of the basement's physical earth cutaway.
+  {w:2+join,d:2+join,x:-1.24,z:6},
+  {w:2+join,d:2+join,x:6,z:-1.24}
  ];
  soilParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);

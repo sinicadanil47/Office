@@ -776,8 +776,8 @@ function updateUpperFloorPreview(){
   {w:earthThickness+join,d:5+join,x:-.24-earthThickness/2+join/2,z:2.5},
   {w:5+join,d:earthThickness+join,x:2.5,z:-.24-earthThickness/2+join/2},
   // Two extra 2x2 grass/soil blocks matching the circled side pieces in the user's screenshot.
-  {w:2+join,d:2+join,x:-5,z:2.5},
-  {w:2+join,d:2+join,x:6,z:2.5}
+  {w:2+join,d:2+join,x:-3.24,z:2.5},
+  {w:2+join,d:2+join,x:2.5,z:-3.24}
  ];
  earthParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);

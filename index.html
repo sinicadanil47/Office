@@ -1886,7 +1886,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const outerX=-.24,outerZ=-.24,soilTop=wallHeight-grassThickness,soilHeight=soilTop+baseDepth,soilCenter=(soilTop-baseDepth)/2;
  // Grid-sized foundation is lowered so it does not coplanar-flicker with the floor slab.
  const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,baseDepth,roomDepth),concreteMat);
- foundation.position.set(roomWidth/2,-.38,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
+ foundation.position.set(roomWidth/2,-.575,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
  // Continuous L-shaped earth, with a small hidden overlap at the joints and wall edges.
  const soilParts=[
   {w:earthThickness+join,d:roomDepth-outerZ+join,x:outerX-earthThickness/2+join/2,z:(outerZ+roomDepth)/2},

@@ -1895,8 +1895,8 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  soilParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);
   earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;group.add(earth);
-  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w,grassThickness,p.d),grassMat);
-  grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;group.add(grass);
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),grassMat);
+  grass.position.set(p.x-grassInset/2,soilTop+grassThickness/2,p.z-grassInset/2);grass.receiveShadow=true;group.add(grass);
  });
  // Natural 3D grass and stones on the top surface.
  const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});

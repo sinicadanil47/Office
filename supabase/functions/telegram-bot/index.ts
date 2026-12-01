@@ -68,10 +68,10 @@ Deno.serve(async (req) => {
         const cb = body.callback_query; const id = Number(cb.from.id);
         const { data, error: readError } = await supabase.from("telegram_bot_users").select("notifications_enabled").eq("telegram_id", id).maybeSingle();
         if (readError) throw readError;
-        const next = data ? data.notifications_enabled === false : false;
-        const { error: writeError } = await supabase.from("telegram_bot_users").upsert({ telegram_id: id, chat_id: Number(cb.message.chat.id), notifications_enabled: !next, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
+        const currentEnabled = data?.notifications_enabled !== false;
+        const enabled = !currentEnabled;
+        const { error: writeError } = await supabase.from("telegram_bot_users").upsert({ telegram_id: id, chat_id: Number(cb.message.chat.id), notifications_enabled: enabled, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
         if (writeError) throw writeError;
-        const enabled = !next;
         const keyboard = { inline_keyboard: [[{ text: "🎮 Открыть свою корпорацию", web_app: { url: gameUrl } }], [{ text: enabled ? "🔕 Отключить уведомления" : "🔔 Включить уведомления", callback_data: "notifications_toggle" }]] };
         await telegram("answerCallbackQuery", { callback_query_id: cb.id, text: enabled ? "Уведомления включены" : "Уведомления выключены" });
         await telegram("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: keyboard });

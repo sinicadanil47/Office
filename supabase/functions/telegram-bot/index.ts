@@ -28,8 +28,8 @@ async function telegram(method: string, payload: Record<string, unknown>) {
   if (!result.ok) throw new Error(result.description || `Telegram API ${method} failed`);
   return result;
 }
-async function welcome(chatId: number, notificationsEnabled = true) {
-  const keyboard = { inline_keyboard: [[{ text: "🎮 Открыть свою корпорацию", web_app: { url: gameUrl } }], [{ text: notificationsEnabled ? "🔕 Отключить уведомления" : "🔔 Включить уведомления", callback_data: "notifications_toggle" }]] };
+async function welcome(chatId: number) {
+  const keyboard = { inline_keyboard: [[{ text: "🎮 Открыть свою корпорацию", web_app: { url: gameUrl } }]] };
   if (imageUrl) {
     try { await telegram("sendPhoto", { chat_id: chatId, photo: imageUrl, caption: welcomeText, parse_mode: "HTML", reply_markup: keyboard }); return; } catch (_) { /* fall back to text */ }
   }
@@ -62,20 +62,7 @@ Deno.serve(async (req) => {
       if (msg?.chat?.id && /^\/(start|help)(\s|$)/.test(msg.text || "")) {
         const u = msg.from || {};
         await supabase.from("telegram_bot_users").upsert({ telegram_id: Number(u.id), chat_id: Number(msg.chat.id), username: u.username || null, first_name: u.first_name || null, last_name: u.last_name || null, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
-        const { data: savedUser } = await supabase.from("telegram_bot_users").select("notifications_enabled").eq("telegram_id", Number(u.id)).maybeSingle();
-        await welcome(Number(msg.chat.id), savedUser?.notifications_enabled !== false);
-      } else if (body.callback_query?.data === "notifications_toggle") {
-        const cb = body.callback_query; const id = Number(cb.from.id);
-        const { data, error: readError } = await supabase.from("telegram_bot_users").select("notifications_enabled").eq("telegram_id", id).maybeSingle();
-        if (readError) throw readError;
-        const currentEnabled = data?.notifications_enabled !== false;
-        const enabled = !currentEnabled;
-        const { error: writeError } = await supabase.from("telegram_bot_users").upsert({ telegram_id: id, chat_id: Number(cb.message.chat.id), notifications_enabled: enabled, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
-        if (writeError) throw writeError;
-        const keyboard = { inline_keyboard: [[{ text: "🎮 Открыть свою корпорацию", web_app: { url: gameUrl } }], [{ text: enabled ? "🔕 Отключить уведомления" : "🔔 Включить уведомления", callback_data: "notifications_toggle" }]] };
-        await telegram("answerCallbackQuery", { callback_query_id: cb.id, text: enabled ? "Уведомления включены" : "Уведомления выключены" });
-        await telegram("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: keyboard });
-        await telegram("sendMessage", { chat_id: cb.message.chat.id, text: enabled ? "🔔 Игровые уведомления включены." : "🔕 Игровые уведомления отключены.", reply_markup: { inline_keyboard: [[{ text: "🎮 Открыть игру", web_app: { url: gameUrl } }]] } });
+        await welcome(Number(msg.chat.id));
       }
       return new Response("ok", { headers: cors });
     }
@@ -91,9 +78,8 @@ Deno.serve(async (req) => {
       const eventKey = String(body.event_key || "").slice(0,120);
       const type = String(body.type || "").slice(0,40);
       if (!telegramId || !eventKey || !type) return new Response(JSON.stringify({ error: "telegram_id, event_key and type required" }), { status: 400, headers: { ...cors, "content-type": "application/json" } });
-      const { data: recipient } = await supabase.from("telegram_bot_users").select("chat_id,notifications_enabled").eq("telegram_id", telegramId).maybeSingle();
+      const { data: recipient } = await supabase.from("telegram_bot_users").select("chat_id").eq("telegram_id", telegramId).maybeSingle();
       if (!recipient) return new Response(JSON.stringify({ skipped: "User has not started the bot yet" }), { headers: { ...cors, "content-type": "application/json" } });
-      if (recipient.notifications_enabled === false) return new Response(JSON.stringify({ skipped: "Notifications disabled" }), { headers: { ...cors, "content-type": "application/json" } });
       const { error: dedupeError } = await supabase.from("telegram_notification_events").insert({ telegram_id: telegramId, event_key: eventKey, event_type: type });
       if (dedupeError?.code === "23505") return new Response(JSON.stringify({ duplicate: true }), { headers: { ...cors, "content-type": "application/json" } });
       if (dedupeError) throw dedupeError;

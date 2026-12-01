@@ -752,42 +752,43 @@ function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||floorTier!==0||state.viewing)return;
  const g=new THREE.Group(),start=-2,n=7,baseY=1.2,groundY=1.185;
- const ghostMat=new THREE.MeshStandardMaterial({color:0x9fc6e8,transparent:true,opacity:.18,roughness:.7,metalness:.05,depthWrite:false,side:THREE.DoubleSide});
- const wallMat=new THREE.MeshStandardMaterial({color:0x9fc6e8,transparent:true,opacity:.13,roughness:.8,depthWrite:false,side:THREE.DoubleSide});
- const edgeMat=new THREE.LineBasicMaterial({color:0xa8d8ff,transparent:true,opacity:.62,depthWrite:false});
- const groundMat=new THREE.MeshStandardMaterial({color:0x527f46,transparent:true,opacity:.30,roughness:1,depthWrite:false,side:THREE.DoubleSide});
+ // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
+ const ghostMat=mat(0xb8b9b5,.94,0);
+ const wallMat=mat(0xd8d8d5,.96,0);
+ const edgeMat=new THREE.LineBasicMaterial({color:0x7d8b91,transparent:true,opacity:.5,depthWrite:false});
+ const groundMat=new THREE.MeshStandardMaterial({color:0x527f46,roughness:1,side:THREE.DoubleSide});
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
  // L-shaped terrain cutaway, matching the basement's existing soil/grass and natural 3D decoration.
  // Two-cell-wide earth arms continue outside the upper floor on the same two earth-facing sides.
- const soilWidth=2,soilTop=baseY-.018,soilBottom=baseY-1.6,soilH=soilTop-soilBottom,soilMid=(soilTop+soilBottom)/2;
+ const soilWidth=2,soilTop=baseY-.06,soilBottom=baseY-1.6,soilH=soilTop-soilBottom,soilMid=(soilTop+soilBottom)/2;
  const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
  const previewSoilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
  const previewGrassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
- const grassThickness=.08,grassInset=.018;
+ const grassThickness=.06,grassInset=.018,armOverlap=.04;
  const soilArms=[
-  {w:soilWidth,d:n,x:-3,z:1.5},
-  {w:n,d:soilWidth,x:1.5,z:-3},
-  {w:soilWidth,d:soilWidth,x:-3,z:-3}
+  {w:soilWidth+armOverlap,d:n+armOverlap,x:-3,z:1.5},
+  {w:n+armOverlap,d:soilWidth+armOverlap,x:1.5,z:-3},
+  {w:soilWidth+armOverlap,d:soilWidth+armOverlap,x:-3,z:-3}
  ];
  soilArms.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilH,p.d),previewSoilMat);earth.position.set(p.x,soilMid,p.z);earth.receiveShadow=true;g.add(earth);
-  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),previewGrassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),previewGrassMat);grass.position.set(p.x,baseY-grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
  });
  // Natural 3D grass blades and stones use the same style/density as the current basement.
  const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
  const grassMats=[0x405d2c,0x557436,0x6a8544].map(col=>new THREE.MeshStandardMaterial({color:col,roughness:.95}));
  const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  const addPreviewNature=(x,z,seed)=>{
-  if(rand(seed)>.72){const count=2+Math.floor(rand(seed+1)*3);for(let k=0;k<count;k++){const h=.16+rand(seed+k+3)*.12;const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,h,4),grassMats[(seed+k)%grassMats.length]);blade.position.set(x+(rand(seed+k+4)-.5)*.09,soilTop+grassThickness+h/2,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;g.add(blade);}}
-  else{const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);pebble.scale.set(1.35,.55,.9);pebble.position.set(x,soilTop+grassThickness+.035,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;g.add(pebble);}
+  if(rand(seed)>.72){const count=2+Math.floor(rand(seed+1)*3);for(let k=0;k<count;k++){const h=.16+rand(seed+k+3)*.12;const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,h,4),grassMats[(seed+k)%grassMats.length]);blade.position.set(x+(rand(seed+k+4)-.5)*.09,baseY+h/2,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;g.add(blade);}}
+  else{const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);pebble.scale.set(1.35,.55,.9);pebble.position.set(x,baseY+.035,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;g.add(pebble);}
  };
  for(let q=0;q<22;q++){const z=-2.8+rand(q+20)*6.6,x=-4+.16+rand(q+40)*1.65;addPreviewNature(x,z,q+1);}
  for(let q=0;q<22;q++){const x=-2.8+rand(q+80)*6.6,z=-4+.16+rand(q+100)*1.65;addPreviewNature(x,z,q+41);}
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
- const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.035,n),ghostMat);floor.position.set(start+n/2,baseY-.015,start+n/2);g.add(floor);
- const wallH=1.2,wallT=.06;
- const back=new THREE.Mesh(new THREE.BoxGeometry(n,wallH,wallT),wallMat);back.position.set(start+n/2,baseY+wallH/2,start-wallT/2);g.add(back);
- const side=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,n),wallMat);side.position.set(start-wallT/2,baseY+wallH/2,start+n/2);g.add(side);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.025,n),ghostMat);floor.position.set(start+n/2,baseY-.0125,start+n/2);floor.receiveShadow=true;g.add(floor);
+ const wallH=1.2,wallT=.22;
+ const back=new THREE.Mesh(new THREE.BoxGeometry(n+.04,wallH,wallT),wallMat);back.position.set(start+n/2,baseY+wallH/2,start-wallT/2);back.castShadow=true;back.receiveShadow=true;g.add(back);
+ const side=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,n+.04),wallMat);side.position.set(start-wallT/2,baseY+wallH/2,start+n/2);side.castShadow=true;side.receiveShadow=true;g.add(side);
  const pts=[];for(let i=0;i<=n;i++){pts.push(new THREE.Vector3(start+i,baseY+.04,start),new THREE.Vector3(start+i,baseY+.04,start+n),new THREE.Vector3(start,baseY+.04,start+i),new THREE.Vector3(start+n,baseY+.04,start+i));}
  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),edgeMat));
  const corners=[new THREE.Vector3(start,baseY+.05,start),new THREE.Vector3(start+n,baseY+.05,start),new THREE.Vector3(start+n,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start)];

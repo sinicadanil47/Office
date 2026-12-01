@@ -102,7 +102,13 @@ Deno.serve(async (req) => {
       };
       const template = templates[type] || { title: String(body.title || "🏢 Корпоративный небоскрёб"), text: String(body.text || "В твоей корпорации произошло новое событие.") };
       const message = `<b>${template.title}</b>\n\n${template.text}`;
-      await telegram("sendMessage", { chat_id: recipient.chat_id, text: message, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "🎮 Открыть игру", web_app: { url: gameUrl } }]] } });
+      try {
+        await telegram("sendMessage", { chat_id: recipient.chat_id, text: message, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "🎮 Открыть игру", web_app: { url: gameUrl } }]] } });
+      } catch (sendError) {
+        // Allow retry after transient Telegram errors.
+        await supabase.from("telegram_notification_events").delete().eq("telegram_id", telegramId).eq("event_key", eventKey);
+        throw sendError;
+      }
       return new Response(JSON.stringify({ sent: true }), { headers: { ...cors, "content-type": "application/json" } });
     }
     return new Response(JSON.stringify({ error: "Unknown request" }), { status: 400, headers: { ...cors, "content-type": "application/json" } });

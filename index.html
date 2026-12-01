@@ -1883,23 +1883,23 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const concreteMat=new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.8});
  const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
  const outerX=-.24,outerZ=-.24,soilTop=wallHeight-grassThickness,soilHeight=soilTop+baseDepth,soilCenter=(soilTop-baseDepth)/2;
- // Match the basement floor slab's exact footprint and center.
- const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+.43,baseDepth,roomDepth+.43),concreteMat);
- foundation.position.set(roomWidth/2-.1075,-baseDepth/2-.01,roomDepth/2-.1075);foundation.receiveShadow=true;group.add(foundation);
- // Two non-overlapping L arms. The corner is shared by edges, not overlapping boxes.
+ // Foundation is exactly the 5x5 placement-grid footprint, centered on the grid.
+ const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,baseDepth,roomDepth),concreteMat);
+ foundation.position.set(roomWidth/2,-baseDepth/2-.01,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
+ // Three equal-height blocks: two rear strips and the central outside corner block.
  const soilParts=[
   {w:earthThickness,d:roomDepth-outerZ,x:outerX-earthThickness/2,z:(outerZ+roomDepth)/2},
-  {w:roomWidth-outerX,d:earthThickness,x:(outerX+roomWidth)/2,z:outerZ-earthThickness/2}
+  {w:roomWidth-outerX,d:earthThickness,x:(outerX+roomWidth)/2,z:outerZ-earthThickness/2},
+  {w:earthThickness,d:earthThickness,x:outerX-earthThickness/2,z:outerZ-earthThickness/2}
  ];
  soilParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);
   earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;group.add(earth);
-  // Grass cap starts exactly at soilTop; no interpenetration or z-fighting.
   const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w,grassThickness,p.d),grassMat);
   grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;group.add(grass);
  });
- const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1});
- const stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
+ // Natural 3D grass tufts and stones on the top surface.
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
  const grassMats=[0x405d2c,0x557436,0x6a8544].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
  const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  const addNature=(x,z,seed)=>{
@@ -1907,24 +1907,20 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
    const count=2+Math.floor(rand(seed+1)*3);
    for(let k=0;k<count;k++){
     const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,.16+rand(seed+k+3)*.12,4),grassMats[(seed+k)%grassMats.length]);
-    blade.position.set(x+(rand(seed+k+4)-.5)*.09,wallHeight+.06,z+(rand(seed+k+5)-.5)*.09);
-    blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;group.add(blade);
+    blade.position.set(x+(rand(seed+k+4)-.5)*.09,wallHeight+.06,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;group.add(blade);
    }
   }else{
    const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);
    pebble.scale.set(1.35,.55,.9);pebble.position.set(x,wallHeight+.025,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;group.add(pebble);
   }
  };
- // Scatter details only on the two rear strips, avoiding the office and open front.
  for(let i=0;i<30;i++){
-  const z=outerZ+.2+rand(i+20)*(roomDepth-outerZ-.4),x=outerX-earthThickness+.16+rand(i+40)*(earthThickness-.32);
-  addNature(x,z,i+1);
+  const z=outerZ+.2+rand(i+20)*(roomDepth-outerZ-.4),x=outerX-earthThickness+.16+rand(i+40)*(earthThickness-.32);addNature(x,z,i+1);
  }
  for(let i=0;i<30;i++){
-  const x=outerX+.2+rand(i+80)*(roomWidth-outerX-.4),z=outerZ-earthThickness+.16+rand(i+100)*(earthThickness-.32);
-  addNature(x,z,i+41);
+  const x=outerX+.2+rand(i+80)*(roomWidth-outerX-.4),z=outerZ-earthThickness+.16+rand(i+100)*(earthThickness-.32);addNature(x,z,i+41);
  }
- const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,(wallHeight-.03),(outerZ+roomDepth)/2);
+ const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.03,(outerZ+roomDepth)/2);
  const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth-outerX,.06,.04),trimMat);rearTrim.position.set((outerX+roomWidth)/2,wallHeight-.03,outerZ-.005);
  group.add(leftTrim,rearTrim);
  return group;
@@ -1937,10 +1933,10 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const isDoorOn=(axis)=>!!entrance&&String(entrance.edgeKey||"").startsWith("outer:"+axis+":");
  if(tier===0){
   // Basement floor and textured outer walls, split around the entrance opening.
-  const slabDepth=.28,slabSize=n+.43;
+  const slabDepth=.28,slabSize=n;
   const floorMaterials=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xffffff,map:basementFloorTex,roughness:.9,metalness:0}));
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,slabDepth,slabSize),floorMaterials);
-  floor.position.set(n/2-.1075,-slabDepth/2,n/2-.1075);floor.castShadow=false;floor.receiveShadow=true;threeFloorGroup.add(floor);
+  floor.position.set(n/2,-slabDepth/2,n/2);floor.castShadow=false;floor.receiveShadow=true;threeFloorGroup.add(floor);
   threeFloorGroup.userData.basementFloor=floor;applyBasementTextures();
   const wallH=1.2,wallThickness=.24;
   const leftWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xffffff,map:basementWallLeftTex,roughness:.92,metalness:.02}));

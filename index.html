@@ -748,7 +748,7 @@ const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 const threeRoot=new THREE.Group();threeScene.add(threeRoot);
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
-function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}}
+function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup)basementEarthGroup.visible=true;}
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||floorTier!==0||state.viewing)return;
  // Hide the original basement cutaway temporarily; preview shows one unified enlarged L-shaped terrain model instead.
@@ -784,7 +784,7 @@ function updateUpperFloorPreview(){
  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),edgeMat));
  const corners=[new THREE.Vector3(start,baseY+.05,start),new THREE.Vector3(start+n,baseY+.05,start),new THREE.Vector3(start+n,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start)];
  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(corners),new THREE.LineBasicMaterial({color:0xffd27a,transparent:true,opacity:.8})));
- g.traverse(o=>{if(o.isMesh){o.renderOrder=5;o.material.depthWrite=false;}});threeRoot.add(g);upperFloorPreviewGroup=g;
+ g.traverse(o=>{if(o.isMesh&&o.material.transparent)o.material.depthWrite=false;});threeRoot.add(g);upperFloorPreviewGroup=g;
 }
 
 const threeRaycaster=new THREE.Raycaster(),threePointer=new THREE.Vector2(),threeGround=new THREE.Plane(new THREE.Vector3(0,1,0),0),threeHit=new THREE.Vector3();

@@ -751,18 +751,19 @@ let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
 function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}}
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||floorTier!==0||state.viewing)return;
- const g=new THREE.Group(),start=-2,n=7,baseY=1.35,groundY=-.035;
+ const g=new THREE.Group(),start=-2,n=7,baseY=1.2,groundY=1.185;
  const ghostMat=new THREE.MeshStandardMaterial({color:0x9fc6e8,transparent:true,opacity:.18,roughness:.7,metalness:.05,depthWrite:false,side:THREE.DoubleSide});
  const wallMat=new THREE.MeshStandardMaterial({color:0x9fc6e8,transparent:true,opacity:.13,roughness:.8,depthWrite:false,side:THREE.DoubleSide});
  const edgeMat=new THREE.LineBasicMaterial({color:0xa8d8ff,transparent:true,opacity:.62,depthWrite:false});
  const groundMat=new THREE.MeshStandardMaterial({color:0x527f46,transparent:true,opacity:.30,roughness:1,depthWrite:false,side:THREE.DoubleSide});
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
- // Preview soil only on the two existing earth sides. No terrain is added on the open edges.
- const ext=9,inner=5,ring=(ext-inner)/2;
- slab(-1,2.5,ring,ext,groundY,groundMat);
- slab(2.5,-1,inner,ring,groundY,groundMat);
+ // Two-cell terrain strips extend outward from the upper-floor footprint, only on the existing earth-facing sides.
+ // Upper-floor bounds: -2..5. Soil lies outside those bounds at the same elevation.
+ const soilWidth=2;
+ slab(-3,1.5,soilWidth,n,groundY,groundMat);
+ slab(1.5,-3,n,soilWidth,groundY,groundMat);
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
- const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.035,n),ghostMat);floor.position.set(start+n/2,baseY,start+n/2);g.add(floor);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.035,n),ghostMat);floor.position.set(start+n/2,baseY-.015,start+n/2);g.add(floor);
  const wallH=1.2,wallT=.06;
  const back=new THREE.Mesh(new THREE.BoxGeometry(n,wallH,wallT),wallMat);back.position.set(start+n/2,baseY+wallH/2,start-wallT/2);g.add(back);
  const side=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,n),wallMat);side.position.set(start-wallT/2,baseY+wallH/2,start+n/2);g.add(side);

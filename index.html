@@ -2366,20 +2366,29 @@ let threeEntranceDoorAnim=null;
 window.playOfficeEntranceDoor=function(){/* Decorative entrance door: intentionally no animation. */threeEntranceDoorAnim=null;};
 function updateAutomaticPartitionDoors(nowMs){
  if(!threeFurnitureGroup||!threeScene)return;
- const actors=[];
- threeFurnitureGroup.traverse(g=>{if(g.userData?.character)actors.push(g.userData.character);});
- // Read characters directly from controllers too: some NPC roots are not tagged in the scene graph.
- threeOfficeControllers.forEach(c=>{if(c.character)actors.push(c.character);});
- sysadminControllers.forEach(c=>{if(c.character)actors.push(c.character);});
- threeAgencyStaffModels.forEach(m=>{if(m.holder)actors.push(m.holder);});
+ const actors=[],seen=new Set();
+ const addActor=actor=>{if(actor&&actor.getWorldPosition&&!seen.has(actor)){seen.add(actor);actors.push(actor);}};
+ threeFurnitureGroup.traverse(g=>{if(g.userData?.character)addActor(g.userData.character);});
+ threeOfficeControllers.forEach(c=>addActor(c.character));
+ sysadminControllers.forEach(c=>addActor(c.character));
+ threeAgencyStaffModels.forEach(m=>addActor(m.holder));
  threeFurnitureGroup.traverse(door=>{
   if(door.userData.object?.type!=="wall_door")return;
-  const pivot=door.userData.autoDoorPivot||door.userData.doorPivot;if(!pivot)return;
+  const pivot=door.userData.doorPivot||door.userData.autoDoorPivot;if(!pivot)return;
   door.updateMatrixWorld(true);
-  const d=threeScene.worldToLocal(door.getWorldPosition(new THREE.Vector3()));
+  const doorPos=door.getWorldPosition(new THREE.Vector3());
   let approaching=false;
-  for(const actor of actors){if(!actor||!actor.getWorldPosition)continue;actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));if(Math.hypot(p.x-d.x,p.z-d.z)<1.4){approaching=true;break;}}
-  const target=approaching?Math.PI*.49:0,cur=door.userData.autoDoorAngle||0,dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));door.userData.autoDoorLast=nowMs;const next=THREE.MathUtils.lerp(cur,target,Math.min(1,dt*(approaching?12:3)));door.userData.autoDoorAngle=next;pivot.rotation.y=next;
+  for(const actor of actors){
+   actor.updateMatrixWorld(true);
+   const p=actor.getWorldPosition(new THREE.Vector3());
+   if(Math.hypot(p.x-doorPos.x,p.z-doorPos.z)<1.4){approaching=true;break;}
+  }
+  const target=approaching?Math.PI*.48:0;
+  const cur=Number(door.userData.autoDoorAngle)||0;
+  const dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));
+  door.userData.autoDoorLast=nowMs;
+  const next=THREE.MathUtils.lerp(cur,target,Math.min(1,dt*(approaching?12:3)));
+  door.userData.autoDoorAngle=next;pivot.rotation.y=next;
  });
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false;
@@ -2388,11 +2397,11 @@ function stopThreeRenderLoop(){threeRenderLoopEnabled=false;if(threeRenderRaf){c
 function requestThreeRender(){if(threeRenderer&&floorPageActive&&!document.hidden)startThreeRenderLoop();}
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||!floorPageActive||document.hidden)return;
- if(window.__officeGrowth3DActive){return;}
+ const renderNow=performance.now();updateAutomaticPartitionDoors(renderNow);\n if(window.__officeGrowth3DActive){return;}
  const renderNow=performance.now();
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
- const nowMs=performance.now();updateAutomaticPartitionDoors(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
+ const nowMs=performance.now();updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});
  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));officeEnsureVisitorMesh();
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));

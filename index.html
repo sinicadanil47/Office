@@ -1906,8 +1906,9 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
   if(rand(seed)>.72){
    const count=2+Math.floor(rand(seed+1)*3);
    for(let k=0;k<count;k++){
-    const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,.16+rand(seed+k+3)*.12,4),grassMats[(seed+k)%grassMats.length]);
-    blade.position.set(x+(rand(seed+k+4)-.5)*.09,wallHeight-.06,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;group.add(blade);
+    const bladeH=.16+rand(seed+k+3)*.12;
+    const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,bladeH,4),grassMats[(seed+k)%grassMats.length]);
+    blade.position.set(x+(rand(seed+k+4)-.5)*.09,grassTop+bladeH/2,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;group.add(blade);
    }
   }else{
    const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);
@@ -1920,8 +1921,8 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  for(let i=0;i<30;i++){
   const x=outerX+.2+rand(i+80)*(roomWidth-outerX-.4),z=outerZ-earthThickness+.16+rand(i+100)*(earthThickness-.32);addNature(x,z,i+41);
  }
- const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.03,(outerZ+roomDepth)/2);
- const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth-outerX,.06,.04),trimMat);rearTrim.position.set((outerX+roomWidth)/2,wallHeight-.03,outerZ-.005);
+ const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.025,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.045,(outerZ+roomDepth)/2);
+ const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth-outerX,.025,.04),trimMat);rearTrim.position.set((outerX+roomWidth)/2,wallHeight-.045,outerZ-.005);
  group.add(leftTrim,rearTrim);
  return group;
 }function addRoom3D(){

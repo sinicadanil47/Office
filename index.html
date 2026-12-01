@@ -2213,7 +2213,7 @@ const DoorWallSystem={
     if(near||obj===root||root.getObjectById(obj.id))return;
     const ud=obj.userData||{},isChar=ud.isWorker||ud.isAdmin||ud.role==="admin"||ud.type==="worker"||ud.type==="admin"||(obj.name&&/worker|admin|employee|staff|npc/i.test(obj.name));
     if(!isChar)return;obj.getWorldPosition(worldChar);
-    if(Math.abs(worldChar.y-worldDoor.y)<1.5&&Math.hypot(worldChar.x-worldDoor.x,worldChar.z-worldDoor.z)<1.6)near=true;
+    if(Math.abs(worldChar.y-worldDoor.y)<1.5&&Math.hypot(worldChar.x-worldDoor.x,worldChar.z-worldDoor.z)<1.0)near=true;
    });
    const target=near?Math.PI*.48:0;angle+=(target-angle)*.14;hingePivot.rotation.y=angle;
   };
@@ -2441,7 +2441,7 @@ function updateAutomaticPartitionDoors(nowMs){
    if(!actor.parent)continue;
    actor.updateMatrixWorld(true);
    const charPos=actor.getWorldPosition(new THREE.Vector3());
-   if(Math.hypot(charPos.x-doorWorldPos.x,charPos.z-doorWorldPos.z)<1.6){near=true;break;}
+   if(Math.hypot(charPos.x-doorWorldPos.x,charPos.z-doorWorldPos.z)<1.0){near=true;break;}
   }
   const target=near?Math.PI*.48:0;
   const current=Number(doorObj.userData.autoDoorAngle)||0;

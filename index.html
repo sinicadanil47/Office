@@ -768,7 +768,7 @@ function updateUpperFloorPreview(){
  const soilSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.material?.map)?.material;
  const grassSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.geometry?.parameters?.height===grassThickness&&o.material?.color?.getHex?.()===0x3a5a28)?.material;
  const soilMat=soilSource?.clone()||new THREE.MeshStandardMaterial({color:0x665342,roughness:.95});
- const grassMat=grassSource?.clone()||new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
+ const continuationGrassMat=grassSource?.clone()||grassMat;
  const ext=2;
  const continuationParts=[
   // Additional 2-cell strips outside the existing 2-cell perimeter.
@@ -778,7 +778,7 @@ function updateUpperFloorPreview(){
  ];
  continuationParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);
-  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),grassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),continuationGrassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
  });
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
  // Upper floor slab bottom sits exactly on basement wall tops (Y=1.2).

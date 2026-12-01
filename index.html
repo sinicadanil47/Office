@@ -2378,7 +2378,7 @@ function updateAutomaticPartitionDoors(nowMs){
   door.updateMatrixWorld(true);
   const d=threeScene.worldToLocal(door.getWorldPosition(new THREE.Vector3()));
   let approaching=false;
-  for(const actor of actors){if(!actor||!actor.getWorldPosition)continue;actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));if(Math.hypot(p.x-d.x,p.z-d.z)<1.65){approaching=true;break;}}
+  for(const actor of actors){if(!actor||!actor.getWorldPosition)continue;actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));if(Math.hypot(p.x-d.x,p.z-d.z)<1.4){approaching=true;break;}}
   const target=approaching?Math.PI*.49:0,cur=door.userData.autoDoorAngle||0,dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));door.userData.autoDoorLast=nowMs;const next=THREE.MathUtils.lerp(cur,target,Math.min(1,dt*(approaching?12:3)));door.userData.autoDoorAngle=next;pivot.rotation.y=next;
  });
 }
@@ -3308,8 +3308,8 @@ function sysadminStaticClear(x,z,ignore=[]){
 function sysadminWallSegmentClear(a,b,ignore=[]){
  const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"));
  for(const o of walls){const r=(Number(o.rot)||0)%2,edge=decorEdgePosition(o),door=o.type==="wall_door"||o.type==="entrance_door";
-  if(r===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.12)continue;return false;
-  }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.12)continue;return false;}
+  if(r===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
+  }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
  }
  return true;
 }
@@ -3329,8 +3329,8 @@ function sysadminBuildRoute(start,end,ignore=[]){
  const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"));
  const wallClear=(a,b)=>{
   for(const o of walls){const edge=decorEdgePosition(o),door=o.type==="wall_door";
-   if((Number(o.rot)||0)%2===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.12)continue;return false;
-   }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.12)continue;return false;}
+   if((Number(o.rot)||0)%2===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
+   }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
   }return true;
  };
  // Wall intersections use wallClear; furniture collision uses sysadminStaticClear.

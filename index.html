@@ -2397,8 +2397,9 @@ function stopThreeRenderLoop(){threeRenderLoopEnabled=false;if(threeRenderRaf){c
 function requestThreeRender(){if(threeRenderer&&floorPageActive&&!document.hidden)startThreeRenderLoop();}
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||!floorPageActive||document.hidden)return;
- const renderNow=performance.now();updateAutomaticPartitionDoors(renderNow);\n if(window.__officeGrowth3DActive){return;}
  const renderNow=performance.now();
+ updateAutomaticPartitionDoors(renderNow);
+ if(window.__officeGrowth3DActive){return;}
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});

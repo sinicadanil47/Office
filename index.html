@@ -2382,7 +2382,8 @@ function updateAutomaticPartitionDoors(nowMs){
  threeAgencyStaffModels.forEach(m=>addActor(m.holder));
  threeFurnitureGroup.traverse(door=>{
   if(door.userData.object?.type!=="wall_door")return;
-  const pivot=door.userData.doorPivot||door.userData.autoDoorPivot;if(!pivot)return;
+  const pivot=door.userData.doorPivot||door.userData.autoDoorPivot;
+  if(!pivot)return;
   door.updateMatrixWorld(true);
   const doorPos=door.getWorldPosition(new THREE.Vector3());
   let approaching=false;
@@ -2391,12 +2392,10 @@ function updateAutomaticPartitionDoors(nowMs){
    const p=actor.getWorldPosition(new THREE.Vector3());
    if(Math.hypot(p.x-doorPos.x,p.z-doorPos.z)<1.4){approaching=true;break;}
   }
-  const target=approaching?Math.PI*.48:0;
-  const cur=Number(door.userData.autoDoorAngle)||0;
-  const dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));
-  door.userData.autoDoorLast=nowMs;
-  const next=THREE.MathUtils.lerp(cur,target,Math.min(1,dt*(approaching?12:3)));
-  door.userData.autoDoorAngle=next;pivot.rotation.y=next;
+  // Two clear states: fully closed (0) or flipped open by 180 degrees.
+  const target=approaching?Math.PI:0;
+  door.userData.autoDoorAngle=target;
+  pivot.rotation.set(0,target,0);
  });
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false;

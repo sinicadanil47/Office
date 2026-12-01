@@ -762,23 +762,22 @@ function updateUpperFloorPreview(){
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
  // Recreate the existing basement earth cutaway as a SINGLE expanded preview mesh set.
  // It uses the same soil texture, soil depth, grass thickness and cutaway orientation; no duplicate grass cap.
- const earthThickness=2,grassThickness=.08,join=.04,grassInset=.018,outerX=-.24,outerZ=-.24;
+ const earthThickness=4,grassThickness=.08,join=.04,grassInset=.018,outerX=-.24,outerZ=-.24;
  const grassTop=groundY,soilTop=grassTop-grassThickness,soilBottom=-.85,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
  const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
  const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
- // Exact 2-cell extensions from upper-floor walls: 7x7 + 2-cell strips = 9x9 envelope.
+ // Widen the existing basement earth arms to 4 cells; preview uses one continuous ground footprint, not a second soil layer.
  // Retain the two existing basement side-earth pieces as separate visible arms.
- const ext=2,outerStart=start-ext,outerSize=n+ext;
+ const ext=4,outerStart=start-ext,outerSize=n+ext;
  const earthParts=[
   {w:ext+join,d:outerSize+join,x:outerStart+ext/2,z:outerStart+outerSize/2},
   {w:outerSize+join,d:ext+join,x:outerStart+outerSize/2,z:outerStart+ext/2},
   {w:ext+join,d:ext+join,x:outerStart+ext/2,z:outerStart+ext/2},
   {w:earthThickness+join,d:5+join,x:-.24-earthThickness/2+join/2,z:2.5},
   {w:5+join,d:earthThickness+join,x:2.5,z:-.24-earthThickness/2+join/2},
-  // Two extra 2x2 grass/soil blocks matching the circled side pieces in the user's screenshot.
-  // Extend the existing two basement earth arms by 2x2 cells at their open ends.
-  {w:2+join,d:2+join,x:-1.24,z:6},
-  {w:2+join,d:2+join,x:6,z:-1.24},
+  // Widen the two existing side extensions from 2x2 to 4x4, keeping their attachment points.
+  {w:4+join,d:4+join,x:-1.24,z:6},
+  {w:4+join,d:4+join,x:6,z:-1.24},
  ];
  earthParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);

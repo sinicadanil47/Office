@@ -2369,15 +2369,12 @@ function updateAutomaticPartitionDoors(nowMs){
  const actors=[];threeFurnitureGroup.traverse(g=>{if(g.userData?.character)actors.push(g.userData.character);});
  sysadminControllers.forEach(c=>{if(c.character)actors.push(c.character);});
  threeFurnitureGroup.traverse(door=>{
-  if(door.userData.object?.type!=="wall_door")return;const pivot=door.userData.autoDoorPivot;if(!pivot)return;
-  door.updateMatrixWorld(true);const d=threeScene.worldToLocal(door.getWorldPosition(new THREE.Vector3()));
-  const rot=((Number(door.userData.object.rot)||0)%2+2)%2;let approaching=false;
-  for(const actor of actors){actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));
-   const across=rot===0?Math.abs(p.z-d.z):Math.abs(p.x-d.x),along=rot===0?Math.abs(p.x-d.x):Math.abs(p.z-d.z);
-   if(across<1.8&&along<.82){approaching=true;break;}}
-  const target=approaching?Math.PI/2:0,cur=door.userData.autoDoorAngle||0,dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));door.userData.autoDoorLast=nowMs;
-  // Faster opening, slower closing; keep the doorway clear while people pass.
-  const next=cur+(target-cur)*Math.min(1,dt*(approaching?9:3.5));door.userData.autoDoorAngle=next;pivot.rotation.y=next;
+  const type=door.userData.object?.type;
+  if(type==="wall_door"){const pivot=door.userData.autoDoorPivot;if(!pivot)return;door.updateMatrixWorld(true);const d=threeScene.worldToLocal(door.getWorldPosition(new THREE.Vector3())),rot=((Number(door.userData.object.rot)||0)%2+2)%2;let approaching=false;
+   for(const actor of actors){actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));const across=rot===0?Math.abs(p.z-d.z):Math.abs(p.x-d.x),along=rot===0?Math.abs(p.x-d.x):Math.abs(p.z-d.z);if(across<1.65&&along<.9){approaching=true;break;}}
+   const target=approaching?Math.PI/2:0,cur=door.userData.autoDoorAngle||0,dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoDoorLast||nowMs-16))/1000));door.userData.autoDoorLast=nowMs;const next=cur+(target-cur)*Math.min(1,dt*(approaching?11:2.6));door.userData.autoDoorAngle=next;pivot.rotation.y=next;
+  }else if(type==="entrance_door"){const leaves=door.userData.doorLeaves||door.children?.[0]?.userData?.doorLeaves;if(!leaves?.length)return;door.updateMatrixWorld(true);const d=threeScene.worldToLocal(door.getWorldPosition(new THREE.Vector3()));let approaching=false;for(const actor of actors){actor.updateMatrixWorld(true);const p=threeScene.worldToLocal(actor.getWorldPosition(new THREE.Vector3()));if(Math.hypot(p.x-d.x,p.z-d.z)<1.55){approaching=true;break;}}const target=approaching?.78:0,cur=door.userData.autoEntranceAngle||0,dt=Math.min(.05,Math.max(.001,(nowMs-(door.userData.autoEntranceLast||nowMs-16))/1000));door.userData.autoEntranceLast=nowMs;const next=cur+(target-cur)*Math.min(1,dt*(approaching?10:2.4));door.userData.autoEntranceAngle=next;leaves.forEach(x=>x.pivot.rotation.y=x.side*next);
+  }
  });
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false;

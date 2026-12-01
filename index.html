@@ -1077,43 +1077,141 @@ function createCoffeeMachineModel() {
 // Detailed office appliance models (front interaction surface faces local +Z).
 const OfficeApplianceModels={
  createWaterCooler(){
-  const group=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color:0xf3f4f6,roughness:.45}),darkTrimMat=new THREE.MeshStandardMaterial({color:0x374151,roughness:.6});
-  const bottleMat=new THREE.MeshStandardMaterial({color:0x38bdf8,transparent:true,opacity:.65,roughness:.15,metalness:.1}),waterInsideMat=new THREE.MeshStandardMaterial({color:0x0284c7,transparent:true,opacity:.75,roughness:.1}),cupMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.96,.42),bodyMat);body.position.y=.48;body.castShadow=true;body.receiveShadow=true;group.add(body);
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.44,.08,.44),darkTrimMat);base.position.y=.04;group.add(base);
-  const recessBack=new THREE.Mesh(new THREE.BoxGeometry(.32,.24,.06),darkTrimMat);recessBack.position.set(0,.78,.19);group.add(recessBack);
-  const dripTray=new THREE.Mesh(new THREE.BoxGeometry(.32,.03,.11),darkTrimMat);dripTray.position.set(0,.66,.22);group.add(dripTray);
-  const hotTap=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.05),new THREE.MeshStandardMaterial({color:0xef4444,roughness:.3}));hotTap.position.set(-.07,.87,.22);
-  const coldTap=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.05),new THREE.MeshStandardMaterial({color:0x3b82f6,roughness:.3}));coldTap.position.set(.07,.87,.22);group.add(hotTap,coldTap);
-  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.032,.024,.07,10),cupMat);cup.position.set(.07,.71,.23);group.add(cup);
-  const cupHolder=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.26,12),cupMat);cupHolder.position.set(.24,.78,.06);group.add(cupHolder);
-  const neckRing=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.06,16),darkTrimMat);neckRing.position.y=.99;group.add(neckRing);
-  const bottleBody=new THREE.Mesh(new THREE.CylinderGeometry(.165,.165,.44,16),bottleMat);bottleBody.position.y=1.24;bottleBody.castShadow=true;group.add(bottleBody);
-  const waterFill=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.32,16),waterInsideMat);waterFill.position.y=1.18;group.add(waterFill);
-  const bottleTop=new THREE.Mesh(new THREE.CylinderGeometry(.13,.165,.06,16),bottleMat);bottleTop.position.y=1.49;group.add(bottleTop);
+  const group = new THREE.Group();
+  group.name = 'WaterCooler';
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.4, metalness: 0.1 });
+  const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.6 });
+  const recessMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.5 });
+  const bottleMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3b9eff, transparent: true, opacity: 0.45, roughness: 0.1, transmission: 0.5, ior: 1.33
+  });
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x0077be, transparent: true, opacity: 0.75, roughness: 0.1 });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.42), darkTrimMat);
+  base.position.y = 0.015; base.castShadow = true; base.receiveShadow = true; group.add(base);
+
+  const lowerCabinet = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.55, 0.44), bodyMat);
+  lowerCabinet.position.y = 0.03 + 0.275; lowerCabinet.castShadow = true; lowerCabinet.receiveShadow = true; group.add(lowerCabinet);
+
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.015), bodyMat);
+  door.position.set(0, 0.305, 0.22); group.add(door);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.08, 0.02), darkTrimMat);
+  handle.position.set(0.15, 0.305, 0.232); group.add(handle);
+
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.26), bodyMat);
+  backWall.position.set(0, 0.58 + 0.21, -0.09); backWall.castShadow = true; group.add(backWall);
+  const sideWallGeo = new THREE.BoxGeometry(0.04, 0.42, 0.18);
+  const leftWall = new THREE.Mesh(sideWallGeo, bodyMat); leftWall.position.set(-0.20, 0.79, 0.13);
+  const rightWall = new THREE.Mesh(sideWallGeo, bodyMat); rightWall.position.set(0.20, 0.79, 0.13); group.add(leftWall, rightWall);
+
+  const dripTray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.16), darkTrimMat);
+  dripTray.position.set(0, 0.595, 0.13); group.add(dripTray);
+  const dripGrid = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.005, 0.14), new THREE.MeshStandardMaterial({ color: 0x88929b, metalness: 0.7, roughness: 0.3 }));
+  dripGrid.position.set(0, 0.612, 0.13); group.add(dripGrid);
+
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.44), bodyMat);
+  topCap.position.y = 1.00 + 0.06; topCap.castShadow = true; group.add(topCap);
+
+  const tapConfigs = [{ x: -0.07, color: 0xe63946 }, { x: 0.07, color: 0x1d3557 }];
+  tapConfigs.forEach(cfg => {
+    const tapBase = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.04, 12), darkTrimMat);
+    tapBase.rotation.x = Math.PI / 2; tapBase.position.set(cfg.x, 1.04, 0.23);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 0.03, 12), darkTrimMat);
+    nozzle.position.set(cfg.x, 1.02, 0.245);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.035, 0.01), new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.3 }));
+    lever.position.set(cfg.x, 1.065, 0.245); lever.rotation.x = -0.2; group.add(tapBase, nozzle, lever);
+  });
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 24), recessMat);
+  collar.position.y = 1.14; group.add(collar);
+
+  const bottleGroup = new THREE.Group(); bottleGroup.position.y = 1.15;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 16), bottleMat); neck.position.y = 0.03;
+  const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.045, 0.08, 24), bottleMat); shoulder.position.y = 0.10;
+  const bodyCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.26, 24), bottleMat); bodyCyl.position.y = 0.27;
+  const waterLevel = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.18, 24), waterMat); waterLevel.position.y = 0.22;
+  const ringGeo = new THREE.TorusGeometry(0.161, 0.004, 8, 24);
+  const ring1 = new THREE.Mesh(ringGeo, bottleMat); ring1.rotation.x = Math.PI / 2; ring1.position.y = 0.21;
+  const ring2 = ring1.clone(); ring2.position.y = 0.33;
+  bottleGroup.add(neck, shoulder, bodyCyl, waterLevel, ring1, ring2); group.add(bottleGroup);
+
+  const cupHolder = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.28, 16), bottleMat);
+  cupHolder.position.set(0.26, 0.85, 0.05);
+  const cupHolderBracket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), darkTrimMat);
+  cupHolderBracket.position.set(0.23, 0.85, 0.05); group.add(cupHolder, cupHolderBracket);
   return group;
  },
  createVendingMachine(){
-  const group=new THREE.Group(),w=.96,h=1.92,d=.76;
-  const cabinetMat=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.45,metalness:.2}),accentMat=new THREE.MeshStandardMaterial({color:0xe11d48,roughness:.4}),interiorMat=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.8}),shelfMat=new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.6,roughness:.3}),glassMat=new THREE.MeshStandardMaterial({color:0xbae6fd,transparent:true,opacity:.28,roughness:.1,metalness:.15}),screenMat=new THREE.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,emissiveIntensity:.7});
-  const cabinet=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cabinetMat);cabinet.position.y=h/2;cabinet.castShadow=true;cabinet.receiveShadow=true;group.add(cabinet);
-  // Removed overlapping colored header shell: it intersected the cabinet and caused z-fighting/flicker.
-  const winW=.62,winH=1.24,winX=-.11,winY=1.12;
-  const cavity=new THREE.Mesh(new THREE.BoxGeometry(winW,winH,.06),interiorMat);cavity.position.set(winX,winY,d/2-.02);group.add(cavity);
-  const itemColors=[0xf59e0b,0xef4444,0x22c55e,0x3b82f6,0xa855f7,0xfacc15];
-  for(let r=0;r<4;r++){const shelfY=winY-winH/2+.14+r*.3,shelf=new THREE.Mesh(new THREE.BoxGeometry(winW-.04,.02,.08),shelfMat);shelf.position.set(winX,shelfY,d/2-.01);group.add(shelf);
-   for(let c=0;c<4;c++){const itemX=winX-winW/2+.1+c*.14,color=itemColors[(r*4+c)%itemColors.length],iMat=new THREE.MeshStandardMaterial({color,roughness:.35});
-    if(r<2){const drink=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.13,10),iMat);drink.position.set(itemX,shelfY+.075,d/2);group.add(drink);}else{const snack=new THREE.Mesh(new THREE.BoxGeometry(.085,.12,.045),iMat);snack.position.set(itemX,shelfY+.07,d/2);group.add(snack);}
-   }
+  const group = new THREE.Group();
+  group.name = 'VendingMachine';
+
+  const chassisMat = new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.45, metalness: 0.3 });
+  const interiorMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.8 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.3 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xa0aab2, metalness: 0.8, roughness: 0.25 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1 });
+
+  const legGeo = new THREE.CylinderGeometry(0.03, 0.025, 0.05, 12);
+  const legPositions = [[-0.42, 0.025, -0.32], [0.42, 0.025, -0.32], [-0.42, 0.025, 0.32], [0.42, 0.025, 0.32]];
+  legPositions.forEach(([x, y, z]) => { const leg = new THREE.Mesh(legGeo, metalMat); leg.position.set(x, y, z); group.add(leg); });
+
+  const backBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.87, 0.46), chassisMat);
+  backBox.position.set(0, 0.05 + 0.935, -0.15); backBox.castShadow = true; backBox.receiveShadow = true; group.add(backBox);
+  const bottomFront = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.45, 0.30), chassisMat);
+  bottomFront.position.set(0, 0.05 + 0.225, 0.23); bottomFront.castShadow = true; group.add(bottomFront);
+  const topHeader = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, 0.30), chassisMat);
+  topHeader.position.set(0, 1.92 - 0.07, 0.23); group.add(topHeader);
+  const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.28, 0.30), chassisMat);
+  leftFrame.position.set(-0.445, 0.50 + 0.64, 0.23); group.add(leftFrame);
+  const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.28, 0.30), chassisMat);
+  rightPanel.position.set(0.37, 0.50 + 0.64, 0.23); group.add(rightPanel);
+  const accentStrip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.24, 0.01), accentMat);
+  accentStrip.position.set(0.27, 1.14, 0.382); group.add(accentStrip);
+
+  const backInner = new THREE.Mesh(new THREE.PlaneGeometry(0.67, 1.28), interiorMat);
+  backInner.position.set(-0.075, 1.14, 0.082); group.add(backInner);
+  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.015, 0.02), new THREE.MeshBasicMaterial({ color: 0xe0fbfc }));
+  ledStrip.position.set(-0.075, 1.76, 0.34); group.add(ledStrip);
+
+  const shelfCount = 5, snackColors = [0xe63946, 0xf4a261, 0x2a9d8f, 0xe9c46a, 0x457b9d, 0x8338ec];
+  for (let row = 0; row < shelfCount; row++) {
+    const shelfY = 0.62 + row * 0.24;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.012, 0.25), metalMat);
+    shelf.position.set(-0.075, shelfY, 0.21); group.add(shelf);
+    for (let col = 0; col < 5; col++) {
+      const slotX = -0.32 + col * 0.122;
+      const spiral = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.003, 6, 16), metalMat);
+      spiral.position.set(slotX, shelfY + 0.035, 0.31); group.add(spiral);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.004), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      tag.position.set(slotX, shelfY - 0.002, 0.337); group.add(tag);
+      const itemColor = snackColors[(row * 5 + col) % snackColors.length], itemMat = new THREE.MeshStandardMaterial({ color: itemColor, roughness: 0.4 });
+      if (row < 2) { const can = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.095, 12), itemMat); can.position.set(slotX, shelfY + 0.055, 0.26); group.add(can); }
+      else { const pack = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.035), itemMat); pack.position.set(slotX, shelfY + 0.062, 0.26); pack.rotation.x = -0.12; group.add(pack); }
+    }
   }
-  const glass=new THREE.Mesh(new THREE.BoxGeometry(winW,winH,.015),glassMat);glass.position.set(winX,winY,d/2+.035);group.add(glass);
-  const panelX=.33,display=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.03),screenMat);display.position.set(panelX,1.38,d/2+.01);
-  const keypad=new THREE.Mesh(new THREE.BoxGeometry(.14,.22,.03),new THREE.MeshStandardMaterial({color:0x64748b,metalness:.5,roughness:.3}));keypad.position.set(panelX,1.14,d/2+.01);
-  const cardReader=new THREE.Mesh(new THREE.BoxGeometry(.12,.08,.035),new THREE.MeshStandardMaterial({color:0x10b981,emissive:0x059669,emissiveIntensity:.4}));cardReader.position.set(panelX,.94,d/2+.01);group.add(display,keypad,cardReader);
-  const chute=new THREE.Mesh(new THREE.BoxGeometry(winW,.22,.05),new THREE.MeshStandardMaterial({color:0x090d16,roughness:.7}));chute.position.set(winX,.28,d/2+.01);group.add(chute);
+
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.67, 1.28, 0.01), glassMat);
+  glass.position.set(-0.075, 1.14, 0.372); group.add(glass);
+  const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.015), interiorMat);
+  screenBezel.position.set(0.37, 1.48, 0.382);
+  const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.05), new THREE.MeshBasicMaterial({ color: 0x00f5d4 }));
+  screenGlow.position.set(0.37, 1.48, 0.391); group.add(screenBezel, screenGlow);
+  const keypadBase = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.015), metalMat);
+  keypadBase.position.set(0.37, 1.32, 0.382); group.add(keypadBase);
+  const btnGeo = new THREE.BoxGeometry(0.02, 0.02, 0.01);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const btn = new THREE.Mesh(btnGeo, interiorMat); btn.position.set(0.34 + c * 0.03, 1.365 - r * 0.03, 0.391); group.add(btn); }
+  const billAcceptor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.02), interiorMat);
+  billAcceptor.position.set(0.37, 1.14, 0.385);
+  const cardReader = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.02), new THREE.MeshStandardMaterial({ color: 0x2b2d42, roughness: 0.3 }));
+  cardReader.position.set(0.37, 1.00, 0.385); group.add(billAcceptor, cardReader);
+  const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.03), metalMat);
+  chuteFrame.position.set(-0.075, 0.27, 0.382);
+  const chuteFlap = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.18, 0.01), interiorMat);
+  chuteFlap.position.set(-0.075, 0.27, 0.392); group.add(chuteFrame, chuteFlap);
   return group;
  }
+
 };
 function createFoodMachineModel(){const g=OfficeApplianceModels.createVendingMachine();g.scale.setScalar(.52);return g;}
 function createWaterCoolerModel(){const g=OfficeApplianceModels.createWaterCooler();g.scale.setScalar(.56);return g;}

@@ -757,11 +757,32 @@ function updateUpperFloorPreview(){
  const edgeMat=new THREE.LineBasicMaterial({color:0xa8d8ff,transparent:true,opacity:.62,depthWrite:false});
  const groundMat=new THREE.MeshStandardMaterial({color:0x527f46,transparent:true,opacity:.30,roughness:1,depthWrite:false,side:THREE.DoubleSide});
  const slab=(x,z,w,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),mat);m.position.set(x,y,z);g.add(m);};
- // Two-cell terrain strips extend outward from the upper-floor footprint, only on the existing earth-facing sides.
- // Upper-floor bounds: -2..5. Soil lies outside those bounds at the same elevation.
- const soilWidth=2;
- slab(-3,1.5,soilWidth,n,groundY,groundMat);
- slab(1.5,-3,n,soilWidth,groundY,groundMat);
+ // L-shaped terrain cutaway, matching the basement's existing soil/grass and natural 3D decoration.
+ // Two-cell-wide earth arms continue outside the upper floor on the same two earth-facing sides.
+ const soilWidth=2,soilTop=baseY-.018,soilBottom=baseY-1.6,soilH=soilTop-soilBottom,soilMid=(soilTop+soilBottom)/2;
+ const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
+ const previewSoilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
+ const previewGrassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
+ const grassThickness=.08,grassInset=.018;
+ const soilArms=[
+  {w:soilWidth,d:n,x:-3,z:1.5},
+  {w:n,d:soilWidth,x:1.5,z:-3},
+  {w:soilWidth,d:soilWidth,x:-3,z:-3}
+ ];
+ soilArms.forEach(p=>{
+  const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilH,p.d),previewSoilMat);earth.position.set(p.x,soilMid,p.z);earth.receiveShadow=true;g.add(earth);
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),previewGrassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
+ });
+ // Natural 3D grass blades and stones use the same style/density as the current basement.
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
+ const grassMats=[0x405d2c,0x557436,0x6a8544].map(col=>new THREE.MeshStandardMaterial({color:col,roughness:.95}));
+ const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+ const addPreviewNature=(x,z,seed)=>{
+  if(rand(seed)>.72){const count=2+Math.floor(rand(seed+1)*3);for(let k=0;k<count;k++){const h=.16+rand(seed+k+3)*.12;const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,h,4),grassMats[(seed+k)%grassMats.length]);blade.position.set(x+(rand(seed+k+4)-.5)*.09,soilTop+grassThickness+h/2,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;g.add(blade);}}
+  else{const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);pebble.scale.set(1.35,.55,.9);pebble.position.set(x,soilTop+grassThickness+.035,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;g.add(pebble);}
+ };
+ for(let q=0;q<22;q++){const z=-2.8+rand(q+20)*6.6,x=-4+.16+rand(q+40)*1.65;addPreviewNature(x,z,q+1);}
+ for(let q=0;q<22;q++){const x=-2.8+rand(q+80)*6.6,z=-4+.16+rand(q+100)*1.65;addPreviewNature(x,z,q+41);}
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
  const floor=new THREE.Mesh(new THREE.BoxGeometry(n,.035,n),ghostMat);floor.position.set(start+n/2,baseY-.015,start+n/2);g.add(floor);
  const wallH=1.2,wallT=.06;

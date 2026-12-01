@@ -1876,28 +1876,28 @@ function createSoilTexture(){
 }
 function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const group=new THREE.Group();group.name="BasementEarthCutaway";
- const earthThickness=1.6,baseDepth=.65,grassThickness=.08,concreteGap=.14;
+ const earthThickness=1.6,baseDepth=.65,grassThickness=.08;
  const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
  const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
  const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
  const concreteMat=new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.8});
  const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
  const outerX=-.24,outerZ=-.24,soilTop=wallHeight-grassThickness,soilHeight=soilTop+baseDepth,soilCenter=(soilTop-baseDepth)/2;
- const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+concreteGap,baseDepth,roomDepth+concreteGap),concreteMat);
- foundation.position.set(roomWidth/2,-baseDepth/2-.01,roomDepth/2);foundation.receiveShadow=true;group.add(foundation);
- // Three soil blocks form a continuous L and share the same height and top datum.
+ // Match the basement floor slab's exact footprint and center.
+ const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+.43,baseDepth,roomDepth+.43),concreteMat);
+ foundation.position.set(roomWidth/2-.1075,-baseDepth/2-.01,roomDepth/2-.1075);foundation.receiveShadow=true;group.add(foundation);
+ // Two non-overlapping L arms. The corner is shared by edges, not overlapping boxes.
  const soilParts=[
-  {w:earthThickness,d:roomDepth+.04,x:outerX-earthThickness/2,z:roomDepth/2},
-  {w:roomWidth+.04,d:earthThickness,x:roomWidth/2,z:outerZ-earthThickness/2},
-  {w:earthThickness,d:earthThickness,x:outerX-earthThickness/2,z:outerZ-earthThickness/2}
+  {w:earthThickness,d:roomDepth-outerZ,x:outerX-earthThickness/2,z:(outerZ+roomDepth)/2},
+  {w:roomWidth-outerX,d:earthThickness,x:(outerX+roomWidth)/2,z:outerZ-earthThickness/2}
  ];
  soilParts.forEach(p=>{
   const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);
   earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;group.add(earth);
-  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w,.08,p.d),grassMat);
-  grass.position.set(p.x,wallHeight-.04,p.z);grass.receiveShadow=true;group.add(grass);
+  // Grass cap starts exactly at soilTop; no interpenetration or z-fighting.
+  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w,grassThickness,p.d),grassMat);
+  grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;group.add(grass);
  });
- // Small low-poly stones and tufts of 3D grass decorate the exposed top surface.
  const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1});
  const stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
  const grassMats=[0x405d2c,0x557436,0x6a8544].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
@@ -1915,21 +1915,20 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
    pebble.scale.set(1.35,.55,.9);pebble.position.set(x,wallHeight+.025,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;group.add(pebble);
   }
  };
- // Scatter details on both rear strips, keeping the office walls and the open front clear.
+ // Scatter details only on the two rear strips, avoiding the office and open front.
  for(let i=0;i<30;i++){
-  const z=.18+rand(i+20)*(roomDepth-.36),x=outerX-earthThickness+.16+rand(i+40)*(earthThickness-.32);
+  const z=outerZ+.2+rand(i+20)*(roomDepth-outerZ-.4),x=outerX-earthThickness+.16+rand(i+40)*(earthThickness-.32);
   addNature(x,z,i+1);
  }
  for(let i=0;i<30;i++){
-  const x=.18+rand(i+80)*(roomWidth-.36),z=outerZ-earthThickness+.16+rand(i+100)*(earthThickness-.32);
+  const x=outerX+.2+rand(i+80)*(roomWidth-outerX-.4),z=outerZ-earthThickness+.16+rand(i+100)*(earthThickness-.32);
   addNature(x,z,i+41);
  }
- const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.03,roomDepth/2);
- const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,.06,.04),trimMat);rearTrim.position.set(roomWidth/2,wallHeight-.03,outerZ-.005);
+ const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,(wallHeight-.03),(outerZ+roomDepth)/2);
+ const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth-outerX,.06,.04),trimMat);rearTrim.position.set((outerX+roomWidth)/2,wallHeight-.03,outerZ-.005);
  group.add(leftTrim,rearTrim);
  return group;
-}
-function addRoom3D(){
+}function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
  const n=currentGridSize(),tier=currentFloorTier();let floor;

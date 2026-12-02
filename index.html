@@ -864,7 +864,139 @@ const sphereMesh=(parent,x,y,z,r,material,scale=null)=>{const m=new THREE.Mesh(n
 const cylMesh=(parent,x,y,z,r1,r2,h,material,segments=16)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 function lineMesh(parent,a,b,r,material){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
 function makePlant(parent,x,z,scale=1){const pot=mat(0x765039),leaf=mat(0x277b55),leaf2=mat(0x46a56e);cylMesh(parent,x,.02,z,.16*scale,.19*scale,.27*scale,pot);for(let i=0;i<6;i++){const a=i*Math.PI/3,leafMesh=sphereMesh(parent,x+Math.cos(a)*.15*scale,.52*scale,z+Math.sin(a)*.15*scale,.19*scale,i%2?leaf:leaf2,[.55,1.5,.55]);leafMesh.rotation.z=Math.cos(a)*-.5;leafMesh.rotation.x=Math.sin(a)*.5;}cylMesh(parent,x,.27*scale,z,.025,.025,.4*scale,mat(0x376b4c));}
+function createAgencyProjectZone2x1(){
+ const group=new THREE.Group();
+ const mat=(color,roughness=.55,metalness=.12,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const oakMat=mat(0xc29768,.55,.12),edgeMat=mat(0x76543b,.48,.2),frameMat=mat(0x262b34,.38,.72),silverMat=mat(0x9aa9b6,.32,.72),whiteMat=mat(0xf8fafc,.36,.08),feltMat=mat(0x3b82f6,.9,.02),feltDark=mat(0x24456f,.92,.02),darkScreen=mat(0x0f172a,.2,.18,{emissive:0x071426,emissiveIntensity:.3}),rubberMat=mat(0x202a34,.88,.02),seatMat=mat(0x334155,.82,.02),blueMat=mat(0x3b82f6,.42,.04),orangeMat=mat(0xf59e0b,.48,.04),greenMat=mat(0x22c55e,.48,.04);
+ const stickerYellow=new THREE.MeshBasicMaterial({color:0xfde047}),stickerPink=new THREE.MeshBasicMaterial({color:0xf472b6}),stickerGreen=new THREE.MeshBasicMaterial({color:0x4ade80}),stickerBlue=new THREE.MeshBasicMaterial({color:0x60a5fa}),uiWhite=new THREE.MeshBasicMaterial({color:0xf8fafc});
+ const box=(parent,x,y,z,w,h,d,m,shadow=true)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=shadow;q.receiveShadow=true;parent.add(q);return q;};
+ const cylinder=(parent,x,y,z,rt,rb,h,m,segments=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
+ const plane=(parent,x,y,z,w,h,m)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);parent.add(q);return q;};
+ const labelTexture=(title,subtitle)=>{
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=160;const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,512,160);ctx.fillStyle="#172334";ctx.font="bold 34px Arial";ctx.fillText(title,22,62);ctx.fillStyle="#64748b";ctx.font="22px Arial";ctx.fillText(subtitle,22,112);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({map:texture,transparent:false});
+ };
+ // Compact carpet defines the true 2 x 1 cell footprint.
+ const carpet=box(group,0,.006,0,1.96,.012,.98,mat(0x334155,.96,.01),false);
+ carpet.receiveShadow=true;
+ // Shared 2-seat coworking island.
+ const deskX=-.22,deskZ=-.06;
+ box(group,deskX,.41,deskZ,1.42,.032,.62,oakMat);
+ box(group,deskX,.389,deskZ,1.44,.012,.635,edgeMat);
+ [-.88,-.22,.44].forEach(x=>[-.32,.20].forEach(z=>{
+  box(group,x,.1975,z,.035,.395,.035,frameMat);
+  box(group,x,.018,z,.075,.025,.075,rubberMat);
+ }));
+ // Cable tray and central organizer divider at the rear edge of the tabletop.
+ box(group,deskX,.445,-.315,1.20,.045,.055,frameMat);
+ box(group,deskX,.535,-.275,1.34,.18,.025,feltMat);
+ box(group,deskX,.638,-.275,1.38,.025,.09,oakMat);
+ [-.68,-.22,.24].forEach(x=>{
+  box(group,x,.584,-.255,.012,.075,.012,silverMat);
+  box(group,x,.56,-.238,.22,.012,.055,whiteMat);
+ });
+ // Two workstations: monitor, monitor stand, laptop, keyboard, mouse and desk accessories.
+ [-.58,.12].forEach((wx,idx)=>{
+  const monitor=new THREE.Group();monitor.position.set(wx,.56,-.19);group.add(monitor);
+  box(monitor,0,0,0,.32,.19,.025,frameMat);
+  box(monitor,0,0,.014,.302,.171,.006,darkScreen);
+  const uiMat=idx===0?new THREE.MeshBasicMaterial({color:0x34d399}):new THREE.MeshBasicMaterial({color:0x60a5fa});
+  box(monitor,-.075,.035,.018,.105,.055,.003,uiMat,false);
+  for(let i=0;i<4;i++)box(monitor,.065,.055-i*.025,.018,.105-(i%2)*.025,.006,.003,uiWhite,false);
+  box(monitor,0,-.112,0,.045,.07,.035,silverMat);
+  box(monitor,0,-.151,.025,.17,.012,.09,frameMat);
+  // Slim laptop with keyboard deck and illuminated screen.
+  const lx=wx+.20;
+  const laptop=box(group,lx,.433,.075,.19,.014,.14,whiteMat);
+  laptop.rotation.y=idx===0?-.18:.18;
+  const laptopScreen=box(group,lx,.49,.005,.19,.115,.012,frameMat);
+  laptopScreen.rotation.x=-.12;laptopScreen.rotation.y=idx===0?-.18:.18;
+  box(group,lx,.492,.012,.17,.094,.003,darkScreen,false);
+  // Keyboard and mouse on the near side of each station.
+  box(group,wx-.025,.432,.17,.22,.012,.075,frameMat);
+  for(let r=0;r<3;r++)for(let c=0;c<10;c++)box(group,wx-.122+c*.021,.440,.145+r*.018,.014,.004,.01,whiteMat,false);
+  const mouse= new THREE.Mesh(new THREE.SphereGeometry(.027,12,8),whiteMat);mouse.scale.set(1,.42,1.35);mouse.position.set(wx+.13,.445,.17);mouse.castShadow=true;group.add(mouse);
+  box(group,wx-.14,.434,-.02,.08,.008,.055,blueMat);
+ });
+ // Detailed miniature architectural project model: site plinth, buildings, roads and landscaping.
+ box(group,-.22,.444,.015,.34,.018,.22,whiteMat);
+ box(group,-.22,.455,.015,.30,.008,.18,mat(0xdbeafe,.8,.02));
+ box(group,-.29,.49,-.015,.09,.07,.075,mat(0xcbd5e1,.62,.08));
+ box(group,-.17,.515,.025,.105,.12,.085,mat(0xe2e8f0,.58,.08));
+ box(group,-.27,.48,.075,.065,.05,.045,mat(0x94a3b8,.58,.08));
+ box(group,-.22,.462,.015,.012,.006,.17,orangeMat,false);
+ [-.34,-.10].forEach(x=>[-.04,.075].forEach(z=>{cylinder(group,x,.47,z,.018,.022,.03,greenMat,8);}));
+ // Rolled drawings, sample cards and shared design notes.
+ for(let i=0;i<3;i++){const roll=cylinder(group,.34+i*.045,.45,-.22,.018,.018,.19,[whiteMat,blueMat,whiteMat][i],10);roll.rotation.x=Math.PI/2;}
+ box(group,.34,.435,.13,.16,.008,.105,whiteMat);
+ box(group,.34,.441,.13,.13,.003,.075,stickerBlue,false);
+ // Mobile Kanban board on the right end, fully inside the 2 x 1 footprint.
+ const board=new THREE.Group();board.position.set(.70,0,-.035);board.rotation.y=-.28;group.add(board);
+ [-.205,.205].forEach(bx=>{
+  cylinder(board,bx,.45,0,.012,.014,.86,frameMat,10);
+  box(board,bx,.016,0,.035,.02,.27,frameMat);
+  for(let i=0;i<2;i++){const wheel=cylinder(board,bx,.012,i===0?-.105:.105,.018,.018,.018,rubberMat,10);wheel.rotation.x=Math.PI/2;}
+  box(board,bx,.88,0,.045,.025,.045,silverMat);
+ });
+ box(board,0,.615,0,.44,.55,.026,whiteMat);
+ box(board,0,.615,.016,.41,.52,.008,mat(0xffffff,.8,.01),false);
+ // Column separators and colored status headers.
+ [-.137,0,.137].forEach((x,i)=>{
+  box(board,x,.615,.022,.003,.50,.003,frameMat,false);
+  box(board,x,.858,.023,.13,.045,.006,[blueMat,orangeMat,greenMat][i],false);
+ });
+ const headings=[["TO DO","Tasks"],["IN PROGRESS","Active"],["DONE","Ready"]];
+ headings.forEach((v,i)=>{
+  const tex=labelTexture(v[0],v[1]);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.126,.038),tex);
+  sign.position.set(-.137+i*.137,.858,.027);board.add(sign);
+ });
+ const notes=[
+  [-.137,.77,stickerYellow],[-.137,.68,stickerPink],[-.137,.59,stickerBlue],
+  [0,.75,stickerYellow],[0,.65,stickerPink],
+  [.137,.77,stickerGreen],[.137,.68,stickerGreen],[.137,.59,stickerBlue]
+ ];
+ notes.forEach(([x,y,m],i)=>{
+  box(board,x,y,.027,.052,.052,.006,m,false);
+  box(board,x,y-.023,.031,.026,.003,.002,uiWhite,false);
+ });
+ // Marker tray and three dry-erase markers.
+ box(board,0,.315,.04,.32,.025,.07,frameMat);
+ [stickerBlue,stickerPink,stickerGreen].forEach((m,i)=>{
+  const marker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.105,8),[blueMat,orangeMat,greenMat][i]);
+  marker.rotation.z=Math.PI/2;marker.position.set(-.09+i*.09,.337,.04);board.add(marker);
+ });
+ // Two ergonomic office chairs with five-star bases, casters, gas lifts, armrests and upholstery.
+ [-.58,.12].forEach((cx,idx)=>{
+  const chair=new THREE.Group();chair.position.set(cx,0,.335);chair.rotation.y=Math.PI+(idx===0?.12:-.12);group.add(chair);
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*2/5,dx=Math.sin(a),dz=Math.cos(a);
+   const spoke=box(chair,dx*.075,.027,dz*.075,.022,.018,.17,frameMat);spoke.rotation.y=a;
+   const caster=cylinder(chair,dx*.145,.018,dz*.145,.018,.018,.026,rubberMat,10);caster.rotation.x=Math.PI/2;
+  }
+  cylinder(chair,0,.12,0,.018,.022,.18,silverMat,12);
+  cylinder(chair,0,.205,0,.035,.035,.025,frameMat,12);
+  box(chair,0,.235,0,.26,.045,.24,seatMat);
+  box(chair,0,.26,.005,.235,.018,.215,mat(0x475569,.86,.02));
+  const back=box(chair,0,.405,-.105,.245,.29,.04,frameMat);back.rotation.x=-.08;
+  const cushion=box(chair,0,.407,-.078,.205,.245,.018,seatMat);cushion.rotation.x=-.08;
+  [-.145,.145].forEach(x=>{
+   cylinder(chair,x,.315,-.015,.012,.012,.12,frameMat,8);
+   box(chair,x,.37,.025,.035,.018,.20,frameMat);
+  });
+ });
+ // Consistent model metadata used by placement and preview systems.
+ group.userData.maxHeight=.94;
+ group.userData.footprint={width:2,depth:1};
+ group.userData.workplaceType="agency_project";
+ group.userData.branchModel="agency_project";
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return group;
+}
 function createAgencyWorkplaceModel(type){
+ if(type==="agency_project")return createAgencyProjectZone2x1();
  const g=new THREE.Group(),M=(c,r=.65,m=.15,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
  const dark=M(0x172334,.6,.25),metal=M(0x7c91a5,.32,.75),wood=M(0x876347,.5,.2),cyan=M(0x38bdf8,.2,.2,{emissive:0x0b7195,emissiveIntensity:.6}),violet=M(0x8b5cf6,.25,.15,{emissive:0x4c1d95,emissiveIntensity:.35}),white=M(0xe5e7eb,.4,.15),black=M(0x101820,.4,.2),green=M(0x34d399,.2,.2,{emissive:0x065f46,emissiveIntensity:.4});
  const box=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};

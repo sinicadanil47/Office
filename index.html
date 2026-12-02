@@ -2354,7 +2354,124 @@ function createTradingTerminal(){
  g.userData.maxHeight=.84;g.userData.footprint={width:.95,depth:.86};g.userData.branchModel="trade_terminal";
  return g;
 }
+function createContentStudio(){
+ const g=new THREE.Group();g.name="ContentStudio";
+ const mat=(c,r=.5,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
+ const wood=mat(0x3d312a,.5,.16),woodEdge=mat(0x211c19,.42,.3),metal=mat(0x1a1c20,.35,.8),steel=mat(0x8995a3,.3,.78),foam=mat(0x262932,.95,.02),purple=mat(0x56358c,.72,.08),leather=mat(0x242630,.7,.08),rubber=mat(0x101217,.9,.05),screen=mat(0x0e1118,.2,.22,{emissive:0x07101b,emissiveIntensity:.45});
+ const ringMat=new THREE.MeshBasicMaterial({color:0xfff4e0}),pink=new THREE.MeshBasicMaterial({color:0xff4d94}),cyan=new THREE.MeshBasicMaterial({color:0x00dff2}),green=new THREE.MeshBasicMaterial({color:0x28c77a}),white=new THREE.MeshBasicMaterial({color:0xd9e4ed}),blue=new THREE.MeshBasicMaterial({color:0x398bd1});
+ const B=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const C=(p,rt,rb,h,x,y,z,m,n=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const P=(p,w,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);p.add(q);return q;};
+ // Compact acoustic floor pad, kept inside the 0.94 m tile.
+ B(g,.94,.012,.94,0,.006,0,mat(0x23252d,.96,.02));
+ // Creative desk: 0.90 x 0.48 m; working surface at 0.42 m.
+ B(g,.90,.028,.48,0,.406,-.18,wood);
+ B(g,.915,.009,.49,0,.386,-.18,woodEdge);
+ B(g,.72,.075,.018,0,.338,.064,woodEdge);
+ for(const x of [-.39,.39]){
+  B(g,.038,.37,.40,x,.195,-.18,metal);
+  B(g,.055,.022,.44,x,.025,-.18,steel);
+  B(g,.045,.045,.43,x,.375,-.18,metal);
+ }
+ B(g,.72,.022,.035,0,.35,-.18,metal);
+ // Rear acoustic panel with dense pyramid-foam relief; highest point <= 0.86 m.
+ B(g,.86,.42,.026,0,.63,-.415,foam);
+ for(let row=0;row<5;row++)for(let col=0;col<11;col++){
+  const pyramid=new THREE.Mesh(new THREE.ConeGeometry(.034,.042,4),row%2?purple:foam);
+  pyramid.rotation.x=Math.PI/2;pyramid.rotation.z=Math.PI/4;
+  pyramid.position.set(-.36+col*.072,.47+row*.079,-.389);
+  pyramid.castShadow=true;pyramid.receiveShadow=true;g.add(pyramid);
+ }
+ // Vertical acoustic side wing makes a compact corner booth.
+ B(g,.025,.40,.34,-.425,.62,-.235,foam);
+ for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+  const pyramid=new THREE.Mesh(new THREE.ConeGeometry(.026,.034,4),foam);
+  pyramid.rotation.x=Math.PI/2;pyramid.rotation.z=Math.PI/4;
+  pyramid.position.set(-.407,.48+row*.073,-.37+col*.078);
+  pyramid.castShadow=true;g.add(pyramid);
+ }
+ // Video-editing monitor, stand and visible multi-track timeline.
+ const monitor=new THREE.Group();
+ B(monitor,.40,.235,.022,0,0,0,metal);
+ B(monitor,.382,.217,.006,0,0,.014,rubber);
+ P(monitor,.374,.209,0,0,.018,screen);
+ P(monitor,.34,.004,0,.065,.019,cyan);
+ // Timeline tracks and clips.
+ for(let t=0;t<4;t++){
+  P(monitor,.33,.008,0,-.035-t*.027,.019,mat(0x152536,.6,.1));
+  for(let c=0;c<3;c++){
+   const clip=new THREE.Mesh(new THREE.PlaneGeometry(.055+(c%2)*.025,.012),t%2?cyan:pink);
+   clip.position.set(-.115+c*.105,-.035-t*.027,.020);monitor.add(clip);
+  }
+ }
+ for(let n=0;n<7;n++)P(monitor,.0015,.12,-.15+n*.05,-.005,.019,mat(0x273b4d,.5,.1));
+ monitor.position.set(-.035,.625,-.285);g.add(monitor);
+ B(g,.045,.14,.035,-.035,.51,-.30,metal);
+ B(g,.20,.014,.09,-.035,.438,-.29,metal);
+ // Pair of nearfield studio monitor speakers with woofer and tweeter.
+ for(const x of [-.34,.31]){
+  const sp=new THREE.Group();
+  B(sp,.115,.17,.12,0,0,0,metal);
+  B(sp,.095,.15,.008,0,0,.064,rubber);
+  const woofer=C(sp,.036,.036,.008,0,-.027,.071,steel,20);woofer.rotation.x=Math.PI/2;
+  const cone=C(sp,.026,.026,.009,0,-.027,.078,rubber,20);cone.rotation.x=Math.PI/2;
+  const tweeter=C(sp,.014,.014,.008,0,.045,.071,blue,16);tweeter.rotation.x=Math.PI/2;
+  sp.position.set(x,.515,-.245);sp.rotation.y=x<0?.18:-.18;g.add(sp);
+ }
+ // Ring LED light on compact weighted desk stand; top remains below 0.92 m.
+ B(g,.085,.012,.075,.235,.43,-.16,rubber);
+ C(g,.012,.012,.19,.235,.53,-.16,metal);
+ B(g,.018,.12,.018,.235,.675,-.16,metal);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.082,.009,10,32),ringMat);
+ ring.position.set(.235,.79,-.16);ring.rotation.y=-.28;ring.castShadow=true;g.add(ring);
+ const ringInner=new THREE.Mesh(new THREE.TorusGeometry(.068,.0025,6,32),white);
+ ringInner.position.copy(ring.position);ringInner.rotation.copy(ring.rotation);g.add(ringInner);
+ // Articulated boom arm / pantograph mounted at left rear of desk.
+ B(g,.065,.018,.065,-.34,.43,-.035,rubber);
+ const armA=B(g,.014,.19,.014,-.31,.515,-.075,metal);armA.rotation.z=-.42;
+ const armB=B(g,.17,.014,.014,-.225,.59,-.055,metal);armB.rotation.z=.12;
+ C(g,.014,.014,.018,-.31,.60,-.075,steel);
+ C(g,.014,.014,.018,-.15,.60,-.055,steel);
+ // Condenser microphone body, grille and shock mount.
+ const mic=C(g,.019,.082,.018,-.135,.555,-.035,metal,16);mic.rotation.z=.18;
+ C(g,.018,.018,.014,-.135,.601,-.035,rubber,16);
+ C(g,.014,.014,.012,-.135,.51,-.035,rubber,16);
+ // Pop filter disk on a thin gooseneck.
+ const pop=new THREE.Mesh(new THREE.CircleGeometry(.033,24),foam);pop.position.set(-.105,.535,.005);pop.castShadow=true;g.add(pop);
+ C(g,.0025,.0025,.09,-.12,.49,.005,metal,8);
+ // Audio interface with knobs, meters and input sockets.
+ B(g,.145,.035,.105,.245,.437,-.045,purple);
+ B(g,.12,.004,.065,.245,.457,-.045,rubber);
+ for(let n=0;n<4;n++){
+  C(g,.009,.009,.009,.20+n*.03,.463,-.065,steel,12);
+  C(g,.004,.004,.004,.20+n*.03,.463,-.065,cyan,10);
+ }
+ for(let n=0;n<2;n++)B(g,.018,.004,.012,.225+n*.045,.46,-.012,n?green:pink);
+ // Compact editing keyboard and control surface.
+ B(g,.25,.012,.085,-.035,.43,-.035,rubber);
+ for(let r=0;r<3;r++)for(let c=0;c<10;c++)B(g,.018,.005,.017,-.145+c*.024,.439,-.06+r*.024,(r===0&&c%4===0)?purple:steel);
+ // Ergonomic editor chair with five-star base, casters and armrests.
+ const chair=new THREE.Group();chair.position.set(0,0,.22);chair.rotation.y=Math.PI-.12;
+ for(let n=0;n<5;n++){
+  const a=n*Math.PI*2/5,spoke=B(chair,.022,.018,.17,Math.sin(a)*.075,.026,Math.cos(a)*.075,metal);spoke.rotation.y=a;
+  const wheel=C(chair,.018,.018,.025,Math.sin(a)*.15,.018,Math.cos(a)*.15,rubber,10);wheel.rotation.z=Math.PI/2;
+ }
+ C(chair,.02,.02,.17,0,.115,0,metal);
+ B(chair,.28,.045,.27,0,.22,0,leather);
+ B(chair,.25,.018,.235,0,.252,0,leather);
+ const back=B(chair,.25,.35,.045,0,.415,-.12,leather);back.rotation.x=-.1;
+ B(chair,.13,.045,.012,0,.52,-.092,purple);
+ for(const x of [-.15,.15]){
+  B(chair,.03,.105,.17,x,.29,-.015,metal);
+  B(chair,.04,.018,.18,x,.35,-.015,leather);
+ }
+ g.add(chair);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ g.userData.maxHeight=.90;g.userData.footprint={width:.94,depth:.94};g.userData.branchModel="media_studio";
+ return g;
+}
 function createBusinessBranchPrototype(kind){
+ if(kind==="media_studio")return createContentStudio();
  if(kind==="trade_terminal")return createTradingTerminal();
  if(kind==="invest_terminal")return createInvestmentTerminal();
  const g=new THREE.Group(),M=(c,r=.5,m=.25,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e}),dark=M(0x172333,.55,.3),metal=M(0x8096a8,.3,.7),wood=M(0x76543b,.6,.1),cyan=M(0x28c7df,.2,.2,{emissive:0x0b6c85,emissiveIntensity:.5}),violet=M(0x8b5cf6,.22,.15,{emissive:0x4c1d95,emissiveIntensity:.45}),green=M(0x22c55e,.22,.15,{emissive:0x166534,emissiveIntensity:.5}),gold=M(0xf5b942,.25,.65,{emissive:0x8a580c,emissiveIntensity:.35}),white=M(0xe8edf3,.5,.12),black=M(0x0b111b,.3,.3);

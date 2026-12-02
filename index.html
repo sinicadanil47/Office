@@ -995,7 +995,88 @@ function createAgencyProjectZone2x1(){
  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return group;
 }
+function createFilmStudio2x1(){
+ const group=new THREE.Group();
+ const std=(c,r=.5,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
+ const blackMetal=std(0x181a1f,.35,.85),chromaGreen=std(0x00b140,.85,.02,{side:THREE.DoubleSide}),whiteGlow=new THREE.MeshBasicMaterial({color:0xfffdf7}),lensGlass=std(0x172b46,.08,.55,{emissive:0x10294b,emissiveIntensity:.3}),screenBg=std(0x090d14,.2,.2),seatFabric=std(0x2c303a,.88,.02),rubber=std(0x11151b,.9,.02),silver=std(0x8793a1,.3,.78),red=new THREE.MeshBasicMaterial({color:0xff2a2a}),cyan=new THREE.MeshBasicMaterial({color:0x38d9ff}),greenGlow=new THREE.MeshBasicMaterial({color:0x00d879});
+ const B=(p,x,y,z,w,h,d,m,shadow=true)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=shadow;q.receiveShadow=true;p.add(q);return q;};
+ const C=(p,x,y,z,rt,rb,h,m,n=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const floor=B(group,0,.006,0,1.96,.012,.96,std(0x1f2229,.88,.04),false);floor.receiveShadow=true;
+ // Left half: freestanding chroma cyclorama with a gently rounded floor-to-wall sweep.
+ const cyc=new THREE.Group();cyc.position.set(-.50,.012,0);group.add(cyc);
+ [-.405,.405].forEach(z=>{C(cyc,-.34,.485,z,.014,.018,.95,blackMetal,10);B(cyc,-.30,.012,z,.22,.02,.035,blackMetal);B(cyc,-.34,.94,z,.08,.025,.05,silver);});
+ C(cyc,-.34,.95,0,.012,.012,.82,blackMetal,10).rotation.x=Math.PI/2;
+ B(cyc,-.34,.49,0,.018,.88,.80,chromaGreen,false);
+ // Curved green floor sweep, plus two low side returns to read as a studio infinity cove.
+ B(cyc,-.05,.014,0,.57,.012,.78,chromaGreen,false);
+ const sweep=new THREE.Mesh(new THREE.TorusGeometry(.12,.012,8,24,Math.PI/2),chromaGreen);sweep.rotation.y=Math.PI/2;sweep.position.set(-.225,.075,0);sweep.scale.set(1,1,3.2);sweep.receiveShadow=true;cyc.add(sweep);
+ [-.36,.36].forEach(z=>{const wing=B(cyc,-.18,.34,z,.30,.66,.018,chromaGreen,false);wing.rotation.y=z<0?-.12:.12;});
+ // Speaker's low upholstered pouf and circular foot.
+ C(cyc,-.03,.12,0,.135,.145,.22,seatFabric,20);C(cyc,-.03,.018,0,.12,.12,.025,blackMetal,20);
+ C(cyc,-.03,.245,0,.13,.13,.025,std(0x414955,.9,.02),20);
+ // Right half: two softboxes on height-adjustable tripods, bright front diffusers.
+ function softbox(x,z,rotY){
+  const rig=new THREE.Group();rig.position.set(x,.012,z);rig.rotation.y=rotY;group.add(rig);
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,dx=Math.sin(a),dz=Math.cos(a);const leg=C(rig,dx*.075,.11,dz*.075,.006,.009,.24,blackMetal,8);leg.rotation.z=-dx*.48;leg.rotation.x=dz*.48;B(rig,dx*.12,.018,dz*.12,.045,.018,.045,rubber);}
+  C(rig,0,.42,0,.011,.014,.76,blackMetal,10);C(rig,0,.77,0,.018,.018,.035,silver,10);
+  const hood=B(rig,0,.80,0,.17,.22,.29,blackMetal);hood.rotation.z=.18;
+  const diffuser=B(rig,-.094,.80,0,.008,.18,.245,whiteGlow,false);diffuser.rotation.z=.18;
+  [-1,1].forEach(side=>B(rig,-.09,.80,side*.13,.012,.20,.012,blackMetal));
+  C(rig,0,.675,0,.008,.008,.19,blackMetal,8);
+ }
+ softbox(.12,-.345,-.42);softbox(.12,.345,.42);
+ // Cinema camera rig on a weighted tripod, facing left toward the chroma wall.
+ const cam=new THREE.Group();cam.position.set(.39,.012,0);group.add(cam);
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3,dx=Math.sin(a),dz=Math.cos(a);const leg=C(cam,dx*.105,.25,dz*.105,.009,.013,.49,blackMetal,9);leg.rotation.z=-dx*.34;leg.rotation.x=dz*.34;B(cam,dx*.15,.018,dz*.15,.055,.025,.055,rubber);}
+ C(cam,0,.49,0,.04,.05,.06,silver);B(cam,0,.535,0,.10,.065,.10,blackMetal);
+ const pan=C(cam,.115,.48,.035,.005,.006,.22,blackMetal,8);pan.rotation.z=1.1;
+ B(cam,.012,.60,0,.19,.12,.12,blackMetal);
+ B(cam,.012,.665,.025,.08,.018,.055,silver);
+ // Matte box, lens barrel and front glass on the camera's -X optical axis.
+ B(cam,-.115,.60,0,.065,.13,.15,blackMetal);
+ const lens=C(cam,-.16,.60,0,.039,.039,.065,lensGlass,18);lens.rotation.z=Math.PI/2;
+ C(cam,-.198,.60,0,.048,.048,.025,blackMetal,18);
+ B(cam,-.205,.60,0,.105,.15,.012,blackMetal);
+ const glass=new THREE.Mesh(new THREE.CircleGeometry(.045,20),lensGlass);glass.rotation.y=-Math.PI/2;glass.position.set(-.212,.60,0);cam.add(glass);
+ const rec=C(cam,.085,.655,.052,.009,.009,.012,red,8);rec.rotation.z=Math.PI/2;
+ // Teleprompter hood and angled transparent beamsplitter in front of lens.
+ B(cam,-.255,.685,0,.18,.018,.18,blackMetal);
+ const hood=B(cam,-.255,.635,0,.18,.10,.16,blackMetal);
+ const beam=new THREE.Mesh(new THREE.PlaneGeometry(.17,.17),std(0x7ca6b8,.12,.35,{transparent:true,opacity:.32,side:THREE.DoubleSide}));beam.rotation.y=Math.PI/2;beam.rotation.z=-.42;beam.position.set(-.24,.70,0);cam.add(beam);
+ B(cam,-.255,.575,0,.17,.018,.16,blackMetal);
+ // Camera top monitor and side battery.
+ B(cam,.015,.705,-.045,.13,.075,.09,screenBg).rotation.z=-.22;
+ B(cam,.10,.59,-.025,.045,.09,.07,blackMetal);
+ // Compact director playback cart at the far-right rear, with monitor and clapperboard.
+ const cart=new THREE.Group();cart.position.set(.79,.012,-.19);cart.rotation.y=-.28;group.add(cart);
+ B(cart,0,.40,0,.25,.025,.35,blackMetal);
+ [-.095,.095].forEach(x=>[-.14,.14].forEach(z=>{C(cart,x,.20,z,.009,.012,.38,blackMetal,8);C(cart,x,.025,z,.025,.025,.025,rubber,10);}));
+ B(cart,0,.44,0,.22,.025,.31,silver);
+ B(cart,0,.585,0,.025,.22,.30,blackMetal);
+ B(cart,-.016,.585,0,.006,.19,.27,screenBg,false);
+ // Playback monitor waveform, framing guides and status readouts.
+ for(let i=0;i<4;i++)B(cart,-.012,.65-i*.035,.02,.002,.006,.18,i%2?cyan:greenGlow,false);
+ B(cart,-.012,.585,.02,.002,.13,.22,greenGlow,false);
+ B(cart,0,.735,.10,.19,.07,.012,blackMetal);
+ const clap=B(cart,0,.78,.10,.20,.025,.018,whiteGlow);clap.rotation.z=-.16;
+ for(let i=0;i<5;i++){const stripe=B(cart,-.08+i*.04,.78,.111,.018,.026,.004,blackMetal,false);stripe.rotation.z=-.16;}
+ // Shotgun microphone on a slim boom stand, with shock mount and cable.
+ const mic=new THREE.Group();mic.position.set(.70,.012,.31);mic.rotation.y=-.55;group.add(mic);
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3,dx=Math.sin(a),dz=Math.cos(a),leg=C(mic,dx*.06,.07,dz*.06,.005,.008,.14,blackMetal,8);leg.rotation.z=-dx*.4;leg.rotation.x=dz*.4;}
+ C(mic,0,.39,0,.008,.01,.68,blackMetal,9);
+ const boom=C(mic,-.045,.73,0,.005,.006,.28,blackMetal,8);boom.rotation.z=Math.PI/2-.16;
+ const barrel=C(mic,-.18,.75,0,.012,.012,.22,screenBg,12);barrel.rotation.z=Math.PI/2;
+ for(let i=0;i<5;i++)C(mic,-.28+i*.025,.75,0,.013,.013,.008,blackMetal,10).rotation.z=Math.PI/2;
+ B(mic,-.06,.64,0,.06,.018,.055,blackMetal);
+ group.userData.maxHeight=.98;
+ group.userData.footprint={width:2,depth:1};
+ group.userData.prototypeKind="agency_studio";
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return group;
+}
+
 function createAgencyWorkplaceModel(type){
+ if(type==="agency_studio")return createFilmStudio2x1();
  if(type==="agency_project")return createAgencyProjectZone2x1();
  const g=new THREE.Group(),M=(c,r=.65,m=.15,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
  const dark=M(0x172334,.6,.25),metal=M(0x7c91a5,.32,.75),wood=M(0x876347,.5,.2),cyan=M(0x38bdf8,.2,.2,{emissive:0x0b7195,emissiveIntensity:.6}),violet=M(0x8b5cf6,.25,.15,{emissive:0x4c1d95,emissiveIntensity:.35}),white=M(0xe5e7eb,.4,.15),black=M(0x101820,.4,.2),green=M(0x34d399,.2,.2,{emissive:0x065f46,emissiveIntensity:.4});
@@ -2810,7 +2891,89 @@ function createITInfrastructure(){
 }
 
 /* Corporate development branch 3D prototypes — unique assets, not duplicates of existing desks/racks. */
+function createITServiceDiagnosticsBay(){
+ const group=new THREE.Group();
+ const M=(c,r=.5,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
+ const steel=M(0x2e3440,.4,.8),topMat=M(0x434c5e,.58,.35),blue=M(0x0284c7,.4,.3),pcb=M(0x111827,.45,.3),copper=M(0xd97706,.3,.85),dark=M(0x181a1f,.5,.25),silver=M(0x9aa8b6,.3,.75),rubber=M(0x10151c,.9,.02),white=M(0xe5edf5,.42,.12);
+ const cyan=new THREE.MeshBasicMaterial({color:0x00f5d4}),orange=new THREE.MeshBasicMaterial({color:0xf97316}),green=new THREE.MeshBasicMaterial({color:0x4ade80}),red=new THREE.MeshBasicMaterial({color:0xef4444});
+ const B=(p,x,y,z,w,h,d,m,shadow=true)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=shadow;q.receiveShadow=true;p.add(q);return q;};
+ const C=(p,x,y,z,rt,rb,h,m,n=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const floor=B(group,0,.006,0,.96,.012,.96,M(0x26313d,.92,.05),false);
+ // Reinforced 0.42 m workbench with thick front edge and side steel trestles.
+ B(group,0,.405,-.17,.92,.035,.52,topMat);
+ B(group,0,.383,-.17,.94,.012,.54,blue);
+ [-.405,.405].forEach(x=>{B(group,x,.195,-.17,.045,.38,.48,steel);B(group,x,.018,-.17,.09,.025,.52,rubber);});
+ B(group,0,.20,-.17,.78,.035,.035,steel);
+ // Perforated rear toolboard with a dense regular hole pattern.
+ B(group,0,.68,-.435,.88,.48,.025,steel);
+ for(let r=0;r<8;r++)for(let c=0;c<17;c++)C(group,-.40+c*.05,.49+r*.052,-.418,.006,.006,.003,silver,8);
+ // Mounted mains power strip, sockets, switches and red master rocker.
+ B(group,-.25,.447,-.405,.34,.035,.055,dark);
+ for(let i=0;i<4;i++){C(group,-.36+i*.073,.468,-.372,.012,.012,.006,white,10);C(group,-.36+i*.073,.468,-.367,.004,.004,.004,dark,8);}
+ B(group,-.405,.473,-.405,.025,.012,.022,red);
+ // Open-air PC test bench on a raised anti-static platform.
+ const open=new THREE.Group();open.position.set(-.14,.432,-.14);open.rotation.y=.12;group.add(open);
+ B(open,0,.018,0,.30,.035,.25,steel);B(open,0,.039,0,.27,.008,.22,pcb);
+ // Motherboard PCB with edge connectors, RAM slots and socket.
+ B(open,-.025,.046,-.01,.22,.006,.18,pcb);
+ for(let i=0;i<4;i++)B(open,.035+i*.018,.053,-.035,.008,.006,.09,blue);
+ B(open,-.055,.055,-.035,.06,.008,.055,silver);
+ B(open,-.055,.061,-.035,.043,.006,.04,copper);
+ // CPU tower cooler and visible fan.
+ B(open,-.055,.102,-.035,.07,.075,.065,copper);
+ C(open,-.055,.104,-.07,.028,.028,.008,dark,16);
+ for(let i=0;i<6;i++){const a=i*Math.PI/3;const fin=B(open,-.055+Math.cos(a)*.016,.109,-.07+Math.sin(a)*.016,.025,.003,.006,silver);fin.rotation.y=a;}
+ // GPU with dual fans and luminous edge strip.
+ B(open,.045,.078,.045,.21,.055,.035,dark);
+ B(open,.045,.108,.045,.18,.008,.036,cyan);
+ for(let i=0;i<2;i++){C(open,.005+i*.08,.084,.066,.022,.022,.008,steel,16);C(open,.005+i*.08,.084,.071,.004,.004,.003,blue,10);}
+ for(let i=0;i<3;i++)B(open,.11,.08,-.035+i*.025,.045,.025,.012,silver);
+ // Diagnostic oscilloscope to the left: housing, graticule and segmented sine trace.
+ const scope=new THREE.Group();scope.position.set(-.36,.48,-.17);scope.rotation.y=.24;group.add(scope);
+ B(scope,0,0,0,.17,.13,.12,blue);
+ B(scope,0,.005,.064,.112,.085,.008,dark,false);
+ for(let i=1;i<5;i++)B(scope,-.045+i*.022,.005,.069,.002,.073,.002,silver,false);
+ for(let i=1;i<4;i++)B(scope,0,-.03+i*.022,.069,.105,.002,.002,silver,false);
+ const wavePts=[];for(let i=0;i<=36;i++){const x=-.048+i*.0027,y=.005+Math.sin(i/36*Math.PI*4)*.022;wavePts.push(new THREE.Vector3(x,y,.074));}
+ const wave=new THREE.Line(new THREE.BufferGeometry().setFromPoints(wavePts),new THREE.LineBasicMaterial({color:0x00f5d4}));scope.add(wave);
+ for(let i=0;i<3;i++)C(scope,.067,-.035+i*.035,.065,.009,.009,.008,silver,10);
+ // Diagnostic stress-test monitor on a raised rear bracket.
+ const mon=new THREE.Group();mon.position.set(.22,.585,-.30);mon.rotation.y=-.16;group.add(mon);
+ B(mon,0,0,0,.34,.20,.025,dark);
+ B(mon,0,0,.015,.315,.175,.006,screenBg||dark,false);
+ // Replace the display face with a dark panel and clearly readable stress-test bars.
+ B(mon,0,0,.020,.31,.17,.004,M(0x07111d,.18,.15),false);
+ for(let i=0;i<5;i++){B(mon,-.105,.058-i*.026,.024,.10,.006,.002,i%2?cyan:orange,false);B(mon,.055,.058-i*.026,.024,.12-(i%3)*.018,.006,.002,i%2?green:orange,false);}
+ B(mon,0,-.115,-.02,.04,.15,.035,steel);B(mon,0,-.19,.015,.18,.012,.10,steel);
+ // Compact service keyboard and diagnostic probe dock.
+ B(group,.20,.432,-.055,.22,.012,.075,dark);
+ for(let r=0;r<3;r++)for(let c=0;c<10;c++)B(group,.105+c*.02,.44,-.078+r*.02,.014,.004,.012,white,false);
+ B(group,.36,.438,-.055,.08,.018,.10,blue);
+ for(let i=0;i<3;i++)B(group,.34+i*.018,.45,-.005,.008,.008,.008,[cyan,orange,green][i],false);
+ // Side rolling tool trolley, compact enough to remain within the single-cell footprint.
+ const trolley=new THREE.Group();trolley.position.set(.31,.012,.20);group.add(trolley);
+ B(trolley,0,.19,0,.22,.32,.28,blue);
+ B(trolley,0,.355,0,.235,.025,.295,steel);
+ for(let i=0;i<3;i++){B(trolley,0,.29-i*.085,.145,.19,.012,.008,steel);B(trolley,0,.29-i*.085,.153,.045,.009,.012,silver);}
+ [-.075,.075].forEach(x=>C(trolley,x,.018,-.095,.025,.025,.025,rubber,10));
+ [-.075,.075].forEach(x=>C(trolley,x,.018,.095,.025,.025,.025,rubber,10));
+ B(trolley,.13,.29,-.06,.018,.13,.018,steel);B(trolley,.13,.36,-.06,.018,.018,.12,steel);
+ // Screwdriver handles and precision tools on the trolley top.
+ for(let i=0;i<3;i++){C(trolley,-.065+i*.055,.39,-.035,.009,.009,.09,[red,blue,orange][i],8);C(trolley,-.065+i*.055,.345,-.035,.004,.004,.035,silver,8);}
+ // Ergonomic technician chair with five-star caster base and padded back.
+ const chair=new THREE.Group();chair.position.set(-.08,0,.34);chair.rotation.y=Math.PI+.12;group.add(chair);
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5,dx=Math.sin(a),dz=Math.cos(a),spoke=B(chair,dx*.075,.027,dz*.075,.02,.018,.16,steel);spoke.rotation.y=a;C(chair,dx*.145,.018,dz*.145,.017,.017,.025,rubber,10);}
+ C(chair,0,.12,0,.018,.022,.18,silver,12);B(chair,0,.235,0,.27,.045,.25,dark);B(chair,0,.405,-.105,.245,.30,.04,blue).rotation.x=-.08;
+ [-1,1].forEach(side=>{B(chair,side*.15,.32,-.01,.025,.018,.18,steel);B(chair,side*.15,.36,.055,.035,.018,.15,dark);});
+ group.userData.maxHeight=.88;
+ group.userData.footprint={width:1,depth:1};
+ group.userData.prototypeKind="itservice";
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return group;
+}
+
 function createITBranchPrototype(kind){
+ if(kind==="itservice")return createITServiceDiagnosticsBay();
  if(kind==="itsec")return createCyberSecurityCenter();
  if(kind==="itinfra")return createITInfrastructure();
  const g=new THREE.Group(),M=(c,r=.55,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});

@@ -2202,9 +2202,92 @@ function createBusinessBranchPrototype(kind){
  }
  const chair=new THREE.Group();chair.position.set(0,0,.38);B(0,.24,.38,.22,.04,.2,dark);B(0,.39,.46,.2,.22,.035,dark);const post=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.17,10),metal);post.position.set(0,.14,.38);chair.add(post);for(let k=0;k<4;k++){const a=k*Math.PI/2,leg=new THREE.Mesh(new THREE.BoxGeometry(.14,.02,.025),dark);leg.position.set(Math.cos(a)*.07,.04,.38+Math.sin(a)*.07);leg.rotation.y=-a;chair.add(leg);}g.add(chair);return g;
 }
+/* One-cell IT infrastructure asset. Rack bodies are exactly 0.96 units high. */
+function createITInfrastructure(){
+ const root=new THREE.Group();root.name="IT_Infrastructure";
+ const mat=(color,roughness=.45,metalness=.5,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const body=mat(0x171c24,.42,.82),dark=mat(0x080c12,.72,.3),steel=mat(0x7d8996,.3,.88),rail=mat(0x46515e,.35,.82),panel=mat(0x252e39,.4,.72),doorMat=mat(0x303a46,.46,.78),floorMat=mat(0x303944,.72,.25),blueCable=mat(0x155bd2,.55,.12),orangeCable=mat(0xe97824,.55,.1),greenCable=mat(0x168a55,.55,.1);
+ const ledMats=[0x00ed70,0x12aaff,0xffa326].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));
+ const box=(parent,w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
+ const led=(parent,x,y,z,index,size=.009)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(size,size,.006),ledMats[index%3]);q.position.set(x,y,z);q.castShadow=false;q.userData.itInfraBlink={phase:(x*31+y*17+z*13+index*7)%6.28,speed:2.2+(index%3)*.65};q.onBeforeRender=()=>{const p=q.userData.itInfraBlink;q.material.opacity=.48+.52*(.5+.5*Math.sin(performance.now()*.001*p.speed+p.phase));};parent.add(q);return q;};
+ // Floor service tile and subtle panel seams.
+ box(root,.96,.02,.96,floorMat,0,.01,0);
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)box(root,.307,.002,.307,steel,x*.32,.022,z*.32);
+ function rack(x,id){
+  const g=new THREE.Group();g.name="Server_Rack_"+id;g.position.set(x,.02,-.045);root.add(g);
+  const W=.34,H=.96,D=.50,F=D/2;
+  box(g,W,H,D,body,0,H/2,0);
+  box(g,.292,.865,.012,dark,0,.475,F+.008);
+  // Structural uprights and adjustable mounting rails.
+  for(const sx of [-1,1]){
+   box(g,.025,.925,.026,steel,sx*.157,.48,F+.018);
+   box(g,.018,.88,.025,rail,sx*.126,.48,.185);
+   for(let n=0;n<17;n++)box(g,.008,.009,.004,dark,sx*.126,.105+n*.045,.199);
+   for(let n=0;n<10;n++)box(g,.003,.009,.17,steel,sx*.171,.15+n*.073,0);
+  }
+  for(const z of [-.22,.22])box(g,W+.012,.022,.025,steel,0,.012,z);
+  // Eight rack-mounted blade/server units, plus two network switches.
+  for(let i=0;i<8;i++){
+   const y=.145+i*.088;
+   box(g,.274,.066,.125,panel,0,y,.145);
+   box(g,.25,.043,.009,body,0,y,.211);
+   for(let v=0;v<9;v++)box(g,.004,.025,.003,steel,-.085+v*.011,y,.217);
+   for(let k=0;k<3;k++)led(g,.065+k*.022,y+(k===1?.012:-.012),.219,(i+k+id)%3,.008);
+   for(let p=0;p<4;p++)box(g,.012,.014,.006,dark,-.112+p*.021,y-.012,.219);
+  }
+  for(let i=0;i<2;i++){
+   const y=.245+i*.39;box(g,.28,.036,.13,steel,0,y,.145);
+   for(let p=0;p<12;p++){const px=-.115+p*.021;box(g,.014,.013,.006,dark,px,y,.216);led(g,px,y+.014,.22,p%3,.006);}
+  }
+  // Perforated front door: instanced holes keep draw calls low.
+  const door=new THREE.Group();door.position.z=F+.034;g.add(door);
+  box(door,.305,.88,.009,doorMat,0,.48,0);
+  box(door,.325,.016,.018,steel,0,.925,0);box(door,.325,.016,.018,steel,0,.035,0);
+  box(door,.016,.89,.018,steel,-.158,.48,0);box(door,.016,.89,.018,steel,.158,.48,0);
+  const holeGeo=new THREE.CylinderGeometry(.0027,.0027,.003,6);holeGeo.rotateX(Math.PI/2);
+  const holes=new THREE.InstancedMesh(holeGeo,dark,126);const dummy=new THREE.Object3D();let n=0;
+  for(let row=0;row<18;row++)for(let col=0;col<7;col++){dummy.position.set(-.105+col*.035,.105+row*.043,.007);dummy.updateMatrix();holes.setMatrixAt(n++,dummy.matrix);}
+  holes.instanceMatrix.needsUpdate=true;holes.castShadow=false;holes.receiveShadow=false;door.add(holes);
+  box(door,.012,.105,.018,steel,.135,.49,.014);
+  for(const y of [.15,.48,.81])box(door,.018,.035,.02,rail,-.16,y,.012);
+  // Top cooling grille and dual fans stay within the 0.96 m cabinet envelope.
+  box(g,.29,.012,.38,steel,0,.954,0);
+  for(const fx of [-.075,.075]){
+   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.009,12),dark);fan.position.set(fx,.962,0);fan.castShadow=true;g.add(fan);
+   for(let b=0;b<5;b++){const a=b*Math.PI*2/5;const blade=box(g,.043,.004,.012,steel,fx+Math.cos(a)*.021,.968,Math.sin(a)*.021);blade.rotation.y=-a;}
+  }
+  g.userData.rackHeight=.96;return g;
+ }
+ rack(-.19,1);rack(.19,2);
+ // Overhead cable tray and four color-coded patch-cord bundles.
+ const tray=new THREE.Group();tray.name="Overhead_Cable_Tray";root.add(tray);
+ box(tray,.82,.018,.15,steel,0,0,0);
+ for(const z of [-.069,.069])box(tray,.82,.032,.012,rail,0,.019,z);
+ const cableMats=[blueCable,orangeCable,greenCable,dark];
+ cableMats.forEach((m,i)=>{const cable=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.76,7),m);cable.rotation.z=Math.PI/2;cable.position.set(0,.025+i*.008,-.045+i*.027);cable.castShadow=true;tray.add(cable);});
+ tray.position.set(0,1.015,-.045);
+ for(const x of [-.19,.19])for(let i=0;i<4;i++){const drop=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.105,7),cableMats[i]);drop.position.set(x+(i-1.5)*.017,.958,-.045+i*.018);root.add(drop);}
+ // Floor-standing UPS on the right, with display, status lights and ventilation.
+ const ups=new THREE.Group();ups.name="UPS";root.add(ups);
+ box(ups,.145,.43,.37,body,0,.215,0);box(ups,.15,.016,.375,steel,0,.434,0);
+ box(ups,.108,.12,.008,dark,0,.335,.19);
+ box(ups,.075,.043,.004,ledMats[1],0,.36,.196);
+ for(let i=0;i<3;i++)led(ups,-.03+i*.03,.286,.198,i,.008);
+ for(let i=0;i<8;i++)box(ups,.006,.008,.004,steel,-.026+i*.008,.17,.19);
+ for(let i=0;i<8;i++)box(ups,.004,.009,.16,rail,.075,.13+i*.027,0);
+ ups.position.set(.405,.02,-.025);
+ // Short power leads between UPS and the rack row.
+ for(let i=0;i<3;i++){const lead=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.14,7),i===1?orangeCable:dark);lead.rotation.z=Math.PI/2;lead.position.set(.29+i*.018,.035,-.12);root.add(lead);}
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ root.traverse(o=>{if(o.userData.itInfraBlink)o.castShadow=false;});
+ root.userData.type="itinfra";root.userData.footprint={width:1,depth:1};root.userData.rackHeight=.96;root.userData.characterHeight=.68;root.userData.wallHeight=1.2;
+ return root;
+}
+
 /* Corporate development branch 3D prototypes — unique assets, not duplicates of existing desks/racks. */
 function createITBranchPrototype(kind){
  if(kind==="itsec")return createCyberSecurityCenter();
+ if(kind==="itinfra")return createITInfrastructure();
  const g=new THREE.Group(),M=(c,r=.55,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
  const dark=M(0x172333,.55,.35),metal=M(0x71879b,.3,.75),trim=M(0x28b8d8,.24,.2,{emissive:0x087c98,emissiveIntensity:.55}),wood=M(0x6d5039,.62,.1),screenMat=M(0x071522,.22,.3),white=M(0xe5edf4,.6,.15),green=M(0x26d07c,.2,.2,{emissive:0x0b753f,emissiveIntensity:.65}),orange=M(0xf59e0b,.25,.25,{emissive:0x8a4b05,emissiveIntensity:.5});
  const box=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
@@ -2231,13 +2314,6 @@ function createITBranchPrototype(kind){
   box(.34,.26,.1,.16,.34,.25,dark);box(.34,.27,.23,.12,.23,.01,screenMat);for(let i=0;i<5;i++)box(.34,.32+i*.025,.238,.07,.008,.006,i%2?green:trim);
   box(-.34,.53,.08,.18,.012,.13,white);box(-.34,.54,.08,.15,.006,.1,M(0x64748b,.4,.2));
   cyl(0,.14,.34,.035,.045,.24,metal);box(0,.26,.34,.3,.04,.25,dark);box(0,.4,.42,.3,.24,.04,dark);
- }else if(kind==="itinfra"){
-  // Compact infrastructure pod: three server cabinets, network distribution, cable trays and UPS.
-  for(let i=0;i<3;i++){const x=-.3+i*.3;box(x,.43,-.12,.24,.78,.38,dark);box(x,.43,.085,.21,.72,.012,metal);for(let u=0;u<6;u++){box(x,.18+u*.1,.105,.18,.075,.025,screenMat);for(let led=0;led<3;led++)box(x-.07+led*.045,.19+u*.1,.123,.012,.012,.01,led===1?orange:green);}box(x,.83,-.12,.24,.025,.4,metal);}
-  box(0,.9,-.12,.82,.04,.44,dark);box(0,.94,-.12,.78,.018,.4,trim);
-  box(0,.17,.28,.6,.22,.2,dark);box(0,.29,.39,.54,.015,.03,orange);for(let i=0;i<8;i++)box(-.25+i*.07,.22,.395,.04,.05,.01,metal);
-  [-.35,.35].forEach(x=>cyl(x,.96,-.12,.018,.018,.12,orange));
- }
 
  normalizeFurnitureModel(g,.9);g.userData.prototypeKind=kind;return g;
 }

@@ -754,7 +754,7 @@ function updateUpperFloorPreview(){
  // Keep the original basement soil visible. Upper-floor preview adds only the outward continuation of that terrain.
  const g=new THREE.Group(),start=-2,n=7,baseY=1.2,groundY=1.2;
  // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
- const upperFloorMat=new THREE.MeshStandardMaterial({color:0xffffff,map:basementFloorTex,roughness:.9,metalness:0});
+ const upperFloorMat=mat(0xb8b9b5,.94,0);
  const wallMat=mat(0xd8d8d5,.96,0);
  const edgeMat=new THREE.LineBasicMaterial({color:0x7d8b91,transparent:true,opacity:.5,depthWrite:false});
  const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
@@ -777,7 +777,7 @@ function updateUpperFloorPreview(){
   {w:n+2*ext+join,d:ext+join,x:start+n/2,z:start-2*ext+ext/2},
  ];
  continuationParts.forEach(p=>{
-  const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;g.add(earth);
+  // Omit vertical soil columns in the upper-floor preview; retain the continuous grass cap.
   const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),continuationGrassMat);grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;g.add(grass);
  });
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
@@ -818,19 +818,12 @@ const basementFloorTex=loadBasementTexture("floor",["textures/basement_floor.PNG
 const basementWallLeftTex=loadBasementTexture("wallLeft",["textures/basement_wall_right.PNG","textures/basement_wall_right.png","https://raw.githubusercontent.com/sinicadanil47/Office/main/textures/basement_wall_right.PNG"]);
 const basementWallRightTex=loadBasementTexture("wallRight",["textures/basement_wall_left.PNG","textures/basement_wall_left.png","https://raw.githubusercontent.com/sinicadanil47/Office/main/textures/basement_wall_left.PNG"]);
 function applyBasementTextures(){
- if(currentFloorTier()!==0||!threeFloorGroup)return;
+ // Floor and wall image textures are intentionally disabled on all office floors.
+ if(!threeFloorGroup)return;
  const floor=threeFloorGroup.userData.basementFloor;
- if(floor&&basementFloorTex?.image){
-  basementFloorTex.colorSpace=THREE.SRGBColorSpace;basementFloorTex.wrapS=basementFloorTex.wrapT=THREE.ClampToEdgeWrapping;basementFloorTex.needsUpdate=true;
-  const mats=Array.isArray(floor.material)?floor.material:[floor.material];
-  mats.forEach(m=>{m.map=basementFloorTex;m.color.set(0xffffff);m.roughness=.9;m.metalness=0;m.needsUpdate=true;});
-  floor.visible=true;
- }
+ if(floor){const mats=Array.isArray(floor.material)?floor.material:[floor.material];mats.forEach(m=>{m.map=null;m.color.set(0x777b7c);m.needsUpdate=true;});}
  const walls=threeFloorGroup.userData.basementWalls;
- if(walls){
-  const applyWall=(items,tex)=>{if(!tex?.image)return;(Array.isArray(items)?items:[items]).filter(Boolean).forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(m=>{m.map=tex;m.color.set(0xffffff);m.needsUpdate=true;});mesh.visible=true;});};
-  applyWall(walls.left,basementWallLeftTex);applyWall(walls.right,basementWallRightTex);
- }
+ if(walls){[walls.left,walls.right].flat().filter(Boolean).forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(m=>{m.map=null;m.color.set(0xd8d8d5);m.needsUpdate=true;});});}
 }
 
 const boxMesh=(parent,x,y,z,w,h,d,material,r=.035)=>{const geo=new THREE.BoxGeometry(w,h,d,1,1,1),m=new THREE.Mesh(geo,material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
@@ -2001,14 +1994,15 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const isDoorOn=(axis)=>!!entrance&&String(entrance.edgeKey||"").startsWith("outer:"+axis+":");
  if(tier===0){
   // Basement floor and textured outer walls, split around the entrance opening.
+  // Basement floor uses a plain material without an image texture.
   const slabDepth=.28,slabSize=n+.24;
-  const floorMaterials=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xffffff,map:basementFloorTex,roughness:.9,metalness:0}));
+  const floorMaterials=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0x777b7c,roughness:.9,metalness:0}));
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,slabDepth,slabSize),floorMaterials);
   floor.position.set((n-.24)/2,-slabDepth/2,(n-.24)/2);floor.castShadow=false;floor.receiveShadow=true;threeFloorGroup.add(floor);
   threeFloorGroup.userData.basementFloor=floor;applyBasementTextures();
   const wallH=1.2,wallThickness=.24;
-  const leftWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xffffff,map:basementWallLeftTex,roughness:.92,metalness:.02}));
-  const rightWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xffffff,map:basementWallRightTex,roughness:.92,metalness:.02}));
+  const leftWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xd8d8d5,roughness:.96,metalness:0}));
+  const rightWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xd8d8d5,roughness:.96,metalness:0}));
   const splitTexturedWall=(axis,materials)=>{
    const doorOn=isDoorOn(axis),center=axis==="z"?Number(entrance?.posX??entrance?.x+.5):Number(entrance?.posZ??entrance?.y+.5);
    const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const geo=axis==="z"?new THREE.BoxGeometry(len,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,len),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?along:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:along);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};

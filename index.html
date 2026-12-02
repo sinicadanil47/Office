@@ -1313,6 +1313,7 @@ function createCoffee(parent, o) {
     parent.add(g);
     g.position.set(o.x + 0.5, 0, o.y + 0.5);
     g.rotation.y = (Number(o.rot) || 0) * Math.PI / 2;
+    g.userData.object = o;
     return g;
 }
 function createCEODeskModel(){

@@ -2188,7 +2188,7 @@ function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPr
 function createInvestmentTerminal(){
  const g=new THREE.Group();g.name="InvestmentTerminal";
  const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const body=mat(0x171d26,.48,.72),edge=mat(0x303b48,.32,.82),black=mat(0x080d14,.24,.35),brass=mat(0xb78a3d,.27,.82,{emissive:0x5b3b0d,emissiveIntensity:.16}),gold=mat(0xe0b75e,.24,.78,{emissive:0x795315,emissiveIntensity:.22}),rubber=mat(0x090d12,.82,.08),glass=mat(0x06121c,.2,.3,{emissive:0x061a27,emissiveIntensity:.5}),green=mat(0x39e39a,.22,.25,{emissive:0x087b4a,emissiveIntensity:.7}),white=mat(0xd8e5eb,.35,.28);
+ const body=mat(0x526477,.38,.62),edge=mat(0xb7c4cc,.28,.78),black=mat(0x1b2834,.3,.38),brass=mat(0xd5a34e,.3,.72,{emissive:0x7b4b10,emissiveIntensity:.28}),gold=mat(0xffd477,.24,.68,{emissive:0x9b6418,emissiveIntensity:.32}),rubber=mat(0x35414b,.72,.16),glass=mat(0x092b3c,.18,.28,{emissive:0x0b526b,emissiveIntensity:.9}),green=mat(0x48ffb2,.2,.18,{emissive:0x12b86b,emissiveIntensity:1.05}),white=mat(0xf0f5f7,.3,.2);
  const box=(parent,w,h,d,x,y,z,m,bevel=0)=>{const geo=bevel&&THREE.BoxGeometry?new THREE.BoxGeometry(w,h,d):new THREE.BoxGeometry(w,h,d);const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const cyl=(parent,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const panel=(parent,w,h,x,y,z,color)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));q.position.set(x,y,z);parent.add(q);return q;};
@@ -2196,6 +2196,7 @@ function createInvestmentTerminal(){
  box(g,.86,.055,.72,0,.0275,0,rubber);
  box(g,.82,.018,.68,0,.064,0,brass);
  box(g,.76,.018,.62,0,.082,0,edge);
+ box(g,.72,.012,.58,0,.096,0,gold);
  // Монолитный корпус с латунными вертикальными акцентами.
  box(g,.68,.63,.46,0,.397,.015,body);
  box(g,.70,.025,.48,0,.105,.015,brass);
@@ -2204,6 +2205,10 @@ function createInvestmentTerminal(){
  box(g,.035,.56,.012,.326,.405,-.221,brass);
  // Центральная лицевая панель и вентиляционные прорези.
  box(g,.54,.36,.018,0,.36,-.224,black);
+ box(g,.575,.018,.024,0,.548,-.226,gold);
+ box(g,.575,.018,.024,0,.172,-.226,gold);
+ box(g,.018,.34,.024,-.279,.36,-.226,white);
+ box(g,.018,.34,.024,.279,.36,-.226,white);
  for(let i=0;i<7;i++)box(g,.018,.008,.004,-.24+i*.08,.17,-.237,edge);
  // Наклонная сенсорная консоль, расположенная в пределах общей высоты.
  const consoleGroup=new THREE.Group();consoleGroup.position.set(0,.565,-.255);consoleGroup.rotation.x=-.30;g.add(consoleGroup);
@@ -2224,7 +2229,9 @@ function createInvestmentTerminal(){
  box(g,.075,.006,.008,0,.267,-.341,green);
  cyl(g,.018,.018,.012,.105,.242,-.278,gold);
  // Верхний информационный дисплей: верхняя точка ровно 0.94 м.
- box(g,.58,.205,.075,0,.827,-.205,body);
+ box(g,.58,.205,.075,0,.827,-.205,edge);
+ box(g,.56,.018,.082,0,.916,-.205,gold);
+ box(g,.56,.012,.082,0,.738,-.205,white);
  box(g,.60,.012,.085,0,.934,-.205,gold);
  box(g,.54,.165,.012,0,.827,-.247,glass);
  const ticker=panel(g,.505,.135,0,.827,-.255,0x0b2632);

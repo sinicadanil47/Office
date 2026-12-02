@@ -1460,7 +1460,7 @@ function attachOfficerAndAlertToSecurityDesk(deskGroup){
  const seatLocalPos=new THREE.Vector3(0,.268,.17),officer=createSecurityOfficerCharacter();
  officer.position.copy(seatLocalPos);officer.rotation.y=Math.PI;deskGroup.add(officer);
  deskGroup.userData.character=officer;deskGroup.userData.seatLocalPos=seatLocalPos.clone();deskGroup.userData.seatLocalRotY=Math.PI;
- const alertGroup=new THREE.Group();alertGroup.position.set(0,.96,-.14);alertGroup.visible=false;
+ const alertGroup=new THREE.Group();alertGroup.position.set(0,.80,-.14);alertGroup.visible=false;
  const beaconMat=new THREE.MeshStandardMaterial({color:0xef4444,emissive:0xdc2626,emissiveIntensity:1.4,transparent:true,opacity:.92});
  const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),beaconMat);alertGroup.add(beacon);
  const alertLight=new THREE.PointLight(0xef4444,1.4,2.2);alertGroup.add(alertLight);deskGroup.add(alertGroup);
@@ -1471,7 +1471,7 @@ function createSecurityDeskModel(level=1){
  const lvl=Math.max(1,Math.min(4,Number(level)||1)),group=new THREE.Group();
  const metal=new THREE.MeshStandardMaterial({color:0x171d27,roughness:.34,metalness:.78}),deskMat=new THREE.MeshStandardMaterial({color:0x242c38,roughness:.43,metalness:.42}),fabric=new THREE.MeshStandardMaterial({color:[0x252b36,0x202a38,0x172b3b,0x111f30][lvl-1],roughness:.82}),cyan=new THREE.MeshStandardMaterial({color:0x00dff2,emissive:0x00bcd4,emissiveIntensity:lvl>=3?1.15:.55,roughness:.35,metalness:.25}),red=new THREE.MeshStandardMaterial({color:0xf43f5e,emissive:0xbe123c,emissiveIntensity:.9,roughness:.35}),screenMat=new THREE.MeshStandardMaterial({color:0x07111d,roughness:.2,metalness:.28,emissive:0x061b2b,emissiveIntensity:.55}),chrome=new THREE.MeshStandardMaterial({color:0x9aa9b8,roughness:.24,metalness:.82}),rubber=new THREE.MeshStandardMaterial({color:0x090d14,roughness:.92});
  const add=(parent,geometry,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;};
- const box=(parent,w,h,d,material,x,y,z)=>add(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);
+ const box=(parent,w,h,d,material,x,y,z,rotation=null)=>{const m=add(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);if(rotation)m.rotation.set(...rotation);return m;};
  const cyl=(parent,rt,rb,h,material,x,y,z,segments=16)=>add(parent,new THREE.CylinderGeometry(rt,rb,h,segments),material,x,y,z);
  // Компактная подложка точно в пределах одной клетки.
  const baseMat=new THREE.MeshStandardMaterial({color:0x111923,roughness:.92});
@@ -1545,10 +1545,10 @@ function createSecurityDeskModel(level=1){
  [-1,1].forEach(side=>{box(chair,.018,.10,.018,chrome,side*.145,.29,.015);box(chair,.035,.018,.15,metal,side*.15,.345,.015);box(chair,.009,.22,.009,cyan,side*.128,.41,.13);});
  // Оператор сохраняет существующую механику поведения и посадки.
  attachOfficerAndAlertToSecurityDesk(group);
+ if(group.userData.character?.userData?.rig?.pelvis)group.userData.character.userData.rig.pelvis.position.y=.02;
  group.userData.level=lvl;
  // Сигнальный маяк встроен в верхний предел габарита (не выше 0.88).
- const alertGroup=group.children.find(c=>c.position?.y===.86&&c.children?.some(m=>m.isOctahedronGeometry))||null;
- if(alertGroup)alertGroup.position.y=.86;
+ 
  // Нормализация по центру клетки и нижней плоскости без изменения footprint.
  const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3()),minY=bounds.min.y;
  group.children.forEach(child=>{child.position.x-=center.x;child.position.z-=center.z;child.position.y-=minY;});

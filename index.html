@@ -797,7 +797,31 @@ const threeRaycaster=new THREE.Raycaster(),threePointer=new THREE.Vector2(),thre
 let threeCamera=null,threeFloorGroup=null,threeFurnitureGroup=null,threeWorkerGroups=new Map(),threeOfficeControllers=new Map(),threeSceneSignature="",threeLastSceneCheckAt=0,threeWidth=0,threeHeight=0,floorPageActive=true,threeLastRenderAt=0,threeAnimatedSteam=[],threeDustMotes=[];
 let threeVipMarker=null,threeVipMarkerKey=null;
 function disposeVipMarker(){if(threeVipMarker){threeVipMarker.parent?.remove(threeVipMarker);disposeThreeTree(threeVipMarker);}threeVipMarker=null;threeVipMarkerKey=null;}
-function updateVip3DMarker(now){if(state.viewing||!activeVip||Date.now()>=activeVip.expires){disposeVipMarker();return;}const target=currentLayout().find(o=>o.x===activeVip.x&&o.y===activeVip.y&&(o.type==="desk"||o.type==="ceo"));const host=target&&threeFurnitureGroup?.children.find(g=>g.userData.object===target);if(!host){disposeVipMarker();return;}const key=target.id||target.type+":"+target.x+":"+target.y;if(threeVipMarkerKey!==key){disposeVipMarker();const badge=new THREE.Group();badge.name="VIPDealFloatingBadge";badge.position.set(0,1.42,0);badge.scale.setScalar(.62);const gold=new THREE.MeshStandardMaterial({color:0xffc84a,metalness:.72,roughness:.22,emissive:0x9b5b08,emissiveIntensity:1.15});const dark=new THREE.MeshStandardMaterial({color:0x42240a,metalness:.35,roughness:.28});const ring=new THREE.Mesh(new THREE.TorusGeometry(.22,.03,8,32),gold);ring.rotation.x=Math.PI/2;badge.add(ring);const hitArea=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hitArea.userData.vipHitArea=true;badge.add(hitArea);const coin=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),gold);coin.scale.set(1,1,.25);badge.add(coin);const halo=new THREE.Mesh(new THREE.TorusGeometry(.31,.012,6,32),new THREE.MeshBasicMaterial({color:0xffe6a1,transparent:true,opacity:.8}));halo.rotation.x=Math.PI/2;halo.userData.outerHalo=true;badge.add(halo);const c=document.createElement("canvas");c.width=192;c.height=96;const x=c.getContext("2d");x.clearRect(0,0,192,96);x.shadowColor="#ffbd36";x.shadowBlur=12;x.fillStyle="#ffefb0";x.font="900 54px system-ui, sans-serif";x.textAlign="center";x.fillText("VIP",96,63);x.shadowBlur=0;x.strokeStyle="#7c4300";x.lineWidth=3;x.strokeText("VIP",96,63);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));label.scale.set(.55,.28,1);label.position.y=.31;badge.add(label);const sparkMat=new THREE.MeshBasicMaterial({color:0xffdf77});for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.022,6,6),sparkMat);s.userData.spark=i;s.position.set(Math.cos(i*1.25)*.28,.07+Math.sin(i*1.25)*.12,Math.sin(i*1.25)*.28);badge.add(s);}badge.userData={isVipMarker:true,ring,halo,coin,sparks:badge.children.filter(v=>v.userData.spark!==undefined)};host.add(badge);threeVipMarker=badge;threeVipMarkerKey=key;}if(threeVipMarker){const t=now*2.7;threeVipMarker.position.y=1.42+Math.sin(t)*.055;threeVipMarker.scale.setScalar(.62*(1+Math.sin(t*1.7)*.035));threeVipMarker.userData.ring.rotation.z=now*1.25;threeVipMarker.userData.halo.rotation.z=-now*1.7;threeVipMarker.userData.coin.rotation.y=now*2.1;threeVipMarker.userData.sparks.forEach((s,i)=>{const a=now*1.6+i*1.256;s.position.set(Math.cos(a)*.28,.07+Math.sin(a*1.8)*.12,Math.sin(a)*.28);});}}
+function updateVip3DMarker(now){
+ if(state.viewing||!activeVip||Date.now()>=activeVip.expires){disposeVipMarker();return;}
+ const target=currentLayout().find(o=>o.x===activeVip.x&&o.y===activeVip.y&&(o.type==="desk"||o.type==="ceo")),host=target&&threeFurnitureGroup?.children.find(g=>g.userData.object===target);
+ if(!host){disposeVipMarker();return;}
+ const key=target.id||target.type+":"+target.x+":"+target.y;
+ if(threeVipMarkerKey!==key){
+  disposeVipMarker();
+  const badge=new THREE.Group();badge.name="VIPDealFloatingBadge";badge.position.set(0,1.08,0);badge.scale.setScalar(.72);
+  const gold=new THREE.MeshStandardMaterial({color:0xf4c66a,metalness:.58,roughness:.3,emissive:0x6b420c,emissiveIntensity:.42});
+  const dark=new THREE.MeshStandardMaterial({color:0x172638,metalness:.28,roughness:.38});
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.235,.055),dark);plate.position.z=.008;plate.castShadow=true;plate.receiveShadow=true;badge.add(plate);
+  const rim=new THREE.Mesh(new THREE.BoxGeometry(.65,.265,.025),gold);rim.position.z=-.012;badge.add(rim);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(.62,.235,.018),dark);face.position.z=.03;badge.add(face);
+  const jewel=new THREE.Mesh(new THREE.OctahedronGeometry(.052,0),gold);jewel.position.set(-.235,0,.055);jewel.rotation.z=Math.PI/4;badge.add(jewel);
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=192;const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,512,192);ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="#f6d58b";ctx.font="900 76px system-ui,sans-serif";ctx.fillText("VIP",284,78);
+  ctx.fillStyle="#d6e2ef";ctx.font="700 28px system-ui,sans-serif";ctx.fillText("СДЕЛКА",284,139);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,threeRenderer.capabilities.getMaxAnisotropy());
+  const textSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));textSprite.scale.set(.49,.184,1);textSprite.position.set(.055,.0,.061);badge.add(textSprite);
+  const glow=new THREE.PointLight(0xffc96b,.28,1.5,2);glow.position.set(0,.02,.22);badge.add(glow);
+  badge.userData={isVipMarker:true,plate,jewel,textSprite};host.add(badge);threeVipMarker=badge;threeVipMarkerKey=key;
+ }
+ if(threeVipMarker){const t=now*2.1;threeVipMarker.position.y=1.08+Math.sin(t)*.025;threeVipMarker.scale.setScalar(.72*(1+Math.sin(t*1.3)*.012));threeVipMarker.rotation.y=Math.sin(t*.55)*.045;}
+}
 
 function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]);return JSON.stringify([currentFloorTier(),currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role])]);}
 let buildPreviewState=null,threePreviewGroup=null,moveMode=false,quickBuildCell=null;
@@ -1269,7 +1293,20 @@ function applianceWallPosition(o){
  return turn===0?{x:o.x+.5,z:o.y+offset}:turn===1?{x:o.x+offset,z:o.y+.5}:turn===2?{x:o.x+.5,z:o.y+1-offset}:{x:o.x+1-offset,z:o.y+.5};
 }
 function createFoodMachine(parent,o){const g=createFoodMachineModel();parent.add(g);const p=applianceWallPosition(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
-function createWaterCooler(parent,o){const g=createWaterCoolerModel();parent.add(g);const p=applianceWallPosition(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
+function createWaterCooler(parent,o){
+ const g=createWaterCoolerModel();parent.add(g);
+ // A spare full-size water jug stands beside the cooler on the floor.
+ const spare=new THREE.Group(),plastic=new THREE.MeshPhysicalMaterial({color:0x65b9e8,transparent:true,opacity:.48,roughness:.16,metalness:0,transmission:.22,ior:1.33}),water=new THREE.MeshStandardMaterial({color:0x168ac2,transparent:true,opacity:.62,roughness:.12}),cap=new THREE.MeshStandardMaterial({color:0x1767a0,roughness:.38,metalness:.08}),label=new THREE.MeshStandardMaterial({color:0xe9f7ff,roughness:.62});
+ const profile=[new THREE.Vector2(.105,0),new THREE.Vector2(.125,.025),new THREE.Vector2(.13,.07),new THREE.Vector2(.13,.29),new THREE.Vector2(.12,.34),new THREE.Vector2(.075,.39),new THREE.Vector2(.047,.42),new THREE.Vector2(.047,.46)];
+ const shell=new THREE.Mesh(new THREE.LatheGeometry(profile,32),plastic);shell.castShadow=true;shell.receiveShadow=true;spare.add(shell);
+ const waterBody=new THREE.Mesh(new THREE.CylinderGeometry(.116,.116,.25,32),water);waterBody.position.y=.17;spare.add(waterBody);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.045,24),plastic);neck.position.y=.435;spare.add(neck);
+ const capMesh=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.035,24),cap);capMesh.position.y=.475;spare.add(capMesh);
+ for(const y of [.075,.105,.29,.315]){const rib=new THREE.Mesh(new THREE.TorusGeometry(y<.15?.13:.124,.004,6,32),plastic);rib.rotation.x=Math.PI/2;rib.position.y=y;spare.add(rib);}
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.131,.131,.045,32),label);band.position.y=.20;band.scale.set(1,.72,1);spare.add(band);
+ spare.position.set(.30,.012,.12);spare.scale.setScalar(.78);g.add(spare);
+ const p=applianceWallPosition(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;
+}
 function createCoffee(parent, o) {
     const g = createCoffeeMachineModel();
     g.scale.multiplyScalar(0.9);

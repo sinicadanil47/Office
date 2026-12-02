@@ -1024,7 +1024,7 @@ function createFilmStudio2x1(){
   [-1,1].forEach(side=>B(rig,-.09,.80,side*.13,.012,.20,.012,blackMetal));
   C(rig,0,.675,0,.008,.008,.19,blackMetal,8);
  }
- softbox(.12,-.345,-.42);softbox(.12,.345,.42);
+ softbox(.12,-.30,-.42);softbox(.12,.30,.42);
  // Cinema camera rig on a weighted tripod, facing left toward the chroma wall.
  const cam=new THREE.Group();cam.position.set(.39,.012,0);group.add(cam);
  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,dx=Math.sin(a),dz=Math.cos(a);const leg=C(cam,dx*.105,.25,dz*.105,.009,.013,.49,blackMetal,9);leg.rotation.z=-dx*.34;leg.rotation.x=dz*.34;B(cam,dx*.15,.018,dz*.15,.055,.025,.055,rubber);}
@@ -2401,7 +2401,7 @@ function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPr
 function createInvestmentTerminal(){
  const g=new THREE.Group();g.name="InvestmentTerminal";
  const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const body=mat(0x171d27,.38,.78),edge=mat(0x9aa9b8,.26,.82),black=mat(0x242c38,.43,.48),brass=mat(0xf43f5e,.3,.45,{emissive:0xbe123c,emissiveIntensity:.55}),gold=mat(0x00dff2,.25,.28,{emissive:0x00bcd4,emissiveIntensity:.7}),rubber=mat(0x090d14,.92,.05),glass=mat(0x07111d,.2,.28,{emissive:0x061b2b,emissiveIntensity:.65}),green=mat(0x00dff2,.22,.25,{emissive:0x00bcd4,emissiveIntensity:.85}),white=mat(0x9aa9b8,.26,.82);
+ const body=mat(0x202832,.42,.72),edge=mat(0xb8c0c8,.28,.78),black=mat(0x35404b,.46,.42),brass=mat(0xb58a45,.3,.68,{emissive:0x6f4c18,emissiveIntensity:.22}),gold=mat(0xc9a45b,.3,.58,{emissive:0x72521b,emissiveIntensity:.18}),rubber=mat(0x090d14,.92,.05),glass=mat(0x07131c,.22,.24,{emissive:0x061b16,emissiveIntensity:.28}),green=mat(0x16a36a,.24,.28,{emissive:0x075c3a,emissiveIntensity:.38}),white=mat(0xe4e8e8,.38,.32);
  const box=(parent,w,h,d,x,y,z,m,bevel=0)=>{const geo=bevel&&THREE.BoxGeometry?new THREE.BoxGeometry(w,h,d):new THREE.BoxGeometry(w,h,d);const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const cyl=(parent,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const panel=(parent,w,h,x,y,z,color)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));q.position.set(x,y,z);parent.add(q);return q;};
@@ -2434,7 +2434,7 @@ function createInvestmentTerminal(){
  for(let i=0;i<5;i++){
   const h=.035+i*.019;box(consoleGroup,.022,h,.004,-.145+i*.067,-.067+h/2,-.038,green);
  }
- const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x00dff2}));
+ const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x16a36a}));
  consoleGroup.add(chartLine);
  // Считыватель карт и биометрии с отдельной световой индикацией.
  box(g,.19,.075,.105,0,.235,-.275,edge);
@@ -2471,7 +2471,7 @@ function createInvestmentTerminal(){
 function createTradingTerminal(){
  const g=new THREE.Group();g.name="TradingTerminal";
  const M=(color,roughness=.42,metalness=.5,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const desk=M(0xf1f4f7,.43,.42),graphite=M(0xcbd3dc,.36,.78),metal=M(0x8795a3,.26,.82),dark=M(0x303b48,.78,.18),leather=M(0xe4e9ef,.72,.08),screen=M(0xf8fbff,.2,.28,{emissive:0xdceaf4,emissiveIntensity:.6});
+ const desk=M(0xf1f4f7,.43,.42),graphite=M(0xcbd3dc,.36,.78),metal=M(0x8795a3,.26,.82),dark=M(0x303b48,.78,.18),leather=M(0xe4e9ef,.72,.08),screen=new THREE.MeshBasicMaterial({color:0x0b1420});
  const green=new THREE.MeshBasicMaterial({color:0x16a36a}),red=new THREE.MeshBasicMaterial({color:0xe34b59}),cyan=new THREE.MeshBasicMaterial({color:0x269fc1}),muted=new THREE.MeshBasicMaterial({color:0xa8bac9}),white=new THREE.MeshBasicMaterial({color:0x34495e});
  const box=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
  const cyl=(p,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
@@ -2502,18 +2502,18 @@ function createTradingTerminal(){
   const mon=new THREE.Group();
   box(mon,.35,.17,.022,0,0,0,graphite);
   box(mon,.337,.157,.004,0,0,.012,dark);
-  plane(mon,.327,.147,0,0,.014,screen);
+  plane(mon,.327,.147,0,0,.016,screen);
   // Fine chart grid.
-  for(let n=0;n<4;n++)plane(mon,.30,.0015,0,-.045+n*.025,.015,muted);
+  for(let n=0;n<4;n++)plane(mon,.30,.0015,0,-.045+n*.025,.019,muted);
   // Candlesticks: green/red bodies and separate wicks.
   for(let c=0;c<9;c++){
    const up=(c+index)%2===0,mat=up?green:red,x=-.126+c*.031;
    const h=.019+((c*17+index*7)%5)*.008,y=((c*13+index*5)%5-2)*.012;
-   plane(mon,.014,h,x,y,.016,mat);
-   plane(mon,.002,h+.012,x,y,.0165,mat);
+   plane(mon,.014,h,x,y,.022,mat);
+   plane(mon,.002,h+.012,x,y,.024,mat);
   }
-  plane(mon,.30,.006,0,.067,.015,cyan);
-  for(let n=0;n<4;n++)plane(mon,.038,.003,-.105+n*.068,-.067,.015,n%2?white:green);
+  plane(mon,.30,.006,0,.067,.026,cyan);
+  for(let n=0;n<4;n++)plane(mon,.038,.003,-.105+n*.068,-.067,.028,n%2?white:green);
   mon.position.set(v[0],v[1],-.30);mon.rotation.y=v[2];g.add(mon);
   // Articulated rear support arm links each display to the crossbar.
   box(g,.025,.035,.10,v[0],v[1],-.405,metal);
@@ -2894,7 +2894,7 @@ function createITInfrastructure(){
 function createITServiceDiagnosticsBay(){
  const group=new THREE.Group();
  const M=(c,r=.5,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
- const steel=M(0x2e3440,.4,.8),topMat=M(0x434c5e,.58,.35),blue=M(0x0284c7,.4,.3),pcb=M(0x111827,.45,.3),copper=M(0xd97706,.3,.85),dark=M(0x181a1f,.5,.25),silver=M(0x9aa8b6,.3,.75),rubber=M(0x10151c,.9,.02),white=M(0xe5edf5,.42,.12);
+ const steel=M(0x2e3440,.4,.8),topMat=M(0x434c5e,.58,.35),blue=M(0x303844,.48,.62),pcb=M(0x111827,.45,.3),copper=M(0xd97706,.3,.85),dark=M(0x181a1f,.5,.25),silver=M(0x9aa8b6,.3,.75),rubber=M(0x10151c,.9,.02),white=M(0xe5edf5,.42,.12);
  const cyan=new THREE.MeshBasicMaterial({color:0x00f5d4}),orange=new THREE.MeshBasicMaterial({color:0xf97316}),green=new THREE.MeshBasicMaterial({color:0x4ade80}),red=new THREE.MeshBasicMaterial({color:0xef4444});
  const B=(p,x,y,z,w,h,d,m,shadow=true)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=shadow;q.receiveShadow=true;p.add(q);return q;};
  const C=(p,x,y,z,rt,rb,h,m,n=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};

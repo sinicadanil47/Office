@@ -2379,45 +2379,45 @@ function createITBranchPrototype(kind){
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.cos(a)*.1,.045,.48+Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
  }else if(kind==="itdev"){
   // Programmer workstation: wood desk, dual coding displays, laptop dock and mesh chair.
-  const fabric=M(0x303b49,.88,.05),rubber=M(0x111722,.9,.05),screenDark=M(0x071321,.2,.15);
-  const codeGreen=new THREE.MeshBasicMaterial({color:0x50fa7b}),codePurple=new THREE.MeshBasicMaterial({color:0xbd93f9}),codeOrange=new THREE.MeshBasicMaterial({color:0xffb86c}),codeCyan=new THREE.MeshBasicMaterial({color:0x48d9ff});
+  const fabric=M(0x65798b,.78,.08),rubber=M(0x263542,.82,.12),screenDark=M(0x071b29,.2,.18),devHousing=M(0x536879,.36,.68),devSilver=M(0xc3cdd3,.3,.76),devGold=M(0xe4b85e,.25,.72,{emissive:0x805315,emissiveIntensity:.22});
+  const codeGreen=new THREE.MeshBasicMaterial({color:0x58f0b2}),codePurple=new THREE.MeshBasicMaterial({color:0x72d9e8}),codeOrange=new THREE.MeshBasicMaterial({color:0xf0c46d}),codeCyan=new THREE.MeshBasicMaterial({color:0x63e5f2});
   // Desk surface 0.42 high, wooden top and white metal supports.
-  box(0,.406,-.17,.92,.028,.50,wood);[-.40,.40].forEach(x=>{box(x,.1975,-.17,.035,.395,.43,white);box(x,.018,-.17,.075,.018,.46,white);});
-  box(0,.15,-.31,.79,.025,.025,white);box(0,.355,-.35,.48,.035,.055,dark);
+  box(0,.406,-.17,.92,.028,.50,devSilver);\n  box(0,.389,-.17,.925,.009,.505,devGold);[-.40,.40].forEach(x=>{box(x,.1975,-.17,.035,.395,.43,devSilver);box(x,.018,-.17,.075,.018,.46,devSilver);});
+  box(0,.15,-.31,.79,.025,.025,devSilver);box(0,.355,-.35,.48,.035,.055,devHousing);
   // Ultrawide primary monitor with editor frame, IDE sidebar and code.
   const mainMon=new THREE.Group();mainMon.position.set(-.065,.425,-.355);g.add(mainMon);
-  box(-.065,.605,-.355,.47,.255,.025,dark);box(-.065,.605,-.338,.445,.23,.004,screenDark);box(-.065,.708,-.335,.43,.018,.002,metal);
+  box(-.065,.605,-.355,.47,.255,.025,devHousing);box(-.065,.605,-.338,.445,.23,.004,screenDark);box(-.065,.708,-.335,.43,.018,.002,devGold);
   box(-.247,.605,-.333,.075,.185,.002,screenMat);
   for(let i=0;i<7;i++)box(-.247,.68-i*.024,-.331,.045-(i%3)*.006,.004,.002,i%2?codeCyan:codePurple);
   for(let i=0;i<10;i++){const indent=(i%3)*.018,w=.20-(i%4)*.025;box(-.105+indent,.685-i*.018,-.331,w,.005,.002,[codeGreen,codePurple,codeOrange,codeCyan][i%4]);}
   box(-.065,.485,-.36,.035,.12,.035,white);box(-.065,.432,-.34,.18,.012,.12,white);
   // Portrait display for logs and documentation.
-  box(.285,.615,-.30,.17,.29,.022,dark);box(.285,.615,-.284,.15,.27,.003,screenDark);
-  box(.285,.737,-.282,.14,.016,.002,metal);
+  box(.285,.615,-.30,.17,.29,.022,devHousing);box(.285,.615,-.284,.15,.27,.003,screenDark);
+  box(.285,.737,-.282,.14,.016,.002,devGold);
   for(let i=0;i<12;i++)box(.273,.704-i*.018,-.281,.09+(i%3)*.012,.004,.002,i%4===0?codeOrange:(i%2?codeGreen:codePurple));
   box(.285,.485,-.30,.025,.12,.025,white);box(.285,.432,-.285,.12,.012,.085,white);
   // Laptop on an angled metal stand, with illuminated code screen.
-  box(-.345,.445,-.08,.18,.018,.14,white);box(-.345,.455,-.145,.17,.14,.012,dark);
+  box(-.345,.445,-.08,.18,.018,.14,white);box(-.345,.455,-.145,.17,.14,.012,devHousing);
   box(-.345,.455,-.137,.15,.12,.003,screenDark);
   for(let i=0;i<5;i++)box(-.38,.49-i*.018,-.134,.075+(i%2)*.018,.004,.002,i%2?codeCyan:codeGreen);
   // Compact docking station and status LEDs.
-  box(.365,.445,-.07,.12,.035,.075,dark);box(.365,.465,-.031,.075,.003,.003,codeCyan);
+  box(.365,.445,-.07,.12,.035,.075,devHousing);box(.365,.465,-.031,.075,.003,.003,codeCyan);
   for(let i=0;i<3;i++)box(.33+i*.018,.468,-.03,.007,.006,.003,i===1?codeOrange:codeGreen);
   // Desk mat, mechanical keyboard with individual keycaps and wireless mouse.
-  box(-.045,.424,-.045,.40,.005,.16,rubber);box(-.075,.437,-.045,.235,.018,.09,dark);
+  box(-.045,.424,-.045,.40,.005,.16,rubber);box(-.075,.437,-.045,.235,.018,.09,devHousing);
   for(let r=0;r<4;r++)for(let c=0;c<12;c++)box(-.178+c*.019,.449,-.075+r*.021,.013,.007,.014,(r+c)%5===0?codeCyan:white);
-  box(-.075,.45,-.005,.075,.006,.012,white);
-  const mouse=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),dark);mouse.scale.set(.023,.013,.034);mouse.position.set(.17,.439,-.045);mouse.castShadow=true;mouse.receiveShadow=true;g.add(mouse);
+  box(-.075,.45,-.005,.075,.006,.012,devSilver);
+  const mouse=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),devHousing);mouse.scale.set(.023,.013,.034);mouse.position.set(.17,.439,-.045);mouse.castShadow=true;mouse.receiveShadow=true;g.add(mouse);
   box(.17,.453,-.049,.003,.002,.015,codeCyan);
   // Coffee mug with visible coffee and handle.
   cyl(.355,.452,-.19,.026,.023,.052,white);cyl(.355,.48,-.19,.021,.021,.003,M(0x4b2818,.35,.02));
-  const mugHandle=new THREE.Mesh(new THREE.TorusGeometry(.016,.004,8,16),white);mugHandle.position.set(.382,.458,-.19);mugHandle.castShadow=true;g.add(mugHandle);
+  const mugHandle=new THREE.Mesh(new THREE.TorusGeometry(.016,.004,8,16),devSilver);mugHandle.position.set(.382,.458,-.19);mugHandle.castShadow=true;g.add(mugHandle);
   // Ergonomic mesh chair with five-star base, armrests and headrest.
   const chairStart=g.children.length,chair=new THREE.Group();chair.position.set(-.04,0,.27);chair.rotation.y=Math.PI;
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=box(Math.sin(a)*.075,.025,.27+Math.cos(a)*.075,.018,.018,.17,white);leg.rotation.y=a;cyl(Math.sin(a)*.15,.018,.27+Math.cos(a)*.15,.016,.016,.028,rubber);}
-  cyl(0,.115,.27,.022,.018,.18,white);box(-.04,.215,.27,.27,.045,.25,dark);box(-.04,.245,.27,.255,.035,.235,fabric);
-  box(-.04,.405,.165,.245,.32,.035,dark);box(-.04,.405,.145,.215,.27,.006,fabric);box(-.04,.59,.155,.15,.065,.04,dark);
-  [-1,1].forEach(side=>{box(-.04+side*.145,.29,.285,.018,.10,.018,white);box(-.04+side*.15,.35,.285,.035,.018,.14,dark);});
+  cyl(0,.115,.27,.022,.018,.18,white);box(-.04,.215,.27,.27,.045,.25,devHousing);box(-.04,.245,.27,.255,.035,.235,fabric);
+  box(-.04,.405,.165,.245,.32,.035,devHousing);box(-.04,.405,.145,.215,.27,.006,fabric);box(-.04,.59,.155,.15,.065,.04,devHousing);
+  [-1,1].forEach(side=>{box(-.04+side*.145,.29,.285,.018,.10,.018,white);box(-.04+side*.15,.35,.285,.035,.018,.14,devHousing);});
   // Parent every chair mesh to the rotated pivot; convert world-like build coordinates to chair-local coordinates.
   for(const part of g.children.slice(chairStart)){part.position.x+=.04;part.position.z-=.27;chair.add(part);}
   g.add(chair);

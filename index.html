@@ -785,7 +785,7 @@ function updateUpperFloorPreview(){
  const basementFoundation=new THREE.Mesh(new THREE.BoxGeometry(5.24,.55,5.24),foundationMat);basementFoundation.position.set(2.38,-.575,2.38);basementFoundation.receiveShadow=true;g.add(basementFoundation);
  const wallH=1.2,wallT=.24,wallBase=baseY+floorThickness-.025;
  const back=new THREE.Mesh(new THREE.BoxGeometry(n+wallT,wallH,wallT),wallMat);back.position.set(start+n/2-wallT/2,wallBase+wallH/2,start-wallT/2);back.castShadow=true;back.receiveShadow=true;g.add(back);
- const side=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,n+wallT, ),wallMat);side.position.set(start-wallT/2,wallBase+wallH/2,start+n/2-wallT/2);side.castShadow=true;side.receiveShadow=true;g.add(side);
+ const side=new THREE.Mesh(new THREE.BoxGeometry(wallT,wallH,n+wallT),wallMat);side.position.set(start-wallT/2,wallBase+wallH/2,start+n/2-wallT/2);side.castShadow=true;side.receiveShadow=true;g.add(side);
  const pts=[];for(let i=0;i<=n;i++){pts.push(new THREE.Vector3(start+i,wallBase+.04,start),new THREE.Vector3(start+i,baseY+.04,start+n),new THREE.Vector3(start,baseY+.04,start+i),new THREE.Vector3(start+n,baseY+.04,start+i));}
  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),edgeMat));
  const corners=[new THREE.Vector3(start,wallBase+.05,start),new THREE.Vector3(start+n,baseY+.05,start),new THREE.Vector3(start+n,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start+n),new THREE.Vector3(start,baseY+.05,start)];
@@ -2004,7 +2004,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
   const rightWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xd8d8d5,roughness:.96,metalness:0}));
   const splitTexturedWall=(axis,materials)=>{
    const doorOn=isDoorOn(axis),center=axis==="z"?Number(entrance?.posX??entrance?.x+.5):Number(entrance?.posZ??entrance?.y+.5);
-   const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const overlap=wallThickness/2,fullLen=len+overlap,center=along+(len/2)-overlap/2;const geo=axis==="z"?new THREE.BoxGeometry(fullLen,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,fullLen),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
+   const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const fullLen=len+wallThickness/2,center=along;const geo=axis==="z"?new THREE.BoxGeometry(fullLen,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,fullLen),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
    if(!doorOn){add(n/2,n,0,wallH);return;}
    const half=doorWidth/2,left=Math.max(0,center-half),right=Math.min(n,center+half);
    add(left/2,left,0,wallH);add((right+n)/2,n-right,0,wallH);add(center,doorWidth,doorHeight,wallH-doorHeight);

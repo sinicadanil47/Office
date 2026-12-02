@@ -2305,7 +2305,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
  }
  // Floor furniture and props occupy their actual build footprint. Keep a small clearance for the character capsule.
  for(const o of currentLayout()){
-  if(!o||o===controller.object||o===allowObject)continue;
+  if(!o||o===controller.object||o===allowObject||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door")continue;
   const cells=objectFootprintCells(o);
   for(const c of cells){if(x>c.x+.14&&x<c.x+.86&&z>c.y+.14&&z<c.y+.86)return false;}
  }

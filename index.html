@@ -2188,7 +2188,7 @@ function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPr
 function createInvestmentTerminal(){
  const g=new THREE.Group();g.name="InvestmentTerminal";
  const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const body=mat(0x526477,.38,.62),edge=mat(0xb7c4cc,.28,.78),black=mat(0x1b2834,.3,.38),brass=mat(0xd5a34e,.3,.72,{emissive:0x7b4b10,emissiveIntensity:.28}),gold=mat(0xffd477,.24,.68,{emissive:0x9b6418,emissiveIntensity:.32}),rubber=mat(0x35414b,.72,.16),glass=mat(0x092b3c,.18,.28,{emissive:0x0b526b,emissiveIntensity:.9}),green=mat(0x48ffb2,.2,.18,{emissive:0x12b86b,emissiveIntensity:1.05}),white=mat(0xf0f5f7,.3,.2);
+ const body=mat(0x171d27,.38,.78),edge=mat(0x9aa9b8,.26,.82),black=mat(0x242c38,.43,.48),brass=mat(0xf43f5e,.3,.45,{emissive:0xbe123c,emissiveIntensity:.55}),gold=mat(0x00dff2,.25,.28,{emissive:0x00bcd4,emissiveIntensity:.7}),rubber=mat(0x090d14,.92,.05),glass=mat(0x07111d,.2,.28,{emissive:0x061b2b,emissiveIntensity:.65}),green=mat(0x00dff2,.22,.25,{emissive:0x00bcd4,emissiveIntensity:.85}),white=mat(0x9aa9b8,.26,.82);
  const box=(parent,w,h,d,x,y,z,m,bevel=0)=>{const geo=bevel&&THREE.BoxGeometry?new THREE.BoxGeometry(w,h,d):new THREE.BoxGeometry(w,h,d);const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const cyl=(parent,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
  const panel=(parent,w,h,x,y,z,color)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));q.position.set(x,y,z);parent.add(q);return q;};
@@ -2221,7 +2221,7 @@ function createInvestmentTerminal(){
  for(let i=0;i<5;i++){
   const h=.035+i*.019;box(consoleGroup,.022,h,.004,-.145+i*.067,-.067+h/2,-.038,green);
  }
- const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x70ffc0}));
+ const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x00dff2}));
  consoleGroup.add(chartLine);
  // Считыватель карт и биометрии с отдельной световой индикацией.
  box(g,.19,.075,.105,0,.235,-.275,edge);
@@ -2234,7 +2234,7 @@ function createInvestmentTerminal(){
  box(g,.56,.012,.082,0,.738,-.205,white);
  box(g,.60,.012,.085,0,.934,-.205,gold);
  box(g,.54,.165,.012,0,.827,-.247,glass);
- const ticker=panel(g,.505,.135,0,.827,-.255,0x0b2632);
+ const ticker=panel(g,.505,.135,0,.827,-.255,0x06111e);
  // Светящиеся столбики и индикаторы бегущей строки.
  for(let i=0;i<8;i++){
   box(g,.035,.008,.004,-.21+i*.06,.865,-.263,i%3===0?gold:green);
@@ -2379,21 +2379,21 @@ function createITBranchPrototype(kind){
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.cos(a)*.1,.045,.48+Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
  }else if(kind==="itdev"){
   // Programmer workstation: wood desk, dual coding displays, laptop dock and mesh chair.
-  const fabric=M(0x65798b,.78,.08),rubber=M(0x263542,.82,.12),screenDark=M(0x071b29,.2,.18),devHousing=M(0x536879,.36,.68),devSilver=M(0xc3cdd3,.3,.76),devGold=M(0xe4b85e,.25,.72,{emissive:0x805315,emissiveIntensity:.22});
-  const codeGreen=new THREE.MeshBasicMaterial({color:0x58f0b2}),codePurple=new THREE.MeshBasicMaterial({color:0x72d9e8}),codeOrange=new THREE.MeshBasicMaterial({color:0xf0c46d}),codeCyan=new THREE.MeshBasicMaterial({color:0x63e5f2});
+  const fabric=M(0x202a38,.82,.08),rubber=M(0x090d14,.92,.05),screenDark=M(0x07111d,.2,.22),devHousing=M(0x171d27,.38,.78),devSilver=M(0x9aa9b8,.26,.82),devGold=M(0x242c38,.43,.48);
+  const codeGreen=new THREE.MeshBasicMaterial({color:0x00dff2}),codePurple=new THREE.MeshBasicMaterial({color:0x22b8d0}),codeOrange=new THREE.MeshBasicMaterial({color:0xf43f5e}),codeCyan=new THREE.MeshBasicMaterial({color:0x00dff2});
   // Desk surface 0.42 high, wooden top and white metal supports.
-  box(0,.406,-.17,.92,.028,.50,devSilver);\n  box(0,.389,-.17,.925,.009,.505,devGold);[-.40,.40].forEach(x=>{box(x,.1975,-.17,.035,.395,.43,devSilver);box(x,.018,-.17,.075,.018,.46,devSilver);});
+  box(0,.406,-.17,.92,.028,.50,devGold);\n  box(0,.389,-.17,.925,.009,.505,devHousing);[-.40,.40].forEach(x=>{box(x,.1975,-.17,.035,.395,.43,devSilver);box(x,.018,-.17,.075,.018,.46,devSilver);});
   box(0,.15,-.31,.79,.025,.025,devSilver);box(0,.355,-.35,.48,.035,.055,devHousing);
   // Ultrawide primary monitor with editor frame, IDE sidebar and code.
   const mainMon=new THREE.Group();mainMon.position.set(-.065,.425,-.355);g.add(mainMon);
-  box(-.065,.605,-.355,.47,.255,.025,devHousing);box(-.065,.605,-.338,.445,.23,.004,screenDark);box(-.065,.708,-.335,.43,.018,.002,devGold);
+  box(-.065,.605,-.355,.47,.255,.025,devHousing);box(-.065,.605,-.338,.445,.23,.004,screenDark);box(-.065,.708,-.335,.43,.018,.002,devSilver);
   box(-.247,.605,-.333,.075,.185,.002,screenMat);
   for(let i=0;i<7;i++)box(-.247,.68-i*.024,-.331,.045-(i%3)*.006,.004,.002,i%2?codeCyan:codePurple);
   for(let i=0;i<10;i++){const indent=(i%3)*.018,w=.20-(i%4)*.025;box(-.105+indent,.685-i*.018,-.331,w,.005,.002,[codeGreen,codePurple,codeOrange,codeCyan][i%4]);}
   box(-.065,.485,-.36,.035,.12,.035,white);box(-.065,.432,-.34,.18,.012,.12,white);
   // Portrait display for logs and documentation.
   box(.285,.615,-.30,.17,.29,.022,devHousing);box(.285,.615,-.284,.15,.27,.003,screenDark);
-  box(.285,.737,-.282,.14,.016,.002,devGold);
+  box(.285,.737,-.282,.14,.016,.002,devSilver);
   for(let i=0;i<12;i++)box(.273,.704-i*.018,-.281,.09+(i%3)*.012,.004,.002,i%4===0?codeOrange:(i%2?codeGreen:codePurple));
   box(.285,.485,-.30,.025,.12,.025,white);box(.285,.432,-.285,.12,.012,.085,white);
   // Laptop on an angled metal stand, with illuminated code screen.
@@ -2415,7 +2415,7 @@ function createITBranchPrototype(kind){
   // Ergonomic mesh chair with five-star base, armrests and headrest.
   const chairStart=g.children.length,chair=new THREE.Group();chair.position.set(-.04,0,.27);chair.rotation.y=Math.PI;
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=box(Math.sin(a)*.075,.025,.27+Math.cos(a)*.075,.018,.018,.17,white);leg.rotation.y=a;cyl(Math.sin(a)*.15,.018,.27+Math.cos(a)*.15,.016,.016,.028,rubber);}
-  cyl(0,.115,.27,.022,.018,.18,white);box(-.04,.215,.27,.27,.045,.25,devHousing);box(-.04,.245,.27,.255,.035,.235,fabric);
+  cyl(0,.115,.27,.022,.018,.18,white);box(-.04,.215,.27,.27,.045,.25,fabric);box(-.04,.245,.27,.255,.035,.235,fabric);
   box(-.04,.405,.165,.245,.32,.035,devHousing);box(-.04,.405,.145,.215,.27,.006,fabric);box(-.04,.59,.155,.15,.065,.04,devHousing);
   [-1,1].forEach(side=>{box(-.04+side*.145,.29,.285,.018,.10,.018,white);box(-.04+side*.15,.35,.285,.035,.018,.14,devHousing);});
   // Parent every chair mesh to the rotated pivot; convert world-like build coordinates to chair-local coordinates.

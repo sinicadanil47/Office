@@ -2184,7 +2184,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  hoverGroup.visible=false;threeFloorGroup.add(hoverGroup);threeFloorGroup.userData.hoverTile=hoverGroup;
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
-function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.branchModel=kind;return g;}
+function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
 function createInvestmentTerminal(){
  const g=new THREE.Group();g.name="InvestmentTerminal";
  const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});

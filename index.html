@@ -2185,7 +2185,71 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.branchModel=kind;return g;}
+function createInvestmentTerminal(){
+ const g=new THREE.Group();g.name="InvestmentTerminal";
+ const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const body=mat(0x171d26,.48,.72),edge=mat(0x303b48,.32,.82),black=mat(0x080d14,.24,.35),brass=mat(0xb78a3d,.27,.82,{emissive:0x5b3b0d,emissiveIntensity:.16}),gold=mat(0xe0b75e,.24,.78,{emissive:0x795315,emissiveIntensity:.22}),rubber=mat(0x090d12,.82,.08),glass=mat(0x06121c,.2,.3,{emissive:0x061a27,emissiveIntensity:.5}),green=mat(0x39e39a,.22,.25,{emissive:0x087b4a,emissiveIntensity:.7}),white=mat(0xd8e5eb,.35,.28);
+ const box=(parent,w,h,d,x,y,z,m,bevel=0)=>{const geo=bevel&&THREE.BoxGeometry?new THREE.BoxGeometry(w,h,d):new THREE.BoxGeometry(w,h,d);const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
+ const cyl=(parent,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
+ const panel=(parent,w,h,x,y,z,color)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));q.position.set(x,y,z);parent.add(q);return q;};
+ // Платформа: габарит основания 0.86 × 0.72 м.
+ box(g,.86,.055,.72,0,.0275,0,rubber);
+ box(g,.82,.018,.68,0,.064,0,brass);
+ box(g,.76,.018,.62,0,.082,0,edge);
+ // Монолитный корпус с латунными вертикальными акцентами.
+ box(g,.68,.63,.46,0,.397,.015,body);
+ box(g,.70,.025,.48,0,.105,.015,brass);
+ box(g,.70,.025,.48,0,.705,.015,edge);
+ box(g,.035,.56,.012,-.326,.405,-.221,brass);
+ box(g,.035,.56,.012,.326,.405,-.221,brass);
+ // Центральная лицевая панель и вентиляционные прорези.
+ box(g,.54,.36,.018,0,.36,-.224,black);
+ for(let i=0;i<7;i++)box(g,.018,.008,.004,-.24+i*.08,.17,-.237,edge);
+ // Наклонная сенсорная консоль, расположенная в пределах общей высоты.
+ const consoleGroup=new THREE.Group();consoleGroup.position.set(0,.565,-.255);consoleGroup.rotation.x=-.30;g.add(consoleGroup);
+ box(consoleGroup,.48,.29,.045,0,0,0,edge);
+ box(consoleGroup,.445,.255,.012,0,.008,-.027,black);
+ const touch=panel(consoleGroup,.415,.225,0,.008,-.034,0x071723);
+ // Рамка экрана и график портфеля — геометрия, а не текстовая картинка.
+ box(consoleGroup,.45,.012,.009,0,.137,-.025,gold);
+ box(consoleGroup,.45,.012,.009,0,-.121,-.025,gold);
+ for(let i=0;i<5;i++){
+  const h=.035+i*.019;box(consoleGroup,.022,h,.004,-.145+i*.067,-.067+h/2,-.038,green);
+ }
+ const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x70ffc0}));
+ consoleGroup.add(chartLine);
+ // Считыватель карт и биометрии с отдельной световой индикацией.
+ box(g,.19,.075,.105,0,.235,-.275,edge);
+ box(g,.12,.012,.012,0,.265,-.333,black);
+ box(g,.075,.006,.008,0,.267,-.341,green);
+ cyl(g,.018,.018,.012,.105,.242,-.278,gold);
+ // Верхний информационный дисплей: верхняя точка ровно 0.94 м.
+ box(g,.58,.205,.075,0,.827,-.205,body);
+ box(g,.60,.014,.085,0,.934,-.205,gold);
+ box(g,.54,.165,.012,0,.827,-.247,glass);
+ const ticker=panel(g,.505,.135,0,.827,-.255,0x0b2632);
+ // Светящиеся столбики и индикаторы бегущей строки.
+ for(let i=0;i<8;i++){
+  box(g,.035,.008,.004,-.21+i*.06,.865,-.263,i%3===0?gold:green);
+  box(g,.025,.004,.004,-.21+i*.06,.795,-.263,white);
+ }
+ box(g,.09,.006,.006,-.19,.827,-.264,green);
+ // Боковые декоративные ограничители остаются внутри метровой клетки.
+ for(const x of [-.395,.395]){
+  cyl(g,.037,.047,.045,x,.0225,.035,brass);
+  cyl(g,.025,.025,.285,x,.1875,.035,edge);
+  cyl(g,.028,.028,.018,x,.339,.035,gold);
+  cyl(g,.012,.012,.008,x,.351,.035,green);
+ }
+ // Кабельный ввод и задняя сервисная крышка.
+ box(g,.28,.22,.018,0,.39,.251,edge);
+ for(let i=0;i<5;i++)box(g,.19,.006,.006,0,.31+i*.025,.263,black);
+ g.userData.maxHeight=.94;g.userData.footprint={width:1,depth:1};
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return g;
+}
 function createBusinessBranchPrototype(kind){
+ if(kind==="invest_terminal")return createInvestmentTerminal();
  const g=new THREE.Group(),M=(c,r=.5,m=.25,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e}),dark=M(0x172333,.55,.3),metal=M(0x8096a8,.3,.7),wood=M(0x76543b,.6,.1),cyan=M(0x28c7df,.2,.2,{emissive:0x0b6c85,emissiveIntensity:.5}),violet=M(0x8b5cf6,.22,.15,{emissive:0x4c1d95,emissiveIntensity:.45}),green=M(0x22c55e,.22,.15,{emissive:0x166534,emissiveIntensity:.5}),gold=M(0xf5b942,.25,.65,{emissive:0x8a580c,emissiveIntensity:.35}),white=M(0xe8edf3,.5,.12),black=M(0x0b111b,.3,.3);
  const B=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
  const screen=(x,y,z,w,h,label,color)=>{const cv=document.createElement("canvas");cv.width=256;cv.height=160;const ctx=cv.getContext("2d");ctx.fillStyle="#071321";ctx.fillRect(0,0,256,160);ctx.fillStyle=color;ctx.font="bold 20px monospace";ctx.fillText(label,12,25);ctx.strokeStyle=color;ctx.lineWidth=3;ctx.strokeRect(7,7,242,146);for(let i=0;i<5;i++){ctx.fillStyle=i%2?"#24415b":color;ctx.fillRect(12,42+i*20,48+(i*31)%160,6);}const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.45});const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);g.add(q);};

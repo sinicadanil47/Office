@@ -2940,7 +2940,6 @@ function createITServiceDiagnosticsBay(){
  // Diagnostic stress-test monitor on a raised rear bracket.
  const mon=new THREE.Group();mon.position.set(.22,.585,-.30);mon.rotation.y=-.16;group.add(mon);
  B(mon,0,0,0,.34,.20,.025,dark);
- B(mon,0,0,.015,.315,.175,.006,screenBg||dark,false);
  // Replace the display face with a dark panel and clearly readable stress-test bars.
  B(mon,0,0,.020,.31,.17,.004,M(0x07111d,.18,.15),false);
  for(let i=0;i<5;i++){B(mon,-.105,.058-i*.026,.024,.10,.006,.002,i%2?cyan:orange,false);B(mon,.055,.058-i*.026,.024,.12-(i%3)*.018,.006,.002,i%2?green:orange,false);}

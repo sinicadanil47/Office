@@ -2251,10 +2251,10 @@ function createITInfrastructure(){
   box(door,.012,.105,.018,steel,.135,.49,.014);
   for(const y of [.15,.48,.81])box(door,.018,.035,.02,rail,-.16,y,.012);
   // Top cooling grille and dual fans stay within the 0.96 m cabinet envelope.
-  box(g,.29,.012,.38,steel,0,.954,0);
+  box(g,.29,.012,.38,steel,0,.936,0);
   for(const fx of [-.075,.075]){
-   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.009,12),dark);fan.position.set(fx,.962,0);fan.castShadow=true;g.add(fan);
-   for(let b=0;b<5;b++){const a=b*Math.PI*2/5;const blade=box(g,.043,.004,.012,steel,fx+Math.cos(a)*.021,.968,Math.sin(a)*.021);blade.rotation.y=-a;}
+   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.009,12),dark);fan.position.set(fx,.945,0);fan.castShadow=true;g.add(fan);
+   for(let b=0;b<5;b++){const a=b*Math.PI*2/5;const blade=box(g,.043,.004,.012,steel,fx+Math.cos(a)*.021,.951,Math.sin(a)*.021);blade.rotation.y=-a;}
   }
   g.userData.rackHeight=.96;return g;
  }

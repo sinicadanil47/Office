@@ -2342,11 +2342,14 @@ function createITBranchPrototype(kind){
   cyl(.355,.452,-.19,.026,.023,.052,white);cyl(.355,.48,-.19,.021,.021,.003,M(0x4b2818,.35,.02));
   const mugHandle=new THREE.Mesh(new THREE.TorusGeometry(.016,.004,8,16),white);mugHandle.position.set(.382,.458,-.19);mugHandle.castShadow=true;g.add(mugHandle);
   // Ergonomic mesh chair with five-star base, armrests and headrest.
-  const chair=new THREE.Group();chair.position.set(-.04,0,.27);chair.rotation.y=Math.PI;g.add(chair);
+  const chairStart=g.children.length,chair=new THREE.Group();chair.position.set(-.04,0,.27);chair.rotation.y=Math.PI;
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=box(Math.sin(a)*.075,.025,.27+Math.cos(a)*.075,.018,.018,.17,white);leg.rotation.y=a;cyl(Math.sin(a)*.15,.018,.27+Math.cos(a)*.15,.016,.016,.028,rubber);}
   cyl(0,.115,.27,.022,.018,.18,white);box(-.04,.215,.27,.27,.045,.25,dark);box(-.04,.245,.27,.255,.035,.235,fabric);
   box(-.04,.405,.165,.245,.32,.035,dark);box(-.04,.405,.145,.215,.27,.006,fabric);box(-.04,.59,.155,.15,.065,.04,dark);
   [-1,1].forEach(side=>{box(-.04+side*.145,.29,.285,.018,.10,.018,white);box(-.04+side*.15,.35,.285,.035,.018,.14,dark);});
+  // Parent every chair mesh to the rotated pivot; convert world-like build coordinates to chair-local coordinates.
+  for(const part of g.children.slice(chairStart)){part.position.x+=.04;part.position.z-=.27;chair.add(part);}
+  g.add(chair);
   // Object remains within the 0.85 height envelope.
   g.userData.maxHeight=.85;
   }

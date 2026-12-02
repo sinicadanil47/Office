@@ -754,7 +754,7 @@ function updateUpperFloorPreview(){
  // Keep the original basement soil visible. Upper-floor preview adds only the outward continuation of that terrain.
  const g=new THREE.Group(),start=-2,n=7,baseY=1.2,groundY=1.2;
  // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
- const upperFloorMat=mat(0xb8b9b5,.94,0);
+ const upperFloorMat=mat(0x55595d,.94,0);
  const wallMat=mat(0xd8d8d5,.96,0);
  const edgeMat=new THREE.LineBasicMaterial({color:0x7d8b91,transparent:true,opacity:.5,depthWrite:false});
  const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
@@ -2018,7 +2018,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
   const basementEarth=createBasementEarthCutaway(n,n,wallH);basementEarth.name="BasementEarthCutaway";threeFloorGroup.userData.basementEarth=basementEarth;threeFloorGroup.add(basementEarth);
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
-  const floorMat=mat(0xb8b9b5,.94,0),slabMat=mat(0x777b7c,.9,0),wallMat=mat(0xd8d8d5,.96,0);
+  const floorMat=mat(0x55595d,.94,0),slabMat=mat(0x777b7c,.9,0),wallMat=mat(0xd8d8d5,.96,0);
   boxMesh(threeFloorGroup,n/2,-.12,n/2,n+.08,.12,n+.08,slabMat);
   floor=new THREE.Mesh(new THREE.BoxGeometry(n,.025,n),floorMat);
   floor.position.set(n/2,-.0075,n/2);floor.receiveShadow=true;threeFloorGroup.add(floor);

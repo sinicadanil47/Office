@@ -2470,7 +2470,112 @@ function createContentStudio(){
  g.userData.maxHeight=.90;g.userData.footprint={width:.94,depth:.94};g.userData.branchModel="media_studio";
  return g;
 }
+function createAdvertisingStation(){
+ const g=new THREE.Group();g.name="AdvertisingStation";
+ const M=(c,r=.45,m=.2,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
+ const white=M(0xf4f6f8,.35,.12),whiteSide=M(0xdce2e8,.42,.25),orange=M(0xff6b2b,.4,.18),slate=M(0x232730,.4,.62),dark=M(0x101522,.22,.25),silver=M(0x9aa7b3,.3,.72),rubber=M(0x171b22,.8,.08);
+ const orangeGlow=new THREE.MeshBasicMaterial({color:0xff8c42}),blueGlow=new THREE.MeshBasicMaterial({color:0x38bdf8}),yellowGlow=new THREE.MeshBasicMaterial({color:0xfacc15}),greenGlow=new THREE.MeshBasicMaterial({color:0x38d996}),whiteGlow=new THREE.MeshBasicMaterial({color:0xf7fbff});
+ const B=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const C=(p,rt,rb,h,x,y,z,m,n=12)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const P=(p,w,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);p.add(q);return q;};
+ // Designer workstation: 0.92 x 0.50 m; worktop surface at 0.42 m.
+ B(g,.92,.028,.50,0,.406,-.18,white);
+ B(g,.925,.009,.505,0,.386,-.18,orange);
+ B(g,.90,.012,.48,0,.379,-.18,whiteSide);
+ B(g,.72,.075,.018,0,.337,.064,whiteSide);
+ for(const x of [-.40,.40]){
+  const leg=B(g,.035,.37,.42,x,.19,-.18,slate);
+  B(g,.055,.022,.44,x,.025,-.18,silver);
+  B(g,.045,.045,.43,x,.375,-.18,orange);
+ }
+ B(g,.72,.022,.035,0,.35,-.18,slate);
+ // Main campaign dashboard monitor with sales funnel, CTR / ROI panels and chart.
+ const monitor=new THREE.Group();
+ B(monitor,.43,.235,.022,0,0,0,slate);
+ B(monitor,.412,.217,.005,0,0,.014,rubber);
+ P(monitor,.402,.207,0,0,.017,dark);
+ P(monitor,.36,.004,0,.088,.018,orangeGlow);
+ // Funnel stages and conversion labels represented as clean data bars.
+ for(let n=0;n<3;n++){
+  B(monitor,.16-n*.035,.018,.002,-.105,.047-n*.031,.020,[orangeGlow,yellowGlow,blueGlow][n]);
+ }
+ // CTR / ROI metric bars on the right.
+ for(let n=0;n<4;n++){
+  B(monitor,.012,.035+n*.012,.002,.075+n*.028,-.052+(n%2)*.012,.020,n%2?greenGlow:blueGlow);
+ }
+ const pie=new THREE.Mesh(new THREE.CircleGeometry(.039,24),orangeGlow);
+ pie.position.set(.105,.045,.020);monitor.add(pie);
+ const pieCut=new THREE.Mesh(new THREE.CircleGeometry(.020,20),dark);
+ pieCut.position.set(.105,.045,.021);monitor.add(pieCut);
+ // Small dashboard axis and data lines.
+ for(let n=0;n<4;n++)P(monitor,.14,.0015,-.105,-.075+n*.018,.020,blueGlow);
+ B(monitor,.045,.004,.002,.10,-.075,.021,greenGlow);
+ monitor.position.set(.055,.625,-.31);g.add(monitor);
+ // Monitor stand and weighted base.
+ B(g,.045,.15,.035,.055,.51,-.31,slate);
+ B(g,.20,.014,.09,.055,.438,-.29,silver);
+ // Tilted pen display with bezel, glass and stylus-drawn design marks.
+ const tablet=new THREE.Group();
+ B(tablet,.29,.016,.19,0,0,0,slate);
+ B(tablet,.265,.004,.165,0,.010,0,dark);
+ P(tablet,.255,.145,0,.012,.002,blueGlow);
+ for(let n=0;n<4;n++)P(tablet,.19,.003,-.015,-.045+n*.025,.004,whiteGlow);
+ B(tablet,.10,.006,.008,0,.016,.065,orangeGlow);
+ tablet.position.set(-.065,.447,-.035);tablet.rotation.x=-.30;g.add(tablet);
+ // Folding rear support gives the pen display a realistic incline.
+ const tabletFoot=B(g,.22,.025,.025,-.065,.425,-.10,slate);tabletFoot.rotation.x=-.30;
+ // Desktop mini moodboard with campaign mockups.
+ const board=new THREE.Group();
+ B(board,.205,.255,.018,0,0,0,slate);
+ B(board,.187,.237,.004,0,0,.012,white);
+ B(board,.075,.072,.002,-.045,.055,.015,orange);
+ B(board,.072,.052,.002,.047,.045,.015,blueGlow);
+ B(board,.145,.008,.002,.005,-.025,.015,slate);
+ B(board,.12,.006,.002,-.005,-.045,.015,orangeGlow);
+ B(board,.075,.006,.002,-.027,-.068,.015,slate);
+ board.position.set(-.33,.565,-.22);board.rotation.y=.35;g.add(board);
+ // Mini ad-layout stand beside the board.
+ B(g,.12,.018,.075,-.32,.438,-.075,slate);
+ B(g,.105,.115,.012,-.32,.505,-.08,whiteSide);
+ B(g,.078,.045,.003,-.32,.52,-.071,orangeGlow);
+ B(g,.065,.006,.003,-.32,.48,-.071,blueGlow);
+ // Pantone-style fan deck: layered colored swatches on a riveted pivot.
+ const palette=[0xff6b2b,0xfacc15,0x38bdf8,0x38d996,0x9b7bea,0xf16d9b,0x263445,0xf4f6f8];
+ for(let n=0;n<palette.length;n++){
+  const swatch=new THREE.Mesh(new THREE.BoxGeometry(.045,.004,.105),new THREE.MeshStandardMaterial({color:palette[n],roughness:.55}));
+  swatch.position.set(.285+n*.008,.455,-.035+n*.009);swatch.rotation.y=-.42+n*.105;swatch.rotation.z=-.10+n*.025;
+  swatch.castShadow=true;swatch.receiveShadow=true;g.add(swatch);
+ }
+ C(g,.012,.012,.012,.315,.46,.015,silver,12);
+ // Orange cup with a bundle of drawing styluses.
+ C(g,.027,.023,.062,.34,.45,-.12,orange,16);
+ for(let n=0;n<5;n++){
+  const pen=C(g,.0035,.0035,.105,.322+n*.009,.505,-.12+(n%2)*.009,n%2?slate:silver,8);
+  pen.rotation.z=-.12+n*.055;
+  C(g,.004,.004,.012,.322+n*.009,.558,-.12+(n%2)*.009,[orangeGlow,blueGlow,yellowGlow,greenGlow,whiteGlow][n],8);
+ }
+ // Designer chair with five-spoke base, casters, upholstered seat and sculpted back.
+ const chair=new THREE.Group();chair.position.set(0,0,.22);chair.rotation.y=Math.PI+.14;
+ for(let n=0;n<5;n++){
+  const a=n*Math.PI*2/5,spoke=B(chair,.022,.018,.17,Math.sin(a)*.08,.025,Math.cos(a)*.08,slate);spoke.rotation.y=a;
+  const wheel=C(chair,.017,.017,.024,Math.sin(a)*.15,.017,Math.cos(a)*.15,rubber,10);wheel.rotation.z=Math.PI/2;
+ }
+ C(chair,.02,.02,.18,0,.115,0,silver);
+ B(chair,.28,.045,.26,0,.22,0,orange);
+ B(chair,.245,.018,.225,0,.25,0,orange);
+ const back=B(chair,.26,.30,.045,0,.39,-.11,white);back.rotation.x=-.1;
+ B(chair,.19,.012,.012,0,.39,-.083,whiteSide);
+ for(const x of [-.15,.15]){
+  B(chair,.028,.10,.16,x,.29,-.01,slate);
+  B(chair,.04,.018,.17,x,.35,-.01,whiteSide);
+ }
+ g.add(chair);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ g.userData.maxHeight=.88;g.userData.footprint={width:.94,depth:.88};g.userData.branchModel="media_ads";
+ return g;
+}
 function createBusinessBranchPrototype(kind){
+ if(kind==="media_ads")return createAdvertisingStation();
  if(kind==="media_studio")return createContentStudio();
  if(kind==="trade_terminal")return createTradingTerminal();
  if(kind==="invest_terminal")return createInvestmentTerminal();

@@ -737,7 +737,7 @@ function updateUI(){
 const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
 const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
-threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1:1.25));
+threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.5:2));
 threeRenderer.shadowMap.enabled=false;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
@@ -1671,7 +1671,7 @@ function makeInteriorFloorMaterial(tier,n){
  g.strokeStyle=tier===4?"rgba(220,185,119,.8)":tier===3?"rgba(76,220,211,.48)":"rgba(255,255,255,.25)";g.lineWidth=2;g.strokeRect(3,3,506,506);
  bg.strokeStyle="#454545";bg.lineWidth=3;bg.strokeRect(3,3,506,506);rg.strokeStyle="#777";rg.lineWidth=5;rg.strokeRect(3,3,506,506);
  const tex=new THREE.CanvasTexture(c),bumpTex=new THREE.CanvasTexture(bump),roughTex=new THREE.CanvasTexture(rough);
- [tex,bumpTex,roughTex].forEach(t=>{t.colorSpace=t===tex?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);t.anisotropy=Math.min(8,threeRenderer.capabilities.getMaxAnisotropy());});
+ [tex,bumpTex,roughTex].forEach(t=>{t.colorSpace=t===tex?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);t.anisotropy=Math.min(16,threeRenderer.capabilities.getMaxAnisotropy());});
  return new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:bumpTex,bumpScale:tier===0?.035:tier===1?.025:.018,roughnessMap:roughTex,roughness:p.rough,metalness:p.metal});
 }
 function addArchitecturalWindow(parent,axis,center,y,w,h,theme){

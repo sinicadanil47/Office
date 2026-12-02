@@ -1313,6 +1313,7 @@ function createCoffee(parent, o) {
     parent.add(g);
     g.position.set(o.x + 0.5, 0, o.y + 0.5);
     g.rotation.y = (Number(o.rot) || 0) * Math.PI / 2;
+    g.userData.object = o;
     return g;
 }
 function createCEODeskModel(){
@@ -2285,7 +2286,7 @@ function dev3dUsePreset(parent,o,key){
  group.position.set(o.x+.5,0,o.y+.5);group.rotation.y=(Number(o.rot)||0)*Math.PI/2;return group;
 }
 function brokenDeskLike(obj){return !!(obj?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(obj));}
-function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
+function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObject=null){
  const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
  // Only partitions and wall segments are solid. All floor furniture/props are pass-through.
  for(const g of threeFurnitureGroup?.children||[]){
@@ -2302,6 +2303,12 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false){
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   if(x>box.min.x-.035&&x<box.max.x+.035&&z>box.min.z-.035&&z<box.max.z+.035)return false;
  }
+ // Floor furniture and props occupy their actual build footprint. Keep a small clearance for the character capsule.
+ for(const o of currentLayout()){
+  if(!o||o===controller.object||o===allowObject)continue;
+  const cells=objectFootprintCells(o);
+  for(const c of cells){if(x>c.x+.14&&x<c.x+.86&&z>c.y+.14&&z<c.y+.86)return false;}
+ }
  // Keep character-to-character collision behavior unchanged.
  if(!ignoreCharacters){
   for(const other of threeOfficeControllers.values()){
@@ -2316,7 +2323,7 @@ function officeHeapPush(heap,node){let i=heap.length;heap.push(node);while(i){co
 function officeHeapPop(heap){const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){const l=i*2+1,r=l+1;let c=l;if(r<heap.length&&heap[r].f<heap[l].f)c=r;if(c>=heap.length||heap[c].f>=last.f)break;heap[i]=heap[c];i=c;}heap[i]=last;}return root;}
 class OfficeCharacterController{
  constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup}){this.character=character;this.deskGroup=deskGroup;this.scene=scene;this.getCoffeeMachineGroup=getCoffeeMachineGroup;this.getNeedMachineGroup=getNeedMachineGroup;this.phase="working";this.timer=105+Math.random()*75;this.speed=.9;this.coffeeBoost=0;this.target=new THREE.Vector3();this.queuedCoffee=null;this.needType=null;this.object=deskGroup.userData.object||{};const sim=this.object.employeeSim||{};this.hunger=Number(sim.hunger??100);this.thirst=Number(sim.thirst??100);this.mood=Number(sim.mood??100);this.stress=Number(sim.stress??0);this.social=Number(sim.social??0);this.relations=sim.relations||{};this.socialCooldown=Math.max(25,Number(sim.socialCooldown)||35+Math.random()*45);this.conflictCooldown=Number(sim.conflictCooldown)||45+Math.random()*60;}
- queueForCoffee(coffee){if(!coffee)return;this.queuedCoffee=coffee;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);this.walkNow();this.character.userData.setHasCup(false);this.target.set(0,0,.58);coffee.localToWorld(this.target);this.target.y=0;this.phase="to_coffee";}
+ queueForCoffee(coffee){if(!coffee)return;this.queuedCoffee=coffee;this._navGoalObject=coffee.userData?.object||null;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);this.walkNow();this.character.userData.setHasCup(false);this.target.set(0,0,.58);coffee.localToWorld(this.target);this.target.y=0;this.phase="to_coffee";}
  releaseCoffee(){this.queuedCoffee=null;}
  update(dt,time){if(!this.character?.parent||!this.deskGroup?.parent)return;this.hunger=Math.max(0,this.hunger-dt*.045);this.thirst=Math.max(0,this.thirst-dt*.065);this.socialCooldown-=dt;this.conflictCooldown-=dt;this.coffeeBoost=Math.max(0,this.coffeeBoost-dt);const needPenalty=(this.hunger<25?1.4:0)+(this.thirst<25?1.8:0);const nearby=currentLayout().filter(o=>o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);const comfort=nearby.some(o=>["plant_monstera","plant_palm","plant_cactus","bookshelf","coffee"].includes(o.type))?.035:0;const crowd=nearby.filter(o=>o.type==="desk").length>2?.025:0;this.stress=Math.max(0,Math.min(100,this.stress+dt*((needPenalty?needPenalty*.18:0)+(brokenDeskLike(this.object)?0.07:0)+crowd-comfort-.025-(this.coffeeBoost>0?.06:0))));this.mood=Math.max(0,Math.min(100,this.mood+dt*(needPenalty?-needPenalty*.12:(this.stress>65?-.035:.025+comfort)+(this.coffeeBoost>0?.06:0))));this.object.employeeSim={hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);if(brokenDesk){if(this.character.parent!==this.deskGroup)this.forceDock();this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}this.character.userData.update(time);this.timer-=dt;
  if(this.phase==="working"){if(this.hunger<38&&this.getNeedMachineGroup?.("foodmachine")){this.beginNeed("foodmachine");return;}if(this.thirst<34&&this.getNeedMachineGroup?.("watercooler")){this.beginNeed("watercooler");return;}// Temporary: disable social/relaxation excursions while employee navigation is stabilized.
@@ -2330,11 +2337,11 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  else if(this.phase==="returning"){const p=this.deskGroup.userData.seatLocalPos.clone();this.deskGroup.localToWorld(p);if(this.move(new THREE.Vector3(p.x,0,p.z),dt)){this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.releaseCoffee();this.phase="working";this.timer=150+Math.random()*120;}}
  }
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
- socialStart(){const candidates=currentLayout().filter(o=>o.type==="desk"&&o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);if(!candidates.length||Math.random()>.38)return false;const partner=candidates[Math.floor(Math.random()*candidates.length)],dg=threeFurnitureGroup?.children.find(g=>g.userData.object===partner);if(!dg)return false;this.socialPartner=partner;const p=dg.getWorldPosition(new THREE.Vector3());const here=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(here.x,0,here.z);this.target.set(p.x+.55,0,p.z+.55);this.walkNow();this.phase="socialTo";return true;}
- startSocialReturn(){this.walkNow();this.phase="socialReturning";}
- beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.24:.15,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
- startReturnNeed(){this.walkNow();this.phase="needReturning";}
- startReturn(){this.walkNow();this.phase="returning";}
+ socialStart(){const candidates=currentLayout().filter(o=>o.type==="desk"&&o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);if(!candidates.length||Math.random()>.38)return false;const partner=candidates[Math.floor(Math.random()*candidates.length)],dg=threeFurnitureGroup?.children.find(g=>g.userData.object===partner);if(!dg)return false;this.socialPartner=partner;this._navGoalObject=partner;const p=dg.getWorldPosition(new THREE.Vector3());const here=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(here.x,0,here.z);this.target.set(p.x+.55,0,p.z+.55);this.walkNow();this.phase="socialTo";return true;}
+ startSocialReturn(){this._navGoalObject=null;this.walkNow();this.phase="socialReturning";}
+ beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;this._navGoalObject=machine.userData?.object||null;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.24:.15,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
+ startReturnNeed(){this._navGoalObject=null;this.walkNow();this.phase="needReturning";}
+ startReturn(){this._navGoalObject=null;this.walkNow();this.phase="returning";}
  move(t,dt){
   const pos=this.character.position,dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz);
   this._softPassTimer=Math.max(0,(this._softPassTimer||0)-dt);this._navRetryCooldown=Math.max(0,(this._navRetryCooldown||0)-dt);
@@ -2345,12 +2352,12 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
    if(progress<.05){this._softPassTimer=1.5;this._navPoints=null;this._navTarget=null;this._navStuck=0;}
    this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;
   }
-  if(d<.16){this._navPoints=null;this._navTarget=null;return true;}
+  if(d<.16){this._navPoints=null;this._navTarget=null;this._navGoalObject=null;return true;}
   if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.08||(!this._navPoints&&!this._pathSearch)){
    this._navTarget={x:t.x,z:t.z};this._navPoints=null;
    const step=.20,n=currentGridSize(),max=Math.round(n/step),toKey=(x,z)=>x+","+z;
    const startCell={x:Math.round(pos.x/step),z:Math.round(pos.z/step)},goalCell={x:Math.round(t.x/step),z:Math.round(t.z/step)};
-   const valid=(a,ignoreCharacters=false)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step,ignoreCharacters);
+   const allowObject=this._navGoalObject||null,valid=(a,ignoreCharacters=false)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step,ignoreCharacters,allowObject);
    const nearest=(a)=>{if(valid(a))return a;for(let r=1;r<=Math.min(max,12);r++){let best=null,bd=1e9;for(let z=a.z-r;z<=a.z+r;z++)for(let x=a.x-r;x<=a.x+r;x++){if(Math.abs(x-a.x)+Math.abs(z-a.z)>r||!valid({x,z}))continue;const q=Math.hypot(x-a.x,z-a.z);if(q<bd){bd=q;best={x,z};}}if(best)return best;}return a;};
    const st=nearest(startCell),en=nearest(goalCell);
    this._pathSearch={step,toKey,st,en,dirs:[[1,0],[-1,0],[0,1],[0,-1]],valid,stage:0,open:[],prev:new Map(),cost:new Map([[toKey(st.x,st.z),0]]),closed:new Set(),iterations:0,found:null};
@@ -2385,23 +2392,23 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   while(this._navPoints.length>1&&Math.hypot(this._navPoints[0].x-pos.x,this._navPoints[0].z-pos.z)<.12)this._navPoints.shift();
   const w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);if(wd<.001)return false;
   this.character.lookAt(pos.x+wx,pos.y,pos.z+wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;
-  if(officeCharacterCanMove(this,nx,nz)){this.character.lookAt(nx,pos.y,nz);pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
+  if(officeCharacterCanMove(this,nx,nz,false,this._navGoalObject)){this.character.lookAt(nx,pos.y,nz);pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
   const nearDoorway=currentLayout().some(o=>{if(o.type!=="wall_door")return false;const r=((Number(o.rot)||0)%2+2)%2,e=decorEdgePosition(o);if(r===0)return Math.abs(pos.z-e.z)<.48&&pos.x>=o.x-.18&&pos.x<=o.x+1.18;if(r===1)return Math.abs(pos.x-e.x)<.48&&pos.z>=o.y-.18&&pos.z<=o.y+1.18;return false;});
   // Do not axis-slide or side-yield at a doorway: these fallback moves cause the
   // forward/back oscillation and diagonal jamb collisions. Re-route the centered corridor instead.
   if(nearDoorway){return false;}
-  const canX=officeCharacterCanMove(this,nx,pos.z),canZ=officeCharacterCanMove(this,pos.x,nz);
+  const canX=officeCharacterCanMove(this,nx,pos.z,false,this._navGoalObject),canZ=officeCharacterCanMove(this,pos.x,nz,false,this._navGoalObject);
   if(canX){const mx=nx-pos.x;this.character.lookAt(nx,pos.y,pos.z);pos.x=nx;return false;}if(canZ){const mz=nz-pos.z;this.character.lookAt(pos.x,pos.y,nz);pos.z=nz;return false;}
   // If the obstruction is another NPC, deliberately step aside instead of
   // repeatedly trying the same shared waypoint. Stable per-character side preference.
-  if(officeCharacterCanMove(this,nx,nz,true)){
+  if(officeCharacterCanMove(this,nx,nz,true,this._navGoalObject)){
    const sideSeed=String(this.object.id||employeeKey(this.object)||"npc").split("").reduce((a,c)=>a+c.charCodeAt(0),0);
    const side=(sideSeed%2?1:-1),perpX=-wz/wd,perpZ=wx/wd;
    const candidates=[side,-side];
    for(const sign of candidates){
     const sx=pos.x+perpX*sign*.34,sz=pos.z+perpZ*sign*.34;
-    if(!officeCharacterCanMove(this,sx,sz,true))continue;
-    if(officeCharacterCanMove(this,sx,sz)){
+    if(!officeCharacterCanMove(this,sx,sz,true,this._navGoalObject))continue;
+    if(officeCharacterCanMove(this,sx,sz,false,this._navGoalObject)){
      this._yieldPoint={x:sx,z:sz};this._navPoints=null;this._navTarget=null;
      const sd=Math.hypot(sx-pos.x,sz-pos.z),ss=Math.min(sd,this.speed*dt);
      if(sd>.001){const mx=(sx-pos.x)/sd*ss,mz=(sz-pos.z)/sd*ss;pos.x+=mx;pos.z+=mz;this.character.lookAt(pos.x+mx,pos.y,pos.z+mz);}

@@ -2004,7 +2004,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
   const rightWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xd8d8d5,roughness:.96,metalness:0}));
   const splitTexturedWall=(axis,materials)=>{
    const doorOn=isDoorOn(axis),center=axis==="z"?Number(entrance?.posX??entrance?.x+.5):Number(entrance?.posZ??entrance?.y+.5);
-   const add=(along,len,y,h,extendNegativeEnd=false)=>{if(len<=.005||h<=.005)return;const overlap=extendNegativeEnd?wallThickness/2:0,fullLen=len+overlap,center=along-overlap/2;const geo=axis==="z"?new THREE.BoxGeometry(fullLen,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,fullLen),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
+   const add=(along,len,y,h,extendNegativeEnd=false)=>{if(len<=.005||h<=.005)return;const overlap=extendNegativeEnd?wallThickness:0,fullLen=len+overlap,center=along-overlap/2;const geo=axis==="z"?new THREE.BoxGeometry(fullLen,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,fullLen),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
    if(!doorOn){add(n/2,n,0,wallH,true);return;}
    const half=doorWidth/2,left=Math.max(0,center-half),right=Math.min(n,center+half);
    add(left/2,left,0,wallH,true);add((right+n)/2,n-right,0,wallH);add(center,doorWidth,doorHeight,wallH-doorHeight);

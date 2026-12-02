@@ -1468,28 +1468,95 @@ function attachOfficerAndAlertToSecurityDesk(deskGroup){
  deskGroup.userData.updateCyberAlert=elapsedTime=>{if(!alertGroup.visible)return;const pulse=(Math.sin(elapsedTime*8)+1)*.5;beacon.rotation.y=elapsedTime*3.5;beacon.position.y=Math.sin(elapsedTime*5)*.03;beaconMat.emissiveIntensity=.7+pulse*1.5;alertLight.intensity=.6+pulse*1.6;};
 }
 function createSecurityDeskModel(level=1){
-const lvl=Math.max(1,Math.min(4,Number(level)||1));const group=new THREE.Group();
-const deskDarkMat=new THREE.MeshStandardMaterial({color:[0x57534e,0x1e293b,0x0f172a,0x090d16][lvl-1],roughness:.55,metalness:.25}),deskTrimMat=new THREE.MeshStandardMaterial({color:[0xc8b9a6,0x475569,0x334155,0x1e293b][lvl-1],roughness:.4,metalness:.45}),chromeMat=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:.25,metalness:.8}),chairSeatMat=new THREE.MeshStandardMaterial({color:[0x44403c,0x1e293b,0x0f172a,0x090d16][lvl-1],roughness:.65}),chairAccentMat=new THREE.MeshStandardMaterial({color:[0x3b82f6,0x0ea5e9,0x38bdf8,0x22d3ee][lvl-1],roughness:.5}),ledBlueMat=new THREE.MeshStandardMaterial({color:[0x3b82f6,0x0ea5e9,0x38bdf8,0x22d3ee][lvl-1],emissive:[0x3b82f6,0x0ea5e9,0x38bdf8,0x22d3ee][lvl-1],emissiveIntensity:lvl>=3?.95:.35});
-function createCctvScreenTexture(mode){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle=mode===3?'#071912':'#081426';ctx.fillRect(0,0,128,96);ctx.strokeStyle=mode===3?'#10b981':'#38bdf8';ctx.lineWidth=2;ctx.strokeRect(4,4,120,88);if(mode===3){ctx.beginPath();ctx.arc(64,48,32,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(64,48,16,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#34d399';ctx.fillRect(72,34,5,5);ctx.fillStyle='#ef4444';ctx.fillRect(48,56,5,5);}else{ctx.fillStyle='#1e3a5f';ctx.fillRect(14,24,100,56);ctx.fillStyle='#0f294a';ctx.fillRect(24,38,34,28);ctx.fillRect(70,32,32,34);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(16,14,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e2e8f0';ctx.font='bold 10px monospace';ctx.fillText('CAM-0'+(mode+1),24,17);}const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;}
-const deskW=.8,deskH=.44,deskD=.44,deskZ=-.14,legGeo=new THREE.BoxGeometry(.14,deskH,deskD-.04);
-[-deskW/2+.09,deskW/2-.09].forEach(x=>{const m=new THREE.Mesh(legGeo,deskDarkMat);m.position.set(x,deskH/2,deskZ);m.castShadow=true;m.receiveShadow=true;group.add(m);});
-const back=new THREE.Mesh(new THREE.BoxGeometry(deskW-.16,deskH-.06,.04),deskTrimMat);back.position.set(0,deskH/2,deskZ-deskD/2+.04);group.add(back);
-const topH=.036,top=new THREE.Mesh(new THREE.BoxGeometry(deskW,topH,deskD),deskTrimMat);top.position.set(0,deskH+topH/2,deskZ);top.castShadow=true;top.receiveShadow=true;group.add(top);
-const strip=new THREE.Mesh(new THREE.BoxGeometry(deskW-.04,.012,.012),ledBlueMat);strip.position.set(0,deskH+.01,deskZ+deskD/2+.002);group.add(strip);const surfaceY=deskH+topH;
-const rack=new THREE.Group();rack.position.set(0,surfaceY,deskZ-.09);const post=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.34,12),chromeMat);post.position.set(0,.17,-.03);rack.add(post);const base=new THREE.Mesh(new THREE.BoxGeometry(.16,.014,.12),deskDarkMat);base.position.set(0,.007,-.02);rack.add(base);
-const monW=lvl===1?.30:.25,monH=lvl===1?.22:.16,monD=.045,screenGeo=new THREE.PlaneGeometry(monW-.024,monH-.024);
-const monitorConfigs=lvl===1?[{x:0,y:.11,z:.01,rotY:0,mode:0}]:lvl===2?[{x:-.145,y:.105,z:.01,rotY:.16,mode:0},{x:.145,y:.105,z:.01,rotY:-.16,mode:3}]:lvl===3?[{x:-.145,y:.105,z:.01,rotY:.16,mode:0},{x:.145,y:.105,z:.01,rotY:-.16,mode:1},{x:-.145,y:.285,z:0,rotY:.16,rotX:.08,mode:2},{x:.145,y:.285,z:0,rotY:-.16,rotX:.08,mode:3}]:[{x:-.22,y:.105,z:.02,rotY:.26,mode:0},{x:0,y:.105,z:0,rotY:0,mode:3},{x:.22,y:.105,z:.02,rotY:-.26,mode:1},{x:-.22,y:.285,z:.01,rotY:.26,rotX:.08,mode:2},{x:0,y:.285,z:-.01,rotY:0,rotX:.08,mode:3},{x:.22,y:.285,z:.01,rotY:-.26,rotX:.08,mode:1}];monitorConfigs.forEach(c=>{const mg=new THREE.Group();mg.position.set(c.x,c.y,c.z);mg.rotation.y=c.rotY;if(c.rotX)mg.rotation.x=c.rotX;const bezel=new THREE.Mesh(new THREE.BoxGeometry(lvl===1?.30:(lvl===4?.20:.25),monH,monD),lvl===1?deskTrimMat:deskDarkMat);bezel.castShadow=true;mg.add(bezel);const tex=createCctvScreenTexture(c.mode),sm=new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.7,roughness:.2}),screen=new THREE.Mesh(new THREE.PlaneGeometry(lvl===4?.176:.226,monH-.024),sm);screen.position.z=monD/2+.001;mg.add(screen);rack.add(mg);});group.add(rack);
-const keyboard=new THREE.Mesh(new THREE.BoxGeometry(.24,.012,.085),deskDarkMat);keyboard.position.set(-.04,surfaceY+.006,deskZ+.09);group.add(keyboard);
-const ctrl=new THREE.Mesh(new THREE.BoxGeometry(.14,.022,.10),deskDarkMat);ctrl.position.set(.19,surfaceY+.011,deskZ+.08);group.add(ctrl);const joy=new THREE.Mesh(new THREE.CylinderGeometry(.012,.008,.045,10),chromeMat);joy.position.set(.21,surfaceY+.038,deskZ+.08);group.add(joy);
-[0x22c55e,0x3b82f6,0xef4444].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.014,.008,.014),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.8}));m.position.set(.15+i*.022,surfaceY+.024,deskZ+.055);group.add(m);});
-const dock=new THREE.Mesh(new THREE.BoxGeometry(.06,.03,.06),deskDarkMat);dock.position.set(-.28,surfaceY+.015,deskZ+.07);group.add(dock);const radio=new THREE.Mesh(new THREE.BoxGeometry(.038,.095,.026),deskTrimMat);radio.position.set(-.28,surfaceY+.062,deskZ+.07);group.add(radio);const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.003,.004,.07,6),deskDarkMat);antenna.position.set(-.27,surfaceY+.135,deskZ+.07);group.add(antenna);
-const chair=new THREE.Group();chair.position.set(0,0,.18);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.22,10),chromeMat);hub.position.y=.13;chair.add(hub);
-for(let i=0;i<5;i++){const an=i/5*Math.PI*2,l=new THREE.Mesh(new THREE.BoxGeometry(.024,.02,.16),deskDarkMat);l.position.set(Math.sin(an)*.08,.025,Math.cos(an)*.08);l.rotation.y=an;chair.add(l);}
-const seat=new THREE.Mesh(new THREE.BoxGeometry(.28,.045,.26),chairSeatMat);seat.position.y=.25;seat.castShadow=true;chair.add(seat);const backrest=new THREE.Mesh(new THREE.BoxGeometry(.26,.30,.045),chairSeatMat);backrest.position.set(0,.42,.11);backrest.rotation.x=-.1;backrest.castShadow=true;chair.add(backrest);const stripe=new THREE.Mesh(new THREE.BoxGeometry(.08,.24,.05),chairAccentMat);stripe.position.set(0,.42,.112);stripe.rotation.x=-.1;chair.add(stripe);
-[-.15,.15].forEach(x=>{const sup=new THREE.Mesh(new THREE.BoxGeometry(.02,.11,.02),chromeMat);sup.position.set(x,.30,.02);chair.add(sup);const pad=new THREE.Mesh(new THREE.BoxGeometry(.032,.018,.16),deskDarkMat);pad.position.set(x,.36,.02);chair.add(pad);});group.add(chair);
-const glow=new THREE.PointLight(0x38bdf8,.5,1.2);glow.position.set(0,surfaceY+.18,deskZ+.06);group.add(glow);
-attachOfficerAndAlertToSecurityDesk(group);group.userData.level=lvl;if(lvl>=3){for(let n=0;n<lvl;n++){const panel=new THREE.Mesh(new THREE.BoxGeometry(.1,.055,.012),ledBlueMat);panel.position.set(-.28+n*.14,surfaceY+.025,deskZ+.18);group.add(panel);}}
-const box=new THREE.Box3().setFromObject(group),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());group.children.forEach(child=>{child.position.x-=center.x;child.position.z-=center.z;child.position.y-=box.min.y;});if(group.userData.character)group.userData.seatLocalPos.copy(group.userData.character.position);const maxHoriz=Math.max(size.x,size.z);if(maxHoriz>.85)group.scale.setScalar(.85/maxHoriz);return group;
+ const lvl=Math.max(1,Math.min(4,Number(level)||1)),group=new THREE.Group();
+ const metal=new THREE.MeshStandardMaterial({color:0x171d27,roughness:.34,metalness:.78}),deskMat=new THREE.MeshStandardMaterial({color:0x242c38,roughness:.43,metalness:.42}),fabric=new THREE.MeshStandardMaterial({color:[0x252b36,0x202a38,0x172b3b,0x111f30][lvl-1],roughness:.82}),cyan=new THREE.MeshStandardMaterial({color:0x00dff2,emissive:0x00bcd4,emissiveIntensity:lvl>=3?1.15:.55,roughness:.35,metalness:.25}),red=new THREE.MeshStandardMaterial({color:0xf43f5e,emissive:0xbe123c,emissiveIntensity:.9,roughness:.35}),screenMat=new THREE.MeshStandardMaterial({color:0x07111d,roughness:.2,metalness:.28,emissive:0x061b2b,emissiveIntensity:.55}),chrome=new THREE.MeshStandardMaterial({color:0x9aa9b8,roughness:.24,metalness:.82}),rubber=new THREE.MeshStandardMaterial({color:0x090d14,roughness:.92});
+ const add=(parent,geometry,material,x,y,z,cast=true)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;};
+ const box=(parent,w,h,d,material,x,y,z)=>add(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);
+ const cyl=(parent,rt,rb,h,material,x,y,z,segments=16)=>add(parent,new THREE.CylinderGeometry(rt,rb,h,segments),material,x,y,z);
+ // Компактная подложка точно в пределах одной клетки.
+ const baseMat=new THREE.MeshStandardMaterial({color:0x111923,roughness:.92});
+ box(group,.96,.012,.96,baseMat,0,.006,0);
+ // Стол: широкая задняя секция и скруглённая передняя кромка.
+ const topShape=new THREE.Shape();topShape.moveTo(-.45,-.23);topShape.lineTo(.45,-.23);topShape.lineTo(.45,.10);topShape.quadraticCurveTo(.45,.16,.38,.16);topShape.lineTo(-.34,.16);topShape.quadraticCurveTo(-.45,.16,-.45,.05);topShape.closePath();
+ const topGeo=new THREE.ExtrudeGeometry(topShape,{depth:.03,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.006,bevelThickness:.004});
+ const top=add(group,topGeo,deskMat,0,.39,-.17,false);top.rotation.x=-Math.PI/2;top.castShadow=true;top.receiveShadow=true;
+ // Высота рабочей поверхности — ровно 0.42.
+ box(group,.86,.009,.012,cyan,0,.405,-.012);
+ // Металлические опоры и кабель-канал.
+ [-.385,.385].forEach(x=>{box(group,.042,.39,.042,metal,x,.195,-.17);box(group,.13,.022,.34,metal,x,.025,-.17);});
+ box(group,.68,.035,.045,metal,0,.345,-.31);
+ // Системный блок под правой частью стола.
+ box(group,.145,.265,.255,metal,.285,.178,-.16);
+ box(group,.008,.205,.19,screenMat,.211,.18,-.16);
+ for(let i=0;i<3;i++){const fan=add(group,new THREE.TorusGeometry(.035,.004,7,20),i===1?red:cyan,.205,.115+i*.062,-.16);fan.rotation.y=Math.PI/2;}
+ // Кронштейн трёхмониторной дуги.
+ cyl(group,.018,.024,.18,metal,0,.505,-.345);
+ box(group,.58,.018,.045,metal,0,.59,-.34);
+ // Экранная текстура с картой сети, телеметрией и графиками угроз.
+ const makeScreenTexture=(index)=>{
+  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=160;const c=canvas.getContext("2d");
+  c.fillStyle="#06111e";c.fillRect(0,0,256,160);c.strokeStyle="#123348";c.lineWidth=1;
+  for(let x=12;x<256;x+=24){c.beginPath();c.moveTo(x,8);c.lineTo(x,152);c.stroke();}
+  for(let y=12;y<160;y+=22){c.beginPath();c.moveTo(8,y);c.lineTo(248,y);c.stroke();}
+  c.fillStyle=index===1?"#fb4768":"#23d6e8";c.font="bold 13px monospace";c.fillText(["THREAT MAP","NETWORK SOC","LIVE TRAFFIC"][index],12,18);
+  if(index===1){c.strokeStyle="#fb4768";c.beginPath();c.arc(128,88,48,0,Math.PI*2);c.stroke();c.beginPath();c.arc(128,88,28,0,Math.PI*2);c.stroke();c.strokeStyle="#25d9e8";c.beginPath();c.moveTo(128,40);c.lineTo(128,136);c.moveTo(80,88);c.lineTo(176,88);c.stroke();for(const [x,y] of [[151,68],[99,104],[166,112],[115,57]]){c.fillStyle="#fb4768";c.fillRect(x-3,y-3,6,6);}}
+  else{c.strokeStyle=index===0?"#27d9e8":"#fb4768";c.lineWidth=2;c.beginPath();for(let x=12;x<244;x+=8){const y=108-Math.sin(x*.055+index)*19-Math.sin(x*.13)*9;if(x===12)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();for(let i=0;i<5;i++){c.fillStyle=i===3?"#fb4768":"#1d91b5";c.fillRect(14+i*43,128-(i%3)*12,24,18+(i%3)*12);}}
+  c.fillStyle="#8bb4c7";c.font="10px monospace";c.fillText("SOC / NODE 0"+(index+1)+"  •  ENCRYPTED",12,150);
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+ };
+ const addCurvedMonitor=(x,y,z,width,angle,index)=>{
+  const monitor=new THREE.Group();monitor.position.set(x,y,z);monitor.rotation.y=angle;group.add(monitor);
+  const height=.175,segments=18,curve=.42,radius=width/curve,positions=[],uvs=[],indices=[];
+  for(let row=0;row<2;row++)for(let col=0;col<=segments;col++){const u=col/segments,theta=(u-.5)*curve,px=Math.sin(theta)*radius, pz=radius*(1-Math.cos(theta));positions.push(px,(row-.5)*height,pz);uvs.push(u,row);}
+  for(let col=0;col<segments;col++){const a=col,b=col+1,c=segments+1+col,d=c+1;indices.push(a,c,b,b,c,d);}
+  const screenGeo=new THREE.BufferGeometry();screenGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));screenGeo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));screenGeo.setIndex(indices);screenGeo.computeVertexNormals();
+  const tex=makeScreenTexture(index),screenMaterial=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.72,roughness:.22,metalness:.08,side:THREE.DoubleSide});
+  const screen=add(monitor,screenGeo,screenMaterial,0,0,.012,false);screen.castShadow=false;screen.receiveShadow=true;
+  // Тёмная изогнутая задняя панель и металлическая рамка по периметру.
+  const back=box(monitor,width+.025,height+.025,.018,metal,0,0,-.004);back.castShadow=true;
+  const edgeMat=index===1?red:cyan;
+  const curvePoints=(yy)=>{const pts=[];for(let i=0;i<=segments;i++){const th=(i/segments-.5)*curve;pts.push(new THREE.Vector3(Math.sin(th)*radius,yy,radius*(1-Math.cos(th))+.014));}return pts;};
+  [curvePoints(-height/2),curvePoints(height/2)].forEach(pts=>{const rail=add(monitor,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),segments,.0025,5,false),edgeMat,0,0,0,false);rail.castShadow=false;});
+  [-width/2,width/2].forEach(px=>{const rail=add(monitor,new THREE.BoxGeometry(.004,height,.004),metal,px,0,.014,false);rail.castShadow=false;});
+  cyl(monitor,.008,.008,.035,metal,0,-height/2-.022,0,10);
+ };
+ addCurvedMonitor(0,.705,-.345,.30,0,1);
+ addCurvedMonitor(-.265,.685,-.315,.27,.34,0);
+ addCurvedMonitor(.265,.685,-.315,.27,-.34,2);
+ // Клавиатура с отдельными клавишами.
+ box(group,.245,.012,.075,metal,-.045,.423,-.045);
+ for(let r=0;r<3;r++)for(let c=0;c<12;c++)box(group,.013,.003,.012,(c%5===0&&r===0)?red:cyan,-.15+c*.019,.431,-.069+r*.019);
+ box(group,.045,.014,.072,metal,.17,.424,-.045);
+ const mouseLed=add(group,new THREE.BoxGeometry(.003,.002,.025),cyan,.17,.433,-.045,false);mouseLed.castShadow=false;
+ // Мини-голографический радар на левом краю столешницы.
+ cyl(group,.048,.055,.018,metal,-.345,.426,-.045);
+ const holo=new THREE.Group();holo.position.set(-.345,.45,-.045);group.add(holo);
+ const holoMat=new THREE.MeshBasicMaterial({color:0x00efff,wireframe:true});
+ add(holo,new THREE.IcosahedronGeometry(.034,1),holoMat,0,.045,0,false);
+ [ .025,.045 ].forEach(r=>{const ring=add(holo,new THREE.TorusGeometry(r,.0018,6,28),cyan,0,.045,0,false);ring.rotation.x=Math.PI/2;ring.castShadow=false;});
+ const sweep=add(holo,new THREE.BoxGeometry(.002,.002,.08),red,0,.045,0,false);sweep.castShadow=false;
+ // Эргономичное кресло — ниже уровня мониторов, под рост игрового персонажа 0.68.
+ const chair=new THREE.Group();chair.position.set(0,0,.285);chair.rotation.y=Math.PI;group.add(chair);
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=box(chair,.022,.018,.17,metal,Math.sin(a)*.075,.026,Math.cos(a)*.075);leg.rotation.y=a;const wheel=add(chair,new THREE.CylinderGeometry(.017,.017,.032,12),rubber,Math.sin(a)*.145,.018,Math.cos(a)*.145);wheel.rotation.z=Math.PI/2;}
+ cyl(chair,.021,.024,.16,chrome,0,.115,0);
+ box(chair,.27,.045,.245,fabric,0,.215,0);
+ box(chair,.25,.31,.05,fabric,0,.405,.105,[-.10,0,0]);
+ box(chair,.052,.25,.008,red,0,.405,.134,[-.10,0,0]);
+ [-1,1].forEach(side=>{box(chair,.018,.10,.018,chrome,side*.145,.29,.015);box(chair,.035,.018,.15,metal,side*.15,.345,.015);box(chair,.009,.22,.009,cyan,side*.128,.41,.13);});
+ // Оператор сохраняет существующую механику поведения и посадки.
+ attachOfficerAndAlertToSecurityDesk(group);
+ group.userData.level=lvl;
+ // Сигнальный маяк встроен в верхний предел габарита (не выше 0.88).
+ const alertGroup=group.children.find(c=>c.position?.y===.86&&c.children?.some(m=>m.isOctahedronGeometry))||null;
+ if(alertGroup)alertGroup.position.y=.86;
+ // Нормализация по центру клетки и нижней плоскости без изменения footprint.
+ const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3()),minY=bounds.min.y;
+ group.children.forEach(child=>{child.position.x-=center.x;child.position.z-=center.z;child.position.y-=minY;});
+ if(group.userData.character){group.userData.seatLocalPos.copy(group.userData.character.position);group.userData.seatLocalPos.multiply(group.scale);}
+ const normalized=new THREE.Box3().setFromObject(group),height=normalized.max.y-normalized.min.y;
+ if(height>.90){const factor=.90/height;group.scale.setScalar(factor);if(group.userData.seatLocalPos)group.userData.seatLocalPos.multiplyScalar(factor);}
+ group.userData.footprint={width:1,depth:1};group.userData.heightLimit=.90;
+ return group;
 }
 function createSecurity(parent,o){const g=createSecurityDeskModel(o.level||1);parent.add(g);g.position.set(o.x+.5,0,o.y+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createWorker3D(parent,desk){

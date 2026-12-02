@@ -2258,8 +2258,8 @@ function createInvestmentTerminal(){
 function createTradingTerminal(){
  const g=new THREE.Group();g.name="TradingTerminal";
  const M=(color,roughness=.42,metalness=.5,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const desk=M(0x242c38,.43,.42),graphite=M(0x171d27,.36,.78),metal=M(0x9aa9b8,.26,.82),dark=M(0x090d14,.78,.18),leather=M(0x202a38,.72,.08),screen=M(0x07111d,.2,.28,{emissive:0x061b2b,emissiveIntensity:.6});
- const green=new THREE.MeshBasicMaterial({color:0x00e676}),red=new THREE.MeshBasicMaterial({color:0xf43f5e}),cyan=new THREE.MeshBasicMaterial({color:0x00dff2}),muted=new THREE.MeshBasicMaterial({color:0x527084}),white=new THREE.MeshBasicMaterial({color:0xc4d4df});
+ const desk=M(0xf1f4f7,.43,.42),graphite=M(0xcbd3dc,.36,.78),metal=M(0x8795a3,.26,.82),dark=M(0x303b48,.78,.18),leather=M(0xe4e9ef,.72,.08),screen=M(0xf8fbff,.2,.28,{emissive:0xdceaf4,emissiveIntensity:.6});
+ const green=new THREE.MeshBasicMaterial({color:0x16a36a}),red=new THREE.MeshBasicMaterial({color:0xe34b59}),cyan=new THREE.MeshBasicMaterial({color:0x269fc1}),muted=new THREE.MeshBasicMaterial({color:0xa8bac9}),white=new THREE.MeshBasicMaterial({color:0x34495e});
  const box=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
  const cyl=(p,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
  const plane=(p,w,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);p.add(q);return q;};

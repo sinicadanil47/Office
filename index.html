@@ -1561,7 +1561,7 @@ function createCyberSecurityCenter(){
  [ .025,.045 ].forEach(r=>{const ring=add(holo,new THREE.TorusGeometry(r,.0018,6,28),cyan,0,.045,0,false);ring.rotation.x=Math.PI/2;ring.castShadow=false;});
  const sweep=add(holo,new THREE.BoxGeometry(.002,.002,.08),red,0,.045,0,false);sweep.castShadow=false;
  // Эргономичное кресло — ниже уровня мониторов, под рост игрового персонажа 0.68.
- const chair=new THREE.Group();chair.position.set(0,0,.285);chair.rotation.y=Math.PI;group.add(chair);
+ const chair=new THREE.Group();chair.position.set(0,0,.285);chair.rotation.y=0;group.add(chair);
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=box(chair,.022,.018,.17,metal,Math.sin(a)*.075,.026,Math.cos(a)*.075);leg.rotation.y=a;const wheel=add(chair,new THREE.CylinderGeometry(.017,.017,.032,12),rubber,Math.sin(a)*.145,.018,Math.cos(a)*.145);wheel.rotation.z=Math.PI/2;}
  cyl(chair,.021,.024,.16,chrome,0,.115,0);
  box(chair,.27,.045,.245,fabric,0,.215,0);

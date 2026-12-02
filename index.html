@@ -748,7 +748,7 @@ const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 const threeRoot=new THREE.Group();threeScene.add(threeRoot);
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
-function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup)basementEarthGroup.visible=true;}
+function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup){basementEarthGroup.visible=true;basementEarthGroup.children.forEach(child=>{if(child.userData?.basementNature)child.visible=true;});}}
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||floorTier!==0||state.viewing)return;
  // Keep the original basement soil visible. Upper-floor preview adds only the outward continuation of that terrain.

@@ -1549,7 +1549,7 @@ function createWorker3D(parent,desk){
  return g;
 }
 const FLOOR_ATMOSPHERES=[
- {bg:"linear-gradient(180deg,#111820 0%,#202a34 42%,#0c1118 100%)",fog:0x111820,near:13,far:48,ambient:0x9aa9b8,ambientI:.52,key:0xb3c7d8,keyI:1.15,fill:0x566b80,fillI:.28},
+ {bg:"linear-gradient(180deg,#263746 0%,#3b4b57 42%,#202a34 100%)",fog:0x263746,near:16,far:58,ambient:0xd5e1eb,ambientI:.88,key:0xffe5c4,keyI:1.45,fill:0xa8c9e6,fillI:.62},
  {bg:"linear-gradient(180deg,#83b9d4 0%,#b9d6d8 43%,#f1d3a7 100%)",fog:0x9bbbc9,near:34,far:105,ambient:0xfff0d9,ambientI:.92,key:0xffe0ad,keyI:2.25,fill:0x9bdcff,fillI:.82},
  {bg:"linear-gradient(180deg,#17264b 0%,#5b5272 47%,#e6a174 100%)",fog:0x987184,near:38,far:112,ambient:0xffc6a1,ambientI:.74,key:0xffb978,keyI:2.05,fill:0x879bd5,fillI:.62},
  {bg:"linear-gradient(180deg,#080f2c 0%,#17264c 58%,#26385b 100%)",fog:0x17234a,near:42,far:132,ambient:0x9aa9e2,ambientI:.62,key:0x6ce5df,keyI:1.7,fill:0x766dff,fillI:.72},
@@ -1635,7 +1635,7 @@ function updateThreeAtmosphere(now){
  threeScene.fog.color.copy(a.fog).lerp(b.fog,e);threeScene.fog.near=a.near+(b.near-a.near)*e;threeScene.fog.far=a.far+(b.far-a.far)*e;
  threeAmbientLight.color.copy(a.ambient).lerp(b.ambient,e);threeAmbientLight.intensity=a.ambientI+(b.ambientI-a.ambientI)*e;
  keyLight.color.copy(a.key).lerp(b.key,e);keyLight.intensity=a.keyI+(b.keyI-a.keyI)*e;
- fillLight.color.copy(a.fill).lerp(b.fill,e);fillLight.intensity=a.fillI+(b.fillI-a.fillI)*e;threeHemisphereLight.intensity=.38+(b.ambientI-.6)*.13;
+ fillLight.color.copy(a.fill).lerp(b.fill,e);fillLight.intensity=a.fillI+(b.fillI-a.fillI)*e;threeHemisphereLight.intensity=.52+(b.ambientI-.6)*.22;
  if(k>=1)threeAtmosphereTransition=null;
 }
 function disposeThreeTree(root){if(!root)return;root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m.map&&!Object.values(basementTextureCache||{}).includes(m.map))m.map.dispose();m.dispose();});}});}
@@ -2011,8 +2011,8 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
   };
   splitTexturedWall("z",leftWallMat);splitTexturedWall("x",rightWallMat);
   threeFloorGroup.userData.basementWalls={entranceOpening:!!entrance};
-  const lampGlow=new THREE.PointLight(0xffbd73,1.15,5.2,2);lampGlow.position.set(.12,2.15,n*.72);threeFloorGroup.add(lampGlow);
-  const windowGlow=new THREE.PointLight(0xffd4a0,.72,4.2,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
+  const lampGlow=new THREE.PointLight(0xffd19a,1.55,5.8,2);lampGlow.position.set(.12,2.15,n*.72);threeFloorGroup.add(lampGlow);
+  const windowGlow=new THREE.PointLight(0xffe2bf,.95,4.8,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
   applyBasementTextures();
   // Underground cutaway is exclusive to the basement and aligned to the two rear wall exteriors.
   const basementEarth=createBasementEarthCutaway(n,n,wallH);basementEarth.name="BasementEarthCutaway";threeFloorGroup.userData.basementEarth=basementEarth;threeFloorGroup.add(basementEarth);

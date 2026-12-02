@@ -2255,7 +2255,107 @@ function createInvestmentTerminal(){
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return g;
 }
+function createTradingTerminal(){
+ const g=new THREE.Group();g.name="TradingTerminal";
+ const M=(color,roughness=.42,metalness=.5,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const desk=M(0x242c38,.43,.42),graphite=M(0x171d27,.36,.78),metal=M(0x9aa9b8,.26,.82),dark=M(0x090d14,.78,.18),leather=M(0x202a38,.72,.08),screen=M(0x07111d,.2,.28,{emissive:0x061b2b,emissiveIntensity:.6});
+ const green=new THREE.MeshBasicMaterial({color:0x00e676}),red=new THREE.MeshBasicMaterial({color:0xf43f5e}),cyan=new THREE.MeshBasicMaterial({color:0x00dff2}),muted=new THREE.MeshBasicMaterial({color:0x527084}),white=new THREE.MeshBasicMaterial({color:0xc4d4df});
+ const box=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const cyl=(p,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const plane=(p,w,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);p.add(q);return q;};
+ // Trader desk: 0.94 × 0.50 m; worktop surface at 0.42 m.
+ box(g,.94,.032,.50,0,.404,-.18,desk);
+ box(g,.95,.009,.51,0,.383,-.18,graphite);
+ box(g,.74,.075,.018,0,.333,.073,graphite);
+ // Height-adjustable twin steel pedestals and stabilizing feet.
+ for(const x of [-.39,.39]){
+  box(g,.052,.285,.39,x,.185,-.18,graphite);
+  box(g,.034,.115,.34,x,.385,-.18,metal);
+  box(g,.075,.022,.43,x,.022,-.18,dark);
+  box(g,.065,.018,.12,x,.332,-.18,dark);
+ }
+ box(g,.70,.025,.045,0,.355,-.18,graphite);
+ // Heavy monitor arm: desk clamp, mast, crossbar and four articulated mounts.
+ box(g,.18,.018,.13,0,.428,-.365,dark);
+ box(g,.12,.045,.10,0,.455,-.365,metal);
+ cyl(g,.025,.03,.30,0,.615,-.365,graphite);
+ box(g,.045,.19,.045,0,.70,-.365,metal);
+ box(g,.76,.032,.035,0,.665,-.365,graphite);
+ box(g,.76,.022,.025,0,.755,-.365,metal);
+ for(const x of [-.19,.19])box(g,.035,.15,.035,x,.71,-.365,graphite);
+ // Four individually framed displays in a 2 × 2 matrix.
+ const positions=[[-.185,.56,.12],[.185,.56,-.12],[-.185,.74,.12],[.185,.74,-.12]];
+ positions.forEach((v,index)=>{
+  const mon=new THREE.Group();
+  box(mon,.35,.17,.022,0,0,0,graphite);
+  box(mon,.337,.157,.004,0,0,.012,dark);
+  plane(mon,.327,.147,0,0,.014,screen);
+  // Fine chart grid.
+  for(let n=0;n<4;n++)plane(mon,.30,.0015,0,-.045+n*.025,.015,muted);
+  // Candlesticks: green/red bodies and separate wicks.
+  for(let c=0;c<9;c++){
+   const up=(c+index)%2===0,mat=up?green:red,x=-.126+c*.031;
+   const h=.019+((c*17+index*7)%5)*.008,y=((c*13+index*5)%5-2)*.012;
+   plane(mon,.014,h,x,y,.016,mat);
+   plane(mon,.002,h+.012,x,y,.0165,mat);
+  }
+  plane(mon,.30,.006,0,.067,.015,cyan);
+  for(let n=0;n<4;n++)plane(mon,.038,.003,-.105+n*.068,-.067,.015,n%2?white:green);
+  mon.position.set(v[0],v[1],-.30);mon.rotation.y=v[2];g.add(mon);
+  // Articulated rear support arm links each display to the crossbar.
+  box(g,.025,.035,.10,v[0],v[1],-.405,metal);
+ });
+ // Trading keyboard with individual keys and dedicated BUY / SELL clusters.
+ const kb=new THREE.Group();box(kb,.31,.014,.112,0,0,0,dark);
+ for(let row=0;row<3;row++)for(let col=0;col<10;col++)
+  box(kb,.021,.006,.021,-.132+col*.029,.010,-.034+row*.031,(row===0&&col%4===0)?cyan:metal);
+ box(kb,.060,.008,.035,-.075,.012,.044,green);
+ box(kb,.060,.008,.035,-.005,.012,.044,red);
+ box(kb,.045,.008,.035,.075,.012,.044,cyan);
+ kb.position.set(-.025,.426,-.045);g.add(kb);
+ // Mouse and compact wrist rest.
+ box(g,.043,.018,.066,.205,.429,-.045,dark);
+ box(g,.003,.006,.018,.205,.44,-.052,metal);
+ box(g,.19,.012,.045,-.025,.425,.045,leather);
+ // Direct-line IP phone with handset, display, line keys and coiled lead.
+ const phone=new THREE.Group();
+ box(phone,.15,.026,.15,0,0,0,graphite);
+ box(phone,.112,.006,.061,0,.016,-.025,screen);
+ for(let n=0;n<6;n++)box(phone,.018,.006,.018,-.045+(n%3)*.045,.017,.043+Math.floor(n/3)*.026,n%2?green:red);
+ box(phone,.035,.022,.13,0,.045,-.075,leather);
+ for(const z of [-.14,-.01])cyl(phone,.021,.021,.018,0,.045,z,dark);
+ phone.position.set(-.335,.435,-.055);phone.rotation.y=.25;g.add(phone);
+ // World market clock strip: three illuminated time-zone windows.
+ const clock=new THREE.Group();box(clock,.17,.052,.038,0,0,0,graphite);
+ for(let n=0;n<3;n++){
+  box(clock,.046,.032,.004,-.052+n*.052,0,.021,screen);
+  box(clock,.026,.003,.003,-.052+n*.052,.008,.024,n===1?cyan:green);
+  box(clock,.018,.002,.003,-.052+n*.052,-.008,.024,white);
+ }
+ clock.position.set(.345,.444,-.055);clock.rotation.y=-.35;g.add(clock);
+ // Executive leather chair with five-star base, casters, gas lift and armrests.
+ const chair=new THREE.Group();chair.position.set(0,0,.22);chair.rotation.y=Math.PI+.08;
+ for(let n=0;n<5;n++){
+  const a=n*Math.PI*2/5;
+  const spoke=box(chair,.025,.018,.19,Math.sin(a)*.075,.027,Math.cos(a)*.075,metal);spoke.rotation.y=a;
+  const wheel=cyl(chair,.018,.018,.025,Math.sin(a)*.16,.018,Math.cos(a)*.16,dark);wheel.rotation.z=Math.PI/2;
+ }
+ cyl(chair,.022,.022,.17,0,.12,0,metal);
+ box(chair,.30,.052,.27,0,.22,0,leather);
+ box(chair,.27,.018,.235,0,.255,0,leather);
+ const back=box(chair,.28,.35,.06,0,.425,-.115,leather);back.rotation.x=-.10;
+ const inset=box(chair,.205,.235,.008,0,.43,-.081,graphite);inset.rotation.x=-.10;
+ for(const x of [-.16,.16]){
+  box(chair,.032,.12,.17,x,.29,-.015,graphite);
+  box(chair,.045,.022,.18,x,.355,-.015,leather);
+ }
+ g.add(chair);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ g.userData.maxHeight=.84;g.userData.footprint={width:.95,depth:.86};g.userData.branchModel="trade_terminal";
+ return g;
+}
 function createBusinessBranchPrototype(kind){
+ if(kind==="trade_terminal")return createTradingTerminal();
  if(kind==="invest_terminal")return createInvestmentTerminal();
  const g=new THREE.Group(),M=(c,r=.5,m=.25,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e}),dark=M(0x172333,.55,.3),metal=M(0x8096a8,.3,.7),wood=M(0x76543b,.6,.1),cyan=M(0x28c7df,.2,.2,{emissive:0x0b6c85,emissiveIntensity:.5}),violet=M(0x8b5cf6,.22,.15,{emissive:0x4c1d95,emissiveIntensity:.45}),green=M(0x22c55e,.22,.15,{emissive:0x166534,emissiveIntensity:.5}),gold=M(0xf5b942,.25,.65,{emissive:0x8a580c,emissiveIntensity:.35}),white=M(0xe8edf3,.5,.12),black=M(0x0b111b,.3,.3);
  const B=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};

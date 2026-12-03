@@ -2483,7 +2483,7 @@ function createInvestmentTerminalStand(){
  const T=(p,pts,r,m)=>add(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,r,6,false),m,0,0,0,false);
  const R=(p,r,t,x,y,z,m)=>add(p,new THREE.TorusGeometry(r,t,8,48),m,x,y,z,false);
  // Octagonal floating plinth with layered brass inlay and fasteners.
- const foot=new THREE.Group();foot.position.z=-.105;root.add(foot);
+ const foot=new THREE.Group();foot.position.z=-.045;root.add(foot);
  const base=C(foot,.432,.452,.032,0,.018,0,obsidian,8);base.rotation.y=Math.PI/8;
  const band=C(foot,.437,.437,.009,0,.034,0,brass,8);band.rotation.y=Math.PI/8;
  const top=C(foot,.414,.432,.018,0,.047,0,graphite,8);top.rotation.y=Math.PI/8;
@@ -2538,10 +2538,10 @@ function createInvestmentTerminalStand(){
  const roi=add(display,new THREE.RingGeometry(.026,.034,36),green,.177,.015,.015,false);
  add(display,new THREE.CircleGeometry(.019,32),new THREE.MeshBasicMaterial({color:0x0b382c}),.177,.015,.016,false);
  // Holographic projector crown, levitating asset crystal and orbital data nodes.
- const crown=new THREE.Group();crown.position.set(0,.805,-.205);body.add(crown);
+ const crown=new THREE.Group();crown.position.set(0,.775,-.205);body.add(crown);
  C(crown,.085,.098,.026,0,0,0,brass,40);C(crown,.059,.071,.012,0,.018,0,obsidian,40);R(crown,.073,.003,0,.032,0,cyan);
  for(let i=0;i<6;i++){const a=i*Math.PI/3;C(crown,.006,.006,.018,Math.cos(a)*.066,.037,Math.sin(a)*.066,gold,10);}
- const holo=new THREE.Group();holo.position.y=.075;crown.add(holo);
+ const holo=new THREE.Group();holo.position.y=.07;crown.add(holo);
  const crystal=add(holo,new THREE.IcosahedronGeometry(.047,1),new THREE.MeshBasicMaterial({color:0xffd166,wireframe:true}),0,0,0,false);crystal.scale.set(.86,1.3,.86);
  const core=add(holo,new THREE.OctahedronGeometry(.021,0),cyan,0,0,0,false),halo=R(holo,.082,.003,0,0,0,cyan),orbit=R(holo,.058,.002,0,0,0,amber);halo.rotation.x=Math.PI/2;orbit.rotation.set(.85,0,.55);
  const beam=add(holo,new THREE.CylinderGeometry(.018,.075,.12,24,1,true),new THREE.MeshBasicMaterial({color:0x1acfff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}),0,-.045,0,false);

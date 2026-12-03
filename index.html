@@ -1079,32 +1079,70 @@ function createFilmStudio2x1(){
 function createAgencyContractHub2x1(){
  const g=new THREE.Group();
  const mat=(color,roughness=.5,metalness=.2,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const dark=mat(0x111d2b,.48,.38),frame=mat(0x6f8498,.3,.78),gold=mat(0xd6a64f,.32,.65),wood=mat(0x76513a,.52,.18),leather=mat(0x263b50,.72,.08),white=mat(0xe8eef5,.38,.12),glass=mat(0x071827,.16,.28,{emissive:0x073b59,emissiveIntensity:.7}),cyan=mat(0x38d7e8,.2,.16,{emissive:0x0b8298,emissiveIntensity:.9}),green=mat(0x35d399,.2,.12,{emissive:0x08734e,emissiveIntensity:.65}),amber=mat(0xf4b84a,.24,.15,{emissive:0x805016,emissiveIntensity:.45});
- const box=(x,y,z,w,h,d,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
- const cyl=(x,y,z,rt,rb,h,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
- // Executive presentation wall with a live contract dashboard.
- box(0,.69,-.39,.94,.88,.045,dark);box(0,.69,-.36,.84,.72,.018,frame);box(0,.69,-.345,.79,.66,.012,glass);
- box(-.22,.84,-.335,.34,.018,.012,cyan);box(-.22,.78,-.335,.22,.012,.012,white);box(-.22,.73,-.335,.29,.012,.012,white);
- box(.19,.83,-.335,.27,.22,.012,dark);box(.19,.83,-.325,.22,.17,.01,green);
- for(let i=0;i<4;i++)box(.12+i*.045,.77,-.315,.018,.055+(i%2)*.035,.012,i===3?amber:cyan);
- box(-.34,.49,-.326,.13,.025,.014,amber);box(.34,.49,-.326,.13,.025,.014,green);
- // Conference table, metal edge and illuminated central contract strip.
- box(0,.43,.075,.82,.065,.37,wood);box(0,.392,.075,.85,.018,.39,gold);
- box(0,.477,.075,.52,.012,.09,dark);box(0,.486,.075,.43,.008,.055,glass);
- box(-.17,.493,.075,.1,.006,.035,cyan);box(.02,.493,.075,.1,.006,.035,amber);box(.18,.493,.075,.1,.006,.035,green);
- [-.35,.35].forEach(x=>[-.06,.21].forEach(z=>box(x,.205,z,.035,.37,.035,frame)));
- // Two upholstered executive chairs, aligned with the workplace seat slots.
- [-.24,.24].forEach(x=>{
-  cyl(x,.245,.36,.105,.115,.045,frame);box(x,.29,.36,.18,.055,.17,leather);
-  box(x,.49,.445,.18,.36,.055,leather);box(x,.49,.414,.145,.25,.012,frame);
-  [-.07,.07].forEach(dx=>{box(x+dx,.13,.36,.018,.23,.018,frame);box(x+dx,.025,.36,.09,.025,.09,dark);});
-  box(x,.33,.275,.16,.025,.035,gold);
+ const navy=mat(0x101d2d,.52,.32),panel=mat(0x1d3044,.42,.42),edge=mat(0x71899e,.28,.78),black=mat(0x07121e,.22,.35),glass=mat(0x09283c,.16,.3,{emissive:0x07506b,emissiveIntensity:.75}),cyan=mat(0x39dff2,.2,.22,{emissive:0x087d9a,emissiveIntensity:1}),blue=mat(0x438cff,.24,.18,{emissive:0x174eaa,emissiveIntensity:.65}),green=mat(0x49d6a0,.22,.16,{emissive:0x08784e,emissiveIntensity:.7}),amber=mat(0xffbd59,.24,.18,{emissive:0x89501a,emissiveIntensity:.55}),white=mat(0xe4edf5,.38,.12),paper=mat(0xd8d5c9,.82,.02),seat=mat(0x263e55,.68,.08),red=mat(0xe56c68,.25,.12,{emissive:0x7d201e,emissiveIntensity:.45});
+ const box=(x,y,z,w,h,d,m,rx=0,ry=0,rz=0)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
+ const cyl=(x,y,z,rt,rb,h,m,segments=16)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
+ const sphere=(x,y,z,r,m,scale=[1,1,1])=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);q.position.set(x,y,z);q.scale.set(...scale);q.castShadow=true;g.add(q);return q;};
+ const line=(a,b,r,m)=>{const d=new THREE.Vector3().subVectors(b,a),q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),m);q.position.copy(a).add(b).multiplyScalar(.5);q.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());q.castShadow=true;g.add(q);return q;};
+ // Low technical plinth with illuminated perimeter and recessed floor panels.
+ box(0,.035,.02,1.02,.07,.78,navy);box(0,.075,.02,.98,.018,.74,edge);
+ box(0,.088,.02,.94,.012,.70,black);
+ for(let i=0;i<8;i++){const x=-.42+i*.12;box(x,.098,-.30,.075,.008,.018,i%2?blue:cyan);}
+ // Three independent panoramic displays form a command wall rather than a single presentation board.
+ box(0,.83,-.405,1.02,.58,.055,navy);
+ [-.33,0,.33].forEach((x,i)=>{
+  box(x,.84,-.37,.30,.48,.025,edge);box(x,.84,-.352,.276,.45,.012,black);
+  box(x,.99,-.342,.21,.012,.008,i===1?amber:cyan);
+  box(x,.91,-.342,.22,.012,.008,white);
+  for(let k=0;k<4;k++)box(x-.075+k*.05,.75,-.34,.025,.055+(k%2)*.07,k===3?green:(i===1?amber:blue));
+  for(let k=0;k<3;k++)box(x-.065+k*.065,.66,-.34,.045,.012,.008,k===1?green:cyan);
  });
- // Side credenza and a physical contract dossier stack.
- box(.42,.22,-.12,.12,.42,.3,dark);box(.42,.44,-.12,.13,.035,.31,frame);
- for(let i=0;i<3;i++)box(.42,.48+i*.018,-.12,.09,.012,.22,[white,amber,cyan][i]);
- box(-.43,.2,-.12,.1,.38,.27,frame);box(-.43,.4,-.12,.11,.025,.28,dark);
- for(let i=0;i<3;i++)box(-.43,.43+i*.022,-.12,.075,.012,.2,i===1?amber:white);
+ // Side status beacons and structural display supports.
+ [-.49,.49].forEach((x,i)=>{
+  box(x,.43,-.36,.035,.66,.045,panel);cyl(x,.79,-.33,.035,.035,.035,i?amber:cyan);
+  box(x,.53,-.326,.018,.19,.012,i?red:green);
+  for(let k=0;k<3;k++)sphere(x,.32+k*.055,-.326,.012,k===1?amber:cyan,[1,1,.45]);
+ });
+ // Central command console: layered angular tabletop, recessed live map and tactile controls.
+ box(0,.39,.015,.78,.075,.37,navy);
+ box(0,.435,.015,.80,.018,.38,edge);
+ box(0,.448,.005,.70,.012,.30,black);
+ box(0,.457,-.055,.43,.008,.16,glass);
+ // A stylized project map with connected milestones.
+ line(new THREE.Vector3(-.17,.466,-.08),new THREE.Vector3(-.04,.466,-.01),.006,cyan);
+ line(new THREE.Vector3(-.04,.466,-.01),new THREE.Vector3(.10,.466,-.08),.006,blue);
+ line(new THREE.Vector3(-.04,.466,-.01),new THREE.Vector3(.14,.466,.015),.006,green);
+ [[-.17,-.08,cyan],[-.04,-.01,amber],[.10,-.08,blue],[.14,.015,green]].forEach(([x,z,m])=>cyl(x,.473,z,.018,.018,.009,m,12));
+ // Control keys, rotary selectors, contract folders and a slim communications handset.
+ for(let i=0;i<5;i++){box(-.30+i*.075,.466,.13,.045,.012,.035,i===2?amber:(i%2?blue:cyan));}
+ [-.31,.31].forEach(x=>{cyl(x,.474,-.075,.035,.035,.018,edge);cyl(x,.486,-.075,.018,.018,.012,amber);});
+ box(.27,.47,.12,.10,.018,.075,paper);box(.27,.482,.12,.075,.006,.052,white);
+ box(-.23,.48,.12,.12,.012,.065,black);box(-.23,.49,.12,.075,.006,.045,cyan);
+ // Two operator stations remain aligned to the existing employee seat coordinates.
+ [-.24,.24].forEach((x,i)=>{
+  cyl(x,.205,.36,.105,.115,.045,edge);
+  box(x,.245,.36,.18,.045,.17,seat);
+  box(x,.425,.445,.18,.33,.055,seat);
+  box(x,.43,.435,.135,.25,.012,panel);
+  box(x,.60,.44,.12,.018,.025,edge);
+  [-.07,.07].forEach(dx=>{line(new THREE.Vector3(x+dx,.22,.36),new THREE.Vector3(x+dx,.075,.36),.009,edge);box(x+dx,.035,.36,.085,.025,.085,navy);});
+  box(x,.285,.265,.14,.018,.025,i?blue:cyan);
+  box(x,.50,.414,.09,.018,.012,edge);
+ });
+ // Two side equipment cabinets with ventilation, document drawers and status lamps.
+ [-.49,.49].forEach((x,i)=>{
+  box(x,.22,-.08,.12,.40,.30,panel);box(x,.43,-.08,.125,.025,.31,edge);
+  for(let k=0;k<4;k++){box(x,.34-k*.065,.078,.085,.012,.012,black);box(x+.035,.34-k*.065,.087,.012,.008,.008,k===0?green:blue);}
+  box(x,.17,-.08,.09,.035,.22,navy);
+  for(let k=0;k<3;k++)box(x-.025+k*.025,.17,-.195,.012,.012,.008,i?amber:cyan);
+ });
+ // Contract binders and a compact 3D project-status beacon.
+ for(let i=0;i<3;i++){box(-.37+i*.055,.30,-.20,.045,.12,.12,i===1?blue:paper);box(-.37+i*.055,.30,-.135,.012,.07,.006,amber);}
+ cyl(0,.57,-.19,.055,.07,.10,edge);sphere(0,.66,-.19,.075,glass,[1,.9,1]);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.09,.008,6,24),cyan);halo.position.set(0,.66,-.19);halo.rotation.x=Math.PI/2;g.add(halo);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;sphere(Math.cos(a)*.09,.66,-.19+Math.sin(a)*.09,.012,i%2?green:amber);}
+ // Fine trim and floor-facing indicator lights.
+ for(let i=0;i<6;i++){const x=-.39+i*.156;box(x,.12,.395,.075,.012,.012,i%2?blue:cyan);}
  g.scale.set(1.62,1,1);g.userData.maxHeight=1.16;g.userData.footprint={width:2,depth:1};g.userData.workplaceType="agency_contract_hub";g.userData.branchModel="agency_contract_hub";
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return g;

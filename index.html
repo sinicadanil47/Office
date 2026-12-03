@@ -2982,7 +2982,7 @@ function createITInfrastructure(){
  for(let i=0;i<3;i++){const lead=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.14,7),i===1?orangeCable:dark);lead.rotation.z=Math.PI/2;lead.position.set(.29+i*.018,.035,-.12);root.add(lead);}
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  root.traverse(o=>{if(o.userData.itInfraBlink)o.castShadow=false;});
- root.userData.type="itinfra";root.userData.footprint={width:1,depth:1};root.userData.rackHeight=.96;root.userData.characterHeight=.68;root.userData.wallHeight=1.2;
+ root.userData.type="itinfra";root.userData.footprint={width:1,depth:1};root.userData.rackHeight=.96;root.userData.maxHeight=1.08;root.userData.characterHeight=.68;root.userData.wallHeight=1.2;
  return root;
 }
 

@@ -38,12 +38,12 @@ The following model families are created in code rather than stored as standalon
 | `itsec` | `createCyberSecurityCenter()` | Dedicated cybersecurity model is called by the IT prototype factory. |
 | `mediaads` | `createAdvertisingStation()` | Dedicated advertising workstation. |
 | `mediastudio` | `createContentStudio()` | Dedicated content-production workstation. |
-| `agencyteam` | Agency workplace model / staff-seat integration | Team workstations and staff are handled by agency workplace functions. |
+| `agencyteam` | No dedicated `agencyteam` constructor or distinct model key found | The agency staff system can assign staff to existing `agency_project`, `agency_studio`, or `agency_contract_hub` seats. This is functional reuse, not a unique team model. |
 | `agencylarge` | `createAgencyProjectZone2x1()` and `createAgencyWorkplaceModel()` | Large-project workspace plus separate contract-hub model path; 2×1 project zone. |
 | `trademarket` | `createTradingTerminal()` | Dedicated trading workstation. |
 | `investportfolio` | `createInvestmentTerminal()` / `createInvestmentTerminalStand()` | Investment terminal has a dedicated 1×1 stand, approach zone, animation and interaction metadata. |
 
-Additional agency model: `createFilmStudio2x1()` builds a 2×1 film studio with chroma wall, lights, camera, playback cart and microphone. It is selected by `createAgencyWorkplaceModel("agency_studio")`.
+Additional agency models: `createFilmStudio2x1()` builds a 2×1 film studio with chroma wall, lights, camera, playback cart and microphone. `createAgencyProjectZone2x1()` builds a 2-seat coworking/project island. `createMajorContractsHQ2x1()` supplies the large-contract headquarters. They are selected by `createAgencyWorkplaceModel()` for `agency_studio`, `agency_project`, and `agency_contract_hub` respectively.
 
 ### General office / building models
 
@@ -80,7 +80,8 @@ Not verified by this repository-only audit: visual quality on device, all model-
 2. Verify every development node's model mapping and confirm its physical footprint, rotation, approach point and employee/staff integration.
 3. Check model dimensions against floor height and grid footprint; fix mismatches without changing established art direction.
 4. Identify missing or weak specialization models only after confirming there is no equivalent constructor or preset already present.
-5. Add focused regression checks for model loading, placement, rotation, collision/approach paths, and saved presets before changing the main scene.
+5. Implement a distinct agency-team physical model or explicitly keep the current shared-seat design; the development node currently has no dedicated `agencyteam` model.
+6. Add focused regression checks for model loading, placement, rotation, collision/approach paths, and saved presets before changing the main scene.
 
 ## Audit note
 

@@ -2994,7 +2994,9 @@ function createITBranchPrototype(kind){
   const chair=new THREE.Group();chair.position.set(0,0,.48);box(0,.24,.48,.28,.045,.24,dark);box(0,.39,.57,.26,.25,.04,dark);cyl(0,.12,.48,.025,.035,.18,metal);
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.cos(a)*.1,.045,.48+Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
  }else if(kind==="itdev"){
-  // Programmer workstation: wood desk, dual coding displays, laptop dock and mesh chair.
+  // Programmer workstation: dedicated floor-cover tile matching the other IT prototypes.
+  const devFloor=M(0x26313d,.92,.05);box(0,.01,0,.96,.02,.96,devFloor);
+  // Wood desk, dual coding displays, laptop dock and mesh chair.
   const fabric=M(0x202a38,.82,.08),rubber=M(0x090d14,.92,.05),screenDark=M(0x07111d,.2,.22),devHousing=M(0x171d27,.38,.78),devSilver=M(0x9aa9b8,.26,.82),devGold=M(0x242c38,.43,.48);
   const codeGreen=new THREE.MeshBasicMaterial({color:0x00dff2}),codePurple=new THREE.MeshBasicMaterial({color:0x22b8d0}),codeOrange=new THREE.MeshBasicMaterial({color:0xf43f5e}),codeCyan=new THREE.MeshBasicMaterial({color:0x00dff2});
   // Desk surface 0.42 high, wooden top and white metal supports.
@@ -3416,7 +3418,7 @@ let threeAgencyStaffModels=[],threeBranchStaffModels=[];
 function createAgencyStaffBadge(role){
  const c=document.createElement("canvas");c.width=160;c.height=48;const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,23,42,.9)";ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(144,4);ctx.quadraticCurveTo(156,4,156,16);ctx.lineTo(156,32);ctx.quadraticCurveTo(156,44,144,44);ctx.lineTo(16,44);ctx.quadraticCurveTo(4,44,4,32);ctx.lineTo(4,16);ctx.quadraticCurveTo(4,4,16,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(role.name.toUpperCase(),80,25);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(.42,.13,1);sprite.position.y=.82;return sprite;
 }
-function agencyWorkplaceSeatSlots(type){if(type==="agency_studio")return[{x:-.25,z:.39},{x:.25,z:.39}];if(type==="agency_project")return[{x:-.32,z:-.3},{x:.32,z:-.3},{x:-.32,z:.3},{x:.32,z:.3}];return[];}
+function agencyWorkplaceSeatSlots(type){if(type==="agency_studio")return[{x:-.25,z:.39},{x:.25,z:.39}];if(type==="agency_project")return[{x:-.22,z:.335},{x:.22,z:.335}];return[];}
 function agencyWorkplaceWorldPoint(o,local){const angle=(Number(o.rot)||0)*Math.PI/2,c=Math.cos(angle),sn=Math.sin(angle),cx=o.x+(Number(o.rot)%2===0?1:.5),cz=o.y+(Number(o.rot)%2===1?1:.5);return{x:cx+local.x*1.62*c+local.z*sn,z:cz-local.x*1.62*sn+local.z*c};}
 function agencyWorkplaceApproach(o,seat,cellsByKey){const candidates=[];objectFootprintCells(o).forEach(c=>[[c.x+1,c.y],[c.x-1,c.y],[c.x,c.y+1],[c.x,c.y-1]].forEach(([x,y])=>{const cell=cellsByKey.get(x+","+y);if(cell&&!candidates.some(p=>p.x===x&&p.y===y))candidates.push(cell);}));if(!candidates.length)return null;return candidates.sort((a,b)=>Math.hypot(a.x+.5-seat.x,a.y+.5-seat.z)-Math.hypot(b.x+.5-seat.x,b.y+.5-seat.z))[0];}
 function addBusinessBranchStaffModels(parent){
@@ -3432,7 +3434,7 @@ function addAgencyStaffModels(parent){
  const chosen=[],cellsByKey=new Map(free.map(c=>[c.x+","+c.y,c])),neighbors=c=>[[c.x+1,c.y],[c.x-1,c.y],[c.x,c.y+1],[c.x,c.y-1]].map(([x,y])=>cellsByKey.get(x+","+y)).filter(Boolean);
  const pathBetween=(start,end)=>{const q=[start],prev=new Map([[start.x+","+start.y,null]]);for(let k=0;k<q.length;k++){const c=q[k],key=c.x+","+c.y;if(key===end.x+","+end.y)break;for(const nb of neighbors(c)){const nk=nb.x+","+nb.y;if(!prev.has(nk)){prev.set(nk,key);q.push(nb);}}}const endKey=end.x+","+end.y;if(!prev.has(endKey))return[];const path=[];let key=endKey;while(key!==null){path.push(cellsByKey.get(key));key=prev.get(key);}return path.reverse().slice(1);};
  const occupiedSeats=new Set(),stationsByRole={creative:["agency_studio","agency_project"],producer:["agency_studio","agency_project"],account:["agency_project"],analyst:["agency_project"]};
- staff.slice(0,4).forEach((employee,index)=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===employee.role);if(!role)return;const cell=free.find(c=>!chosen.some(p=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y)<1.5));if(!cell)return;chosen.push(cell);
+ staff.slice(0,2).forEach((employee,index)=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===employee.role);if(!role)return;const cell=free.find(c=>!chosen.some(p=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y)<1.5));if(!cell)return;chosen.push(cell);
   const holder=new THREE.Group();holder.position.set(cell.x+.5,0,cell.y+.5);parent.add(holder);const character=createOfficeCharacter({variantIndex:index%5});character.scale.setScalar(1.05);character.userData.setShirtColor?.(role.color);character.userData.state="work";holder.add(character);holder.add(createAgencyStaffBadge(role));
   const preferred=stationsByRole[role.id]||[],workplace=layout.find(o=>preferred.includes(o.type)&&agencyWorkplaceSeatSlots(o.type).some((slot,si)=>!occupiedSeats.has((o.id||layout.indexOf(o))+":"+si)));
   let station=null,seat=null,approach=null,slotIndex=-1;if(workplace){const slots=agencyWorkplaceSeatSlots(workplace.type),key=workplace.id||layout.indexOf(workplace);slotIndex=slots.findIndex((slot,si)=>!occupiedSeats.has(key+":"+si));if(slotIndex>=0){occupiedSeats.add(key+":"+slotIndex);station=workplace;seat=agencyWorkplaceWorldPoint(workplace,slots[slotIndex]);approach=agencyWorkplaceApproach(workplace,seat,cellsByKey);}}

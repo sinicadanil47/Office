@@ -2473,76 +2473,106 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
-function createInvestmentTerminal(){
- const g=new THREE.Group();g.name="InvestmentTerminal";
- const mat=(color,roughness=.42,metalness=.65,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const body=mat(0x202832,.42,.72),edge=mat(0xb8c0c8,.28,.78),black=mat(0x35404b,.46,.42),brass=mat(0xb58a45,.3,.68,{emissive:0x6f4c18,emissiveIntensity:.22}),gold=mat(0xc9a45b,.3,.58,{emissive:0x72521b,emissiveIntensity:.18}),rubber=mat(0x090d14,.92,.05),glass=mat(0x07131c,.22,.24,{emissive:0x061b16,emissiveIntensity:.28}),green=mat(0x16a36a,.24,.28,{emissive:0x075c3a,emissiveIntensity:.38}),white=mat(0xe4e8e8,.38,.32);
- const box=(parent,w,h,d,x,y,z,m,bevel=0)=>{const geo=bevel&&THREE.BoxGeometry?new THREE.BoxGeometry(w,h,d):new THREE.BoxGeometry(w,h,d);const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
- const cyl=(parent,rt,rb,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;parent.add(q);return q;};
- const panel=(parent,w,h,x,y,z,color)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));q.position.set(x,y,z);parent.add(q);return q;};
- // Платформа: габарит основания 0.86 × 0.72 м.
- box(g,.86,.055,.72,0,.0275,0,rubber);
- box(g,.82,.018,.68,0,.064,0,brass);
- box(g,.76,.018,.62,0,.082,0,edge);
- box(g,.72,.012,.58,0,.096,0,gold);
- // Монолитный корпус с латунными вертикальными акцентами.
- box(g,.68,.63,.46,0,.397,.015,body);
- box(g,.70,.025,.48,0,.105,.015,brass);
- box(g,.70,.025,.48,0,.705,.015,edge);
- box(g,.035,.56,.012,-.326,.405,-.221,brass);
- box(g,.035,.56,.012,.326,.405,-.221,brass);
- // Центральная лицевая панель и вентиляционные прорези.
- box(g,.54,.36,.018,0,.36,-.224,black);
- box(g,.575,.018,.024,0,.548,-.226,gold);
- box(g,.575,.018,.024,0,.172,-.226,gold);
- box(g,.018,.34,.024,-.279,.36,-.226,white);
- box(g,.018,.34,.024,.279,.36,-.226,white);
- for(let i=0;i<7;i++)box(g,.018,.008,.004,-.24+i*.08,.17,-.237,edge);
- // Наклонная сенсорная консоль, расположенная в пределах общей высоты.
- const consoleGroup=new THREE.Group();consoleGroup.position.set(0,.565,-.255);consoleGroup.rotation.x=-.30;g.add(consoleGroup);
- box(consoleGroup,.48,.29,.045,0,0,0,edge);
- box(consoleGroup,.445,.255,.012,0,.008,-.027,black);
- const touch=panel(consoleGroup,.415,.225,0,.008,-.034,0x071723);
- // Рамка экрана и график портфеля — геометрия, а не текстовая картинка.
- box(consoleGroup,.45,.012,.009,0,.137,-.025,gold);
- box(consoleGroup,.45,.012,.009,0,-.121,-.025,gold);
- for(let i=0;i<5;i++){
-  const h=.035+i*.019;box(consoleGroup,.022,h,.004,-.145+i*.067,-.067+h/2,-.038,green);
+function createInvestmentTerminal1x1(){
+ const group=new THREE.Group();group.name="InvestmentTerminal1x1";
+ const mat=(color,roughness=.45,metalness=.3,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const darkMetal=mat(0x151821,.32,.85),goldMat=mat(0xd4af37,.25,.92),slateMat=mat(0x222733,.5,.4),screenBg=mat(0x060d14,.15,.25),leatherMat=mat(0x1b1918,.52,.05),vaultMat=mat(0x303946,.34,.72),glassMat=mat(0x0b1c2b,.18,.38);
+ const profitGreen=new THREE.MeshBasicMaterial({color:0x00ff88}),goldGlow=new THREE.MeshBasicMaterial({color:0xffd166}),cyanGlow=new THREE.MeshBasicMaterial({color:0x38bdf8}),tickerBlue=new THREE.MeshBasicMaterial({color:0x4c83c5}),trackMat=new THREE.MeshBasicMaterial({color:0x1b2b3c});
+ const add=(mesh,parent=group)=>{mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
+ const box=(parent,w,h,d,x,y,z,material)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);return add(m,parent);};
+ const cylinder=(parent,rt,rb,h,x,y,z,material,segments=20)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);return add(m,parent);};
+ const plane=(parent,w,h,x,y,z,material)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);m.position.set(x,y,z);return add(m,parent);};
+ // Компактный подиум ровно в пределах клетки 0.94 × 0.94, с латунными рейками.
+ box(group,.94,.014,.94,0,.007,0,slateMat);
+ for(const x of [-.459,.459])box(group,.012,.008,.94,x,.015,0,goldMat);
+ for(const z of [-.459,.459])box(group,.94,.008,.012,0,.015,z,goldMat);
+ // Монолитный корпус терминала. Верх столешницы находится на высоте 0.42.
+ box(group,.86,.31,.43,0,.245,-.105,darkMetal);
+ box(group,.89,.032,.47,0,.404,-.105,goldMat);
+ box(group,.87,.026,.45,0,.419,-.105,slateMat);
+ box(group,.84,.009,.42,0,.434,-.105,darkMetal);
+ // Левый пьедестал и встроенный депозитарный сейф справа.
+ box(group,.18,.37,.40,-.32,.205,-.105,slateMat);
+ box(group,.255,.37,.40,.285,.205,-.105,vaultMat);
+ box(group,.218,.285,.014,.285,.205,.102,darkMetal);
+ box(group,.19,.012,.012,.285,.345,.112,goldMat);
+ const vaultWheel=cylinder(group,.034,.034,.009,.285,.215,.116,goldMat,24);vaultWheel.rotation.x=Math.PI/2;
+ cylinder(group,.009,.009,.012,.285,.215,.124,darkMetal,16);
+ for(let i=0;i<6;i++){const angle=i*Math.PI/3;const bolt=cylinder(group,.005,.005,.006,.285+Math.cos(angle)*.055,.215+Math.sin(angle)*.055,.119,goldMat,8);bolt.rotation.x=Math.PI/2;}
+ // Сервисная индикация и вентиляционные прорези депозитария.
+ for(let i=0;i<5;i++)box(group,.075,.006,.004,.285,.12+i*.018,.113,darkMetal);
+ const safeLed=box(group,.035,.012,.008,.285,.365,.116,profitGreen);
+ // Наклонная сенсорная консоль управления портфелем на рабочей поверхности.
+ const consoleGroup=new THREE.Group();consoleGroup.position.set(-.095,.438,-.055);consoleGroup.rotation.x=-.30;group.add(consoleGroup);
+ box(consoleGroup,.39,.025,.225,0,0,0,darkMetal);
+ box(consoleGroup,.36,.012,.198,0,.015,0,goldMat);
+ const touch=plane(consoleGroup,.335,.17,0,.023,.006,screenBg);touch.rotation.x=-Math.PI/2;
+ for(let i=0;i<6;i++){const bar=box(consoleGroup,.025,.004,.035,-.125+i*.05,.027,-.035,i===5?profitGreen:(i%2?cyanGlow:goldGlow));bar.rotation.x=-Math.PI/2;}
+ const confirm=box(consoleGroup,.07,.005,.025,.115,.028,.055,profitGreen);confirm.rotation.x=-Math.PI/2;
+ // Дуга из двух широкоформатных дисплеев. Геометрия сегментирована по дуге, а не плоская.
+ function makeCurvedScreen(parent,thetaStart,thetaEnd,labelIndex){
+  const radius=.64,segments=18,width=thetaEnd-thetaStart,height=.205,yCenter=.735,zCenter=-.205;
+  const vertices=[],uv=[],indices=[];
+  for(let row=0;row<=2;row++)for(let col=0;col<=segments;col++){
+   const t=thetaStart+width*col/segments,yy=yCenter-height/2+height*row/2;
+   vertices.push(radius*Math.sin(t),yy,zCenter-radius*(1-Math.cos(t)));
+   uv.push(col/segments,row/2);
+  }
+  for(let row=0;row<2;row++)for(let col=0;col<segments;col++){const i=row*(segments+1)+col;indices.push(i,i+1,i+segments+1,i+1,i+segments+2,i+segments+1);}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+  const screenMesh=add(new THREE.Mesh(geometry,screenBg),parent);screenMesh.material.side=THREE.DoubleSide;
+  // Тонкие верхняя и нижняя золотые рамки повторяют кривизну панели.
+  for(let row of [0,2])for(let col=0;col<segments;col++){
+   const t1=thetaStart+width*col/segments,t2=thetaStart+width*(col+1)/segments,y=yCenter-height/2+height*row/2;
+   const a=new THREE.Vector3(radius*Math.sin(t1),y,zCenter-radius*(1-Math.cos(t1)));
+   const b=new THREE.Vector3(radius*Math.sin(t2),y,zCenter-radius*(1-Math.cos(t2)));
+   const d=new THREE.Vector3().subVectors(b,a),rail=add(new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,d.length(),6),goldMat),parent);rail.position.copy(a).add(b).multiplyScalar(.5);rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  }
+  // Дисплейная аналитика: доходность, диверсификация, активы и тикеры.
+  const mid=(thetaStart+thetaEnd)/2;
+  for(let i=0;i<5;i++){
+   const t=thetaStart+.13+i*(width-.26)/4,x=radius*Math.sin(t),z=zCenter-radius*(1-Math.cos(t))+.006;
+   const h=.025+i*.018;
+   const chart=plane(parent,.018,h,x,yCenter-height*.24+h/2,z,i===4?goldGlow:profitGreen);chart.rotation.y=-t;
+  }
+  if(labelIndex===0){
+   for(let i=0;i<4;i++){const t=thetaStart+.16+i*.12,x=radius*Math.sin(t),z=zCenter-radius*(1-Math.cos(t))+.008;const tick=plane(parent,.075,.008,x,yCenter+.045,z,i===0?goldGlow:cyanGlow);tick.rotation.y=-t;}
+   const trend=plane(parent,.25,.004,radius*Math.sin(mid),yCenter-.055,zCenter-radius*(1-Math.cos(mid))+.01,profitGreen);trend.rotation.y=-mid;trend.rotation.z=-.12;
+  }else{
+   const pie=new THREE.Mesh(new THREE.RingGeometry(.025,.045,24),goldGlow);pie.position.set(radius*Math.sin(mid-.12),yCenter-.015,zCenter-radius*(1-Math.cos(mid-.12))+.009);pie.rotation.y=-mid;add(pie,parent);
+   for(let i=0;i<4;i++){const t=thetaStart+.15+i*.105,x=radius*Math.sin(t),z=zCenter-radius*(1-Math.cos(t))+.01;const ticker=plane(parent,.075,.009,x,yCenter-.075,z,i===0?profitGreen:(i===1?cyanGlow:tickerBlue));ticker.rotation.y=-t;}
+  }
+  // Корпусная задняя рамка.
+  for(let row=0;row<2;row++)for(let col=0;col<segments;col++){
+   const t=thetaStart+width*(col+.5)/segments,x=radius*Math.sin(t),z=zCenter-radius*(1-Math.cos(t))-.012;
+   const rib=box(parent,.008,height+.025,.018,x,yCenter,z,darkMetal);rib.rotation.y=-t;
+  }
  }
- const chartLine=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.16,-.015,-.039),new THREE.Vector3(-.075,.012,-.039),new THREE.Vector3(.005,.002,-.039),new THREE.Vector3(.085,.062,-.039),new THREE.Vector3(.16,.09,-.039)]),new THREE.LineBasicMaterial({color:0x16a36a}));
- consoleGroup.add(chartLine);
- // Считыватель карт и биометрии с отдельной световой индикацией.
- box(g,.19,.075,.105,0,.235,-.275,edge);
- box(g,.12,.012,.012,0,.265,-.333,black);
- box(g,.075,.006,.008,0,.267,-.341,green);
- cyl(g,.018,.018,.012,.105,.242,-.278,gold);
- // Верхний информационный дисплей: верхняя точка ровно 0.94 м.
- box(g,.58,.205,.075,0,.827,-.205,edge);
- box(g,.56,.018,.082,0,.916,-.205,gold);
- box(g,.56,.012,.082,0,.738,-.205,white);
- box(g,.60,.012,.085,0,.934,-.205,gold);
- box(g,.54,.165,.012,0,.827,-.247,glass);
- const ticker=panel(g,.505,.135,0,.827,-.255,0x06111e);
- // Светящиеся столбики и индикаторы бегущей строки.
- for(let i=0;i<8;i++){
-  box(g,.035,.008,.004,-.21+i*.06,.865,-.263,i%3===0?gold:green);
-  box(g,.025,.004,.004,-.21+i*.06,.795,-.263,white);
- }
- box(g,.09,.006,.006,-.19,.827,-.264,green);
- // Боковые декоративные ограничители остаются внутри метровой клетки.
- for(const x of [-.395,.395]){
-  cyl(g,.037,.047,.045,x,.0225,.035,brass);
-  cyl(g,.025,.025,.285,x,.1875,.035,edge);
-  cyl(g,.028,.028,.018,x,.339,.035,gold);
-  cyl(g,.012,.012,.008,x,.351,.035,green);
- }
- // Кабельный ввод и задняя сервисная крышка.
- box(g,.28,.22,.018,0,.39,.251,edge);
- for(let i=0;i<5;i++)box(g,.19,.006,.006,0,.31+i*.025,.263,black);
- g.userData.maxHeight=.94;g.userData.footprint={width:1,depth:1};
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- return g;
+ const displaySupport=cylinder(group,.018,.024,.20,0,.57,-.39,goldMat,12);
+ makeCurvedScreen(group,-.78,-.035,0);makeCurvedScreen(group,.035,.78,1);
+ // Сканер инвесторского ключа с отдельным светодиодным кольцом.
+ cylinder(group,.052,.058,.018,.285,.447,.025,goldMat,24);
+ cylinder(group,.039,.039,.008,.285,.46,.025,screenBg,24);
+ const ledRing=new THREE.Mesh(new THREE.TorusGeometry(.045,.004,8,32),profitGreen);ledRing.position.set(.285,.466,.025);add(ledRing);
+ const keySlot=box(group,.026,.004,.014,.285,.467,.025,cyanGlow);
+ // Небольшая карта доступа рядом со считывателем.
+ box(group,.075,.006,.045,.17,.442,.075,slateMat);
+ box(group,.012,.003,.026,.145,.447,.075,goldGlow);
+ // Кожаное кресло инвестора, ориентировано к столу.
+ const chair=new THREE.Group();chair.position.set(0,.012,.315);chair.rotation.y=Math.PI;group.add(chair);
+ const chairBase=cylinder(chair,.065,.075,.018,0,.035,0,goldMat,20);
+ cylinder(chair,.018,.022,.16,0,.125,0,darkMetal,12);
+ for(let i=0;i<5;i++){const angle=i*Math.PI*2/5,leg=box(chair,.018,.018,.16,Math.sin(angle)*.065,.025,Math.cos(angle)*.065,darkMetal);leg.rotation.y=angle;}
+ box(chair,.29,.052,.25,0,.22,0,leatherMat);
+ box(chair,.27,.34,.052,0,.405,-.105,leatherMat);
+ box(chair,.235,.012,.018,0,.565,-.135,goldMat);
+ [-.15,.15].forEach(x=>{box(chair,.026,.105,.18,x,.29,-.015,goldMat);box(chair,.045,.025,.19,x,.345,-.015,leatherMat);});
+ // Все детали остаются ниже 0.90; метаданные используются редактором и превью.
+ group.userData.maxHeight=.90;group.userData.footprint={width:1,depth:1};group.userData.branchModel="invest_terminal";
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return group;
 }
+function createInvestmentTerminal(){return createInvestmentTerminal1x1();}
 function createTradingTerminal(){
  const g=new THREE.Group();g.name="TradingTerminal";
  const M=(color,roughness=.42,metalness=.5,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});

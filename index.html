@@ -2487,9 +2487,9 @@ function createInvestmentTerminalStand(){
  const rim=C(g,.428,.428,.007,0,.039,-.12,gold,8);rim.rotation.y=Math.PI/8;
  for(let i=0;i<8;i++){const a=i*Math.PI/4,q=B(g,.115,.009,.012,Math.sin(a)*.39,.018,Math.cos(a)*.39-.12,polished);q.rotation.y=-a;}
  // Световая зона подхода перед терминалом.
- const zone=add(g,new THREE.RingGeometry(.145,.175,40),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.48,side:THREE.DoubleSide}),0,.012,.405,false);zone.rotation.x=-Math.PI/2;
- const inner=add(g,new THREE.RingGeometry(.105,.112,32),cyan,0,.013,.405,false);inner.rotation.x=-Math.PI/2;
- const arrow=add(g,new THREE.ConeGeometry(.027,.055,3),green,0,.018,.235,false);arrow.rotation.x=Math.PI/2;
+ const zone=add(g,new THREE.RingGeometry(.145,.175,40),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.48,side:THREE.DoubleSide}),0,.012,.72,false);zone.rotation.x=-Math.PI/2;
+ const inner=add(g,new THREE.RingGeometry(.105,.112,32),cyan,0,.013,.72,false);inner.rotation.x=-Math.PI/2;
+ const arrow=add(g,new THREE.ConeGeometry(.027,.055,3),green,0,.018,.55,false);arrow.rotation.x=Math.PI/2;
  // Корпус сдвинут назад, передняя сторона — +Z.
  const k=new THREE.Group();k.position.set(0,0,-.18);g.add(k);
  B(k,.52,.055,.34,0,.075,0,dark);B(k,.535,.009,.35,0,.105,0,gold);B(k,.43,.57,.25,0,.385,-.015,dark);
@@ -2528,7 +2528,7 @@ function createInvestmentTerminalStand(){
  const orbit=add(crystalGroup,new THREE.TorusGeometry(.055,.002,6,32),goldGlow,0,0,0,false);orbit.rotation.set(.8,0,.45);
  for(const x of[-.235,.235]){B(k,.018,.12,.025,x,.25,.135,polished);add(k,new THREE.SphereGeometry(.014,12,12),cyan,x,.32,.135,false);}
  let elapsed=0,timer=0,mode="idle";
- g.userData={type:"investment_terminal_stand",branchModel:"invest_terminal",footprint:{width:1,depth:1},maxHeight:.92,noChair:true,requiresApproach:true,interactionPoint:new THREE.Vector3(0,0,.405),interactionRotationY:Math.PI,
+ g.userData={type:"investment_terminal_stand",branchModel:"invest_terminal",footprint:{width:1,depth:1},maxHeight:.92,noChair:true,requiresApproach:true,interactionPoint:new THREE.Vector3(0,0,.72),interactionRotationY:Math.PI,
  update(dt=.016){dt=Math.max(0,Math.min(Number(dt)||0,.1));elapsed+=dt;crystal.rotation.y+=dt*(mode==="idle"?1.25:4.5);crystal.rotation.x=Math.sin(elapsed*1.2)*.12;crystal.position.y=Math.sin(elapsed*2.2)*.008;halo.rotation.z+=dt*.65;orbit.rotation.y-=dt*.9;zone.material.opacity=.36+Math.sin(elapsed*2.8)*.16;inner.material.opacity=.55+Math.sin(elapsed*3.2)*.2;arrow.position.y=.018+Math.sin(elapsed*3)*.004;
  tickers.forEach(v=>{const f=.85+Math.sin(elapsed*2.4+v.phase)*.22;v.mesh.scale.y=f;v.mesh.position.y=-.052+v.height*f/2;});
  if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";scanRing.material=cyan;roi.material=green;crystal.material.color.setHex(0xffd166);core.material.color.setHex(0x00dfff);}},
@@ -3567,9 +3567,9 @@ function agencyWorkplaceApproach(o,seat,cellsByKey){const candidates=[];objectFo
 function addBusinessBranchStaffModels(parent){
  threeBranchStaffModels=[];if(state.viewing)return;const staff=businessBranchStaff(),layout=currentLayout(),n=currentGridSize();if(!staff.length)return;const blocked=new Set(layout.flatMap(o=>objectFootprintCells(o).map(c=>c.x+","+c.y))),used=new Set();
  staff.forEach((person,index)=>{const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role);if(!role)return;const workplace=layout.find(o=>o.type===role.objectType);if(!workplace)return;const candidates=[];objectFootprintCells(workplace).forEach(c=>[[c.x+1,c.y],[c.x-1,c.y],[c.x,c.y+1],[c.x,c.y-1]].forEach(([x,y])=>{const key=x+","+y;if(x>=0&&y>=0&&x<n&&y<n&&!blocked.has(key)&&!used.has(key)&&!candidates.some(v=>v.x===x&&v.y===y))candidates.push({x,y});}));if(!candidates.length)return;
-  const isInvest=workplace.type==="invest_terminal",center={x:workplace.x+.5,z:workplace.y+.5},angle=(Number(workplace.rot)||0)*Math.PI/2+(isInvest?Math.PI:0),front={x:Math.sin(angle),z:Math.cos(angle)},target={x:center.x+front.x*.405,z:center.z+front.z*.405};
+  const isInvest=workplace.type==="invest_terminal",center={x:workplace.x+.5,z:workplace.y+.5},angle=(Number(workplace.rot)||0)*Math.PI/2+(isInvest?Math.PI:0),front={x:Math.sin(angle),z:Math.cos(angle)},target={x:center.x+front.x*.72,z:center.z+front.z*.72};
   candidates.sort((a,b)=>{if(isInvest){const da=(a.x+.5-center.x)*front.x+(a.y+.5-center.z)*front.z,db=(b.x+.5-center.x)*front.x+(b.y+.5-center.z)*front.z;if(Math.abs(db-da)>.01)return db-da;}return Math.hypot(a.x+.5-target.x,a.y+.5-target.z)-Math.hypot(b.x+.5-target.x,b.y+.5-target.z);});
-  const cell=candidates[0];used.add(cell.x+","+cell.y);const holder=new THREE.Group();holder.position.set(cell.x+.5,0,cell.y+.5);holder.rotation.y=Math.atan2(center.x-holder.position.x,center.z-holder.position.z);holder.userData.isWorker=true;parent.add(holder);
+  const cell=candidates[0];used.add(cell.x+","+cell.y);const holder=new THREE.Group();if(isInvest){const sx=Math.sign(cell.x+.5-center.x),sz=Math.sign(cell.y+.5-center.z);holder.position.set(center.x+sx*.72,0,center.z+sz*.72);}else holder.position.set(cell.x+.5,0,cell.y+.5);holder.rotation.y=Math.atan2(center.x-holder.position.x,center.z-holder.position.z);holder.userData.isWorker=true;parent.add(holder);
   const character=createOfficeCharacter({variantIndex:(index+2)%5});character.scale.setScalar(1.05);character.userData.setShirtColor?.(role.color);character.userData.state=person.assigned===false?"idle":"work";holder.add(character);holder.userData.character=character;holder.add(createAgencyStaffBadge(role));threeBranchStaffModels.push({holder,character,person,role,phase:index*1.7});
  });
 }

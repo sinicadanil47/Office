@@ -836,7 +836,7 @@ function updateVip3DMarker(now){
  if(threeVipMarker){const t=now*2.1;threeVipMarker.position.y=1.08+Math.sin(t)*.025;threeVipMarker.scale.setScalar(.72*(1+Math.sin(t*1.3)*.012));threeVipMarker.rotation.y=Math.sin(t*.55)*.045;}
 }
 
-function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]);return JSON.stringify([currentFloorTier(),currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role])]);}
+function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]),branchStaff=state.viewing?[]:(state.businessBonus?.branchOps?.staff||[]);return JSON.stringify([currentFloorTier(),currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role]),branchStaff.map(x=>[x.id,x.role,x.assigned!==false])]);}
 let buildPreviewState=null,threePreviewGroup=null,moveMode=false,quickBuildCell=null;
 let threePanX=0,threePanZ=0;
 const mat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});

@@ -38,7 +38,7 @@ The following model families are created in code rather than stored as standalon
 | `itsec` | `createCyberSecurityCenter()` | Dedicated cybersecurity model is called by the IT prototype factory. |
 | `mediaads` | `createAdvertisingStation()` | Dedicated advertising workstation. |
 | `mediastudio` | `createContentStudio()` | Dedicated content-production workstation. |
-| `agencyteam` | No dedicated `agencyteam` constructor or distinct model key found | The agency staff system can assign staff to existing `agency_project`, `agency_studio`, or `agency_contract_hub` seats. This is functional reuse, not a unique team model. |
+| `agencyteam` | `createAgencyProjectZone2x1()` via `createAgencyWorkplaceModel("agency_project")` | Dedicated 2×1 two-seat project/coworking island; unlocked by `agencyteam`. Agency staff roles can dock at its configured seats. |
 | `agencylarge` | `createAgencyProjectZone2x1()` and `createAgencyWorkplaceModel()` | Large-project workspace plus separate contract-hub model path; 2×1 project zone. |
 | `trademarket` | `createTradingTerminal()` | Dedicated trading workstation. |
 | `investportfolio` | `createInvestmentTerminal()` / `createInvestmentTerminalStand()` | Investment terminal has a dedicated 1×1 stand, approach zone, animation and interaction metadata. |
@@ -80,7 +80,7 @@ Not verified by this repository-only audit: visual quality on device, all model-
 2. Verify every development node's model mapping and confirm its physical footprint, rotation, approach point and employee/staff integration.
 3. Check model dimensions against floor height and grid footprint; fix mismatches without changing established art direction.
 4. Identify missing or weak specialization models only after confirming there is no equivalent constructor or preset already present.
-5. Implement a distinct agency-team physical model or explicitly keep the current shared-seat design; the development node currently has no dedicated `agencyteam` model.
+5. Verify the `agencyteam` → `agency_project` unlock, shop purchase, placement, staff docking and saved-layout round trip as one integrated path.
 6. Add focused regression checks for model loading, placement, rotation, collision/approach paths, and saved presets before changing the main scene.
 
 ## Audit note

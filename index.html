@@ -3587,6 +3587,27 @@ let threeAgencyStaffModels=[],threeBranchStaffModels=[];
 function createAgencyStaffBadge(role){
  const c=document.createElement("canvas");c.width=160;c.height=48;const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,23,42,.9)";ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(144,4);ctx.quadraticCurveTo(156,4,156,16);ctx.lineTo(156,32);ctx.quadraticCurveTo(156,44,144,44);ctx.lineTo(16,44);ctx.quadraticCurveTo(4,44,4,32);ctx.lineTo(4,16);ctx.quadraticCurveTo(4,4,16,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(role.name.toUpperCase(),80,25);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(.42,.13,1);sprite.position.y=.82;return sprite;
 }
+function createBusinessSpecialistProp(roleId){
+ const root=new THREE.Group(),mat=(color,roughness=.42,metalness=.35)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ const dark=mat(0x172333,.38,.55),silver=mat(0xaebbc7,.3,.78),paper=mat(0xf4f1e8,.78,.02),screen=mat(0x071522,.2,.25),cyan=mat(0x39c5d8,.25,.25),green=mat(0x38b879,.25,.2),violet=mat(0x9b70d8,.28,.2),gold=mat(0xd4aa61,.3,.55),red=mat(0xd65b5b,.3,.2);
+ const B=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ const C=(p,r,h,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),m);q.rotation.x=Math.PI/2;q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;};
+ root.position.set(0,-.12,.035);root.rotation.x=-.16;
+ if(roleId==="content_producer"){
+  B(root,.105,.065,.052,0,0,0,dark);B(root,.07,.008,.055,0,.037,0,silver);C(root,.025,.032,.035,0,0,.043,silver);C(root,.018,.022,.008,0,0,.065,screen);B(root,.036,.018,.024,0,.048,-.006,dark);B(root,.012,.028,.012,.034,.045,-.004,cyan);
+ }else if(roleId==="risk_analyst"){
+  B(root,.105,.085,.012,0,0,0,dark);B(root,.091,.071,.004,0,.004,.009,paper);B(root,.065,.004,.003,0,.023,.012,silver);B(root,.052,.004,.003,-.006,.009,.012,red);B(root,.036,.004,.003,.008,-.006,.012,gold);const mark=new THREE.Mesh(new THREE.ConeGeometry(.012,.022,3),red);mark.position.set(.03,.025,.014);root.add(mark);
+ }else if(roleId==="portfolio_manager"){
+  B(root,.12,.075,.045,0,0,0,dark);B(root,.12,.009,.046,0,.012,.001,gold);B(root,.048,.009,.008,0,.002,.027,silver);B(root,.045,.018,.012,0,.047,-.002,dark);B(root,.018,.018,.006,0,.047,.006,gold);
+ }else{
+  const accent=roleId==="media_strategist"?violet:roleId==="trader"?green:gold;
+  B(root,.12,.085,.014,0,0,0,dark);B(root,.108,.073,.004,0,.003,.01,screen);
+  B(root,.082,.002,.002,0,.027,.013,accent);
+  for(let i=0;i<5;i++){const h=.012+(i%3)*.009;B(root,.009,h,.002,-.033+i*.016,-.016+h/2,.014,i%2?accent:cyan);}
+  B(root,.038,.003,.002,.028,-.025,.014,silver);
+ }
+ return root;
+}
 function agencyWorkplaceSeatSlots(type){if(type==="agency_studio")return[{x:-.53,z:0}];if(type==="agency_project")return[{x:-.58,z:.335},{x:.12,z:.335}];if(type==="agency_contract_hub")return[{x:-.68,z:.34},{x:-.22,z:.36},{x:.24,z:.34}];return[];}
 function agencyWorkplaceWorldPoint(o,local){const angle=(Number(o.rot)||0)*Math.PI/2,c=Math.cos(angle),sn=Math.sin(angle),cx=o.x+(Number(o.rot)%2===0?1:.5),cz=o.y+(Number(o.rot)%2===1?1:.5),scaleX=1;return{x:cx+local.x*scaleX*c+local.z*sn,z:cz-local.x*scaleX*sn+local.z*c};}
 function agencyWorkplaceApproach(o,seat,cellsByKey){const candidates=[];objectFootprintCells(o).forEach(c=>[[c.x+1,c.y],[c.x-1,c.y],[c.x,c.y+1],[c.x,c.y-1]].forEach(([x,y])=>{const cell=cellsByKey.get(x+","+y);if(cell&&!candidates.some(p=>p.x===x&&p.y===y))candidates.push(cell);}));if(!candidates.length)return null;return candidates.sort((a,b)=>Math.hypot(a.x+.5-seat.x,a.y+.5-seat.z)-Math.hypot(b.x+.5-seat.x,b.y+.5-seat.z))[0];}
@@ -3596,7 +3617,7 @@ function addBusinessBranchStaffModels(parent){
   const isInvest=workplace.type==="invest_terminal",center={x:workplace.x+.5,z:workplace.y+.5},angle=(Number(workplace.rot)||0)*Math.PI/2+(isInvest?Math.PI:0),model=isInvest?parent.children.find(g=>g.userData.object===workplace):null,interactionPoint=model?.userData?.interactionPoint,localX=Number(interactionPoint?.x)||0,localZ=Number(interactionPoint?.z)||.72,approachDistance=Math.hypot(localX,localZ),approachX=localX*Math.cos(angle)+localZ*Math.sin(angle),approachZ=-localX*Math.sin(angle)+localZ*Math.cos(angle),frontLength=Math.hypot(approachX,approachZ)||1,front={x:approachX/frontLength,z:approachZ/frontLength},target={x:center.x+approachX,z:center.z+approachZ};
   candidates.sort((a,b)=>{if(isInvest){const da=(a.x+.5-center.x)*front.x+(a.y+.5-center.z)*front.z,db=(b.x+.5-center.x)*front.x+(b.y+.5-center.z)*front.z;if(Math.abs(db-da)>.01)return db-da;}return Math.hypot(a.x+.5-target.x,a.y+.5-target.z)-Math.hypot(b.x+.5-target.x,b.y+.5-target.z);});
   const cell=candidates[0];used.add(cell.x+","+cell.y);const holder=new THREE.Group();if(isInvest){const sx=Math.sign(cell.x+.5-center.x),sz=Math.sign(cell.y+.5-center.z),distance=approachDistance||.72;holder.position.set(center.x+sx*distance,0,center.z+sz*distance);}else holder.position.set(cell.x+.5,0,cell.y+.5);holder.rotation.y=Math.atan2(center.x-holder.position.x,center.z-holder.position.z);holder.userData.isWorker=true;parent.add(holder);
-  const character=createOfficeCharacter({variantIndex:(index+2)%5});character.scale.setScalar(1.05);character.userData.setShirtColor?.(role.color);character.userData.state=person.assigned===false?"idle":"work";holder.add(character);holder.userData.character=character;holder.add(createAgencyStaffBadge(role));threeBranchStaffModels.push({holder,character,person,role,phase:index*1.7});
+  const character=createOfficeCharacter({variantIndex:(index+2)%5});character.scale.setScalar(1.05);character.userData.setShirtColor?.(role.color);character.userData.state=person.assigned===false?"idle":"work";holder.add(character);const workingHand=character.userData.rig?.right?.elbow;if(workingHand)workingHand.add(createBusinessSpecialistProp(role.id));holder.userData.character=character;holder.add(createAgencyStaffBadge(role));threeBranchStaffModels.push({holder,character,person,role,phase:index*1.7});
  });
 }
 function addAgencyStaffModels(parent){

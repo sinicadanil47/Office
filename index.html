@@ -3202,8 +3202,8 @@ function dev3dClose(){$("dev3dModal").classList.remove("show");$("dev3dModal").s
 function dev3dRenderLibrary(){
  const box=$("dev3dLibrary");if(!box)return;box.innerHTML="";
  const entries=dev3dState.tab==="furniture"?dev3dState.names:[{key:"character:employee",name:"Typing.glb — Сотрудник"}];
- if(!entries.length){box.innerHTML='<div class="dev-note">Мебель не найдена или FBX ещё загружается.</div>';return;}
- entries.forEach(it=>{const b=document.createElement("button");b.textContent=it.name;b.title=it.key;b.addEventListener("click",()=>{dev3dState.parts.push({asset:it.key,name:it.name,x:0,y:0,z:0,rot:0,scale:1});dev3dState.selected=dev3dState.parts.length-1;dev3dRenderParts();dev3dRenderPreview();});box.appendChild(b);});
+ if(!entries.length){box.innerHTML='<div class="dev-note">FBX-библиотека мебели не загружена. Процедурные прототипы доступны в списке типов объектов.</div>';return;}
+ entries.forEach(it=>{const b=document.createElement("button"),unavailable=it.key.startsWith("character:")&&!dev3dState.assets[it.key];b.textContent=unavailable?it.name+" · не загружен":it.name;b.title=unavailable?"Внешняя модель недоступна":it.key;b.disabled=unavailable;if(!unavailable)b.addEventListener("click",()=>{dev3dState.parts.push({asset:it.key,name:it.name,x:0,y:0,z:0,rot:0,scale:1});dev3dState.selected=dev3dState.parts.length-1;dev3dRenderParts();dev3dRenderPreview();});box.appendChild(b);});
 }
 function dev3dRenderParts(){
  const box=$("dev3dParts");if(!box)return;box.innerHTML='<div class="dev-note">Выбирайте предмет на 3D-сцене. Все действия доступны в панели над подиумом.</div>';

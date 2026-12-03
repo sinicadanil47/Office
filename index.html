@@ -3087,8 +3087,11 @@ function createITBranchPrototype(kind){
   box(.2,.55,-.05,.24,.16,.025,dark);screen(.2,.56,-.032,.21,.13,"DIAG","#38bdf8");
   box(.34,.31,-.1,.13,.08,.12,dark);box(.34,.35,-.04,.1,.035,.008,orange);
   box(-.37,.3,-.1,.14,.09,.12,metal);for(let i=0;i<4;i++)box(-.4+i*.02,.355,-.1,.012,.012,.012,green);
-  const chair=new THREE.Group();chair.position.set(0,0,.48);box(0,.24,.48,.28,.045,.24,dark);box(0,.39,.57,.26,.25,.04,dark);cyl(0,.12,.48,.025,.035,.18,metal);
-  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.cos(a)*.1,.045,.48+Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
+  const chair=new THREE.Group();chair.position.set(0,0,.48);
+  const chairBox=(x,y,z,w,h,d,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;chair.add(mesh);return mesh;};
+  const chairCylinder=(x,y,z,top,bottom,height,material)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,12),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;chair.add(mesh);return mesh;};
+  chairBox(0,.24,0,.28,.045,.24,dark);chairBox(0,.39,.09,.26,.25,.04,dark);chairCylinder(0,.12,0,.025,.035,.18,metal);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;chairBox(Math.cos(a)*.1,.045,Math.sin(a)*.1,.13,.018,.025,dark);}g.add(chair);
  }else if(kind==="itdev"){
   // Programmer workstation: dedicated floor-cover tile matching the other IT prototypes.
   const devFloor=M(0x26313d,.92,.05);box(0,.01,0,.96,.02,.96,devFloor);

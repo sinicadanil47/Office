@@ -2476,13 +2476,13 @@ function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPr
 function createInvestmentTerminalStand(){
  const root=new THREE.Group();root.name="InvestmentTerminalStand";
  const M=(c,r=.38,m=.7,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...e});
- const obsidian=M(0x10151d,.27,.9),graphite=M(0x252d38,.43,.72),gunmetal=M(0x414b58,.3,.82),brass=M(0xb88b35,.24,.94),gold=M(0xf0cb70,.17,.96),rubber=M(0x090d13,.8,.15),glass=M(0x06121e,.13,.42,{emissive:0x071a2a,emissiveIntensity:.65});
- const cyan=new THREE.MeshBasicMaterial({color:0x29e6ff}),blue=new THREE.MeshBasicMaterial({color:0x438cff}),green=new THREE.MeshBasicMaterial({color:0x39f5a2}),amber=new THREE.MeshBasicMaterial({color:0xffc45c}),red=new THREE.MeshBasicMaterial({color:0xff405d});
+ const obsidian=M(0xf5f4ee,.3,.18),graphite=M(0xe4e9e6,.38,.24),gunmetal=M(0xb8c5c3,.3,.48),brass=M(0xb99a68,.26,.72),gold=M(0xead5a4,.2,.68),rubber=M(0xc5ceca,.72,.08),glass=M(0x9bbbc5,.18,.28,{emissive:0x477b89,emissiveIntensity:.28});
+ const cyan=new THREE.MeshBasicMaterial({color:0x329eaa}),blue=new THREE.MeshBasicMaterial({color:0x527fb0}),green=new THREE.MeshBasicMaterial({color:0x659b7c}),amber=new THREE.MeshBasicMaterial({color:0xc39a5d}),red=new THREE.MeshBasicMaterial({color:0xd77979});
  const add=(p,g,m,x=0,y=0,z=0,cast=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=cast;q.receiveShadow=true;p.add(q);return q;};
  const B=(p,w,h,d,x,y,z,m)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z),C=(p,rt,rb,h,x,y,z,m,n=32)=>add(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z);
  const T=(p,pts,r,m)=>add(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,r,6,false),m,0,0,0,false);
  const R=(p,r,t,x,y,z,m)=>add(p,new THREE.TorusGeometry(r,t,8,48),m,x,y,z,false);
- // Octagonal floating plinth with layered brass inlay and fasteners.
+ // Светлая керамическая платформа с сатиновыми шампанскими вставками и крепежом.
  const foot=new THREE.Group();foot.position.z=-.045;root.add(foot);
  const base=C(foot,.432,.452,.032,0,.018,0,obsidian,8);base.rotation.y=Math.PI/8;
  const band=C(foot,.437,.437,.009,0,.034,0,brass,8);band.rotation.y=Math.PI/8;
@@ -2491,10 +2491,10 @@ function createInvestmentTerminalStand(){
  for(let i=0;i<8;i++){const a=i*Math.PI/4;C(foot,.009,.009,.006,Math.sin(a)*.397,.057,Math.cos(a)*.397,gold,12);const q=B(foot,.105,.004,.009,Math.sin(a)*.36,.061,Math.cos(a)*.36,brass);q.rotation.y=-a;}
  // Unobstructed standing approach zone in front of the kiosk.
  const approachZ=.72;
- const approachRing=add(root,new THREE.RingGeometry(.15,.178,48),new THREE.MeshBasicMaterial({color:0x2bdfff,transparent:true,opacity:.32,side:THREE.DoubleSide}),0,.012,approachZ,false);approachRing.rotation.x=-Math.PI/2;
- const approachInner=add(root,new THREE.RingGeometry(.105,.112,40),new THREE.MeshBasicMaterial({color:0xffc45c,transparent:true,opacity:.55,side:THREE.DoubleSide}),0,.013,approachZ,false);approachInner.rotation.x=-Math.PI/2;
+ const approachRing=add(root,new THREE.RingGeometry(.15,.178,48),new THREE.MeshBasicMaterial({color:0x6ab8bd,transparent:true,opacity:.32,side:THREE.DoubleSide}),0,.012,approachZ,false);approachRing.rotation.x=-Math.PI/2;
+ const approachInner=add(root,new THREE.RingGeometry(.105,.112,40),new THREE.MeshBasicMaterial({color:0xc39a5d,transparent:true,opacity:.55,side:THREE.DoubleSide}),0,.013,approachZ,false);approachInner.rotation.x=-Math.PI/2;
  const arrow=add(root,new THREE.ConeGeometry(.026,.052,3),green,0,.019,.54,false);arrow.rotation.x=Math.PI/2;
- // Rear-offset monolithic column leaves the front half clear.
+ // Светлый монолитный корпус со свободной зоной подхода спереди.
  const body=new THREE.Group();body.position.set(0,0,-.205);root.add(body);
  B(body,.54,.055,.34,0,.083,0,rubber);B(body,.555,.012,.35,0,.111,0,brass);B(body,.50,.045,.32,0,.14,0,gunmetal);
  B(body,.43,.48,.255,0,.405,-.025,obsidian);B(body,.455,.035,.275,0,.655,-.025,brass);B(body,.435,.022,.263,0,.682,-.025,graphite);
@@ -2522,7 +2522,7 @@ function createInvestmentTerminalStand(){
  const readerRing=R(reader,.039,.003,0,.029,-.012,cyan);
  B(reader,.07,.004,.012,0,.029,.052,gold);for(let i=0;i<3;i++)B(reader,.012,.003,.012,-.02+i*.02,.032,.052,[cyan,green,amber][i]);
  B(reader,.052,.004,.008,0,.026,.072,rubber);B(reader,.047,.003,.029,0,.032,.093,gunmetal);B(reader,.012,.001,.018,-.012,.034,.093,gold);
- // Curved panoramic display shell with a true segmented curved screen.
+ // Изогнутый панорамный экран с мягкой ледяной подсветкой.
  const display=new THREE.Group();display.position.set(0,.69,.085);body.add(display);
  const radius=.49,arc=1.02,segments=32,H=.205,V=[],UV=[],I=[];
  for(let i=0;i<=segments;i++){const t=(i/segments-.5)*arc,x=Math.sin(t)*radius,z=Math.cos(t)*radius;V.push(x,-H/2,z,x,H/2,z);UV.push(i/segments,0,i/segments,1);if(i<segments){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}}
@@ -2536,15 +2536,15 @@ function createInvestmentTerminalStand(){
  const tickerBars=[];for(let i=0;i<14;i++){const x=-.19+i*.029,h=.022+((i*7)%5)*.009;const bar=B(display,.009,h,.003,x,-.055+h/2,.014,i%5===0?amber:(i%3===0?cyan:green));tickerBars.push({mesh:bar,height:h,phase:i*.62});}
  const spark=[];for(let i=0;i<12;i++)spark.push(new THREE.Vector3(-.19+i*.032,.005+Math.sin(i*.8)*.018,.016));T(display,spark,.0025,green);
  const roi=add(display,new THREE.RingGeometry(.026,.034,36),green,.177,.015,.015,false);
- add(display,new THREE.CircleGeometry(.019,32),new THREE.MeshBasicMaterial({color:0x0b382c}),.177,.015,.016,false);
- // Holographic projector crown, levitating asset crystal and orbital data nodes.
+ add(display,new THREE.CircleGeometry(.019,32),new THREE.MeshBasicMaterial({color:0x527d70}),.177,.015,.016,false);
+ // Верхний голографический модуль с парящим кристаллом и орбитальными индикаторами.
  const crown=new THREE.Group();crown.position.set(0,.775,-.205);body.add(crown);
  C(crown,.085,.098,.026,0,0,0,brass,40);C(crown,.059,.071,.012,0,.018,0,obsidian,40);R(crown,.073,.003,0,.032,0,cyan);
  for(let i=0;i<6;i++){const a=i*Math.PI/3;C(crown,.006,.006,.018,Math.cos(a)*.066,.037,Math.sin(a)*.066,gold,10);}
  const holo=new THREE.Group();holo.position.y=.07;crown.add(holo);
- const crystal=add(holo,new THREE.IcosahedronGeometry(.047,1),new THREE.MeshBasicMaterial({color:0xffd166,wireframe:true}),0,0,0,false);crystal.scale.set(.86,1.3,.86);
+ const crystal=add(holo,new THREE.IcosahedronGeometry(.047,1),new THREE.MeshBasicMaterial({color:0xe4c58a,wireframe:true}),0,0,0,false);crystal.scale.set(.86,1.3,.86);
  const core=add(holo,new THREE.OctahedronGeometry(.021,0),cyan,0,0,0,false),halo=R(holo,.082,.003,0,0,0,cyan),orbit=R(holo,.058,.002,0,0,0,amber);halo.rotation.x=Math.PI/2;orbit.rotation.set(.85,0,.55);
- const beam=add(holo,new THREE.CylinderGeometry(.018,.075,.12,24,1,true),new THREE.MeshBasicMaterial({color:0x1acfff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}),0,-.045,0,false);
+ const beam=add(holo,new THREE.CylinderGeometry(.018,.075,.12,24,1,true),new THREE.MeshBasicMaterial({color:0x6caab2,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}),0,-.045,0,false);
  const nodes=[];for(let i=0;i<4;i++){const a=i*Math.PI/2;nodes.push(add(holo,new THREE.SphereGeometry(.008,12,10),i%2?green:amber,Math.cos(a)*.105,0,Math.sin(a)*.105,false));}
  // Side shoulders and floor underglow. No chair or front-facing bollards.
  for(const x of[-.255,.255]){B(body,.022,.17,.045,x,.38,.015,brass);B(body,.012,.115,.008,x,.39,.041,cyan);C(body,.018,.022,.025,x,.18,.015,gunmetal,16);}
@@ -2555,8 +2555,8 @@ function createInvestmentTerminalStand(){
  nodes.forEach((node,i)=>{const a=elapsed*(.8+i*.12)+i*Math.PI/2;node.position.set(Math.cos(a)*.105,Math.sin(a*1.7)*.018,Math.sin(a)*.105);});
  approachRing.material.opacity=.25+Math.sin(elapsed*2.7)*.13;approachInner.material.opacity=.38+Math.sin(elapsed*3.1)*.18;arrow.position.y=.019+Math.sin(elapsed*3)*.004;
  tickerBars.forEach(v=>{const f=.82+Math.sin(elapsed*2.5+v.phase)*.24;v.mesh.scale.y=f;v.mesh.position.y=-.055+v.height*f/2;});
- if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";readerRing.material=cyan;roi.material=green;crystal.material.color.setHex(0xffd166);core.material.color.setHex(0x29e6ff);}},
- interact(type="profit"){mode=type;timer=1.8;if(type==="profit"){readerRing.material=green;roi.material=green;crystal.material.color.setHex(0x39f5a2);core.material.color.setHex(0xc5ffe4);}else if(type==="risk"){readerRing.material=red;roi.material=red;crystal.material.color.setHex(0xff405d);core.material.color.setHex(0xffb0bd);}else if(type==="scan"){readerRing.material=cyan;roi.material=cyan;crystal.material.color.setHex(0x29e6ff);core.material.color.setHex(0xffffff);}else{readerRing.material=amber;roi.material=blue;crystal.material.color.setHex(0xffc45c);core.material.color.setHex(0x8ddcff);}}
+ if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";readerRing.material=cyan;roi.material=green;crystal.material.color.setHex(0xe4c58a);core.material.color.setHex(0x329eaa);}},
+ interact(type="profit"){mode=type;timer=1.8;if(type==="profit"){readerRing.material=green;roi.material=green;crystal.material.color.setHex(0x659b7c);core.material.color.setHex(0xd8eee2);}else if(type==="risk"){readerRing.material=red;roi.material=red;crystal.material.color.setHex(0xd77979);core.material.color.setHex(0xf2c9c9);}else if(type==="scan"){readerRing.material=cyan;roi.material=cyan;crystal.material.color.setHex(0x329eaa);core.material.color.setHex(0xffffff);}else{readerRing.material=amber;roi.material=blue;crystal.material.color.setHex(0xc39a5d);core.material.color.setHex(0xc4dce8);}}
  };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  [approachRing,approachInner,arrow,curved,roi,crystal,core,halo,orbit,beam,...nodes].forEach(o=>o.castShadow=false);

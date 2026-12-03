@@ -3111,18 +3111,91 @@ function dev3dCloneAsset(asset){const key=String(asset),kind=key.startsWith("pro
 function dev3dNormalize(obj,target=.84){obj.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(obj),size=b.getSize(new THREE.Vector3()),factor=target/Math.max(size.x,size.z,.0001);obj.scale.multiplyScalar(factor);obj.updateMatrixWorld(true);b.setFromObject(obj);const c=b.getCenter(new THREE.Vector3());obj.position.x-=c.x;obj.position.z-=c.z;obj.position.y-=b.min.y;obj.userData.dev3dPlacementOffset={x:obj.position.x,y:obj.position.y,z:obj.position.z};return obj;}
 function dev3dPlace(obj,p){const pivot=new THREE.Group();pivot.name="dev3dRotationPivot";pivot.add(obj);pivot.position.set(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);pivot.rotation.order="XYZ";pivot.rotation.set(THREE.MathUtils.degToRad(Number(p.rotX)||0),THREE.MathUtils.degToRad(Number(p.rot)||0),THREE.MathUtils.degToRad(Number(p.rotZ)||0));pivot.scale.setScalar(Number(p.scale)||1);return pivot;}
 async function dev3dLoad(){
- if(dev3dState.ready||dev3dState.loading)return;dev3dState.loading=true;dev3dStatus("Загрузка FBX/GLB-моделей…");
- try{const [fbxModule,gltfModule,skeletonModule]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/FBXLoader.js"),import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js"),import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/utils/SkeletonUtils.js")]);THREE.FBXLoader=fbxModule.FBXLoader;THREE.GLTFLoader=gltfModule.GLTFLoader;THREE.SkeletonUtils={clone:skeletonModule.clone};}catch(error){dev3dState.loading=false;dev3dStatus("Ошибка загрузки FBX/GLTF-загрузчиков: "+error.message);console.error(error);return;}
- const manager=new THREE.LoadingManager(),fbx=new THREE.FBXLoader(manager),gltf=new THREE.GLTFLoader(manager),textureLoader=new THREE.TextureLoader();
- textureLoader.load("models/Cartoon_Office_Pack_Atlas.png",atlas=>{atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;dev3dState.atlas=atlas;if(dev3dState.fbxRoot)dev3dState.fbxRoot.traverse(o=>{if(o.isMesh)o.material=dev3dFurnitureMaterial();});Object.keys(dev3dState.assets).filter(k=>k.startsWith("furniture:")).forEach(k=>dev3dState.assets[k].traverse(o=>{if(o.isMesh)o.material=dev3dFurnitureMaterial();}));},undefined,e=>console.warn("Atlas load:",e));
- const loadFurniture=new Promise(resolve=>fbx.load("models/Cartoon_Office_Pack_Free_All.fbx",root=>{
-  dev3dState.fbxRoot=root;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(dev3dState.atlas)o.material=dev3dFurnitureMaterial();else if(o.material){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.roughness=.65;return c;});o.material=Array.isArray(o.material)?mats:mats[0];}}});
-  root.updateMatrixWorld(true);const found=[];let meshIndex=0;root.traverse(o=>{if(o.isMesh&&o.geometry){const key=String(meshIndex++).padStart(4,"0")+":"+(o.name||"mesh");o.updateWorldMatrix(true,false);const clone=o.clone(false);clone.geometry=o.geometry;clone.material=o.material;clone.applyMatrix4(o.matrixWorld);const wrap=new THREE.Group();wrap.add(clone);dev3dNormalize(wrap,.72);dev3dState.assets["furniture:"+key]=wrap;found.push({key:"furniture:"+key,name:o.name||o.parent?.name||("Предмет "+(found.length+1))});}});
-  dev3dState.names=found;resolve();
- },undefined,e=>{console.error(e);resolve();}));
- const loadGLB=(key,path)=>new Promise(resolve=>gltf.load(path,g=>{const root=g.scene||g.scenes?.[0];if(root){dev3dNormalize(root,.72);dev3dState.assets[key]=root;dev3dState.assets[key+":clips"]=g.animations||[];}resolve();},undefined,e=>{console.error(path,e);resolve();}));
- Promise.all([loadFurniture,loadGLB("character:employee","models/Typing.glb")]).then(()=>{
-  dev3dState.ready=true;dev3dState.loading=false;dev3dStatus("Модели загружены · подиум 1×1 клетка");dev3dRenderLibrary();dev3dRenderParts();dev3dRenderPreview();threeSceneSignature="";if(typeof rebuildThreeScene==="function"&&floorPageActive)rebuildThreeScene();});
+ if(dev3dState.ready||dev3dState.loading)return;
+ dev3dState.loading=true;dev3dStatus("Загрузка FBX/GLB-моделей…");
+ const renderReady=()=>{
+  dev3dState.ready=true;dev3dState.loading=false;
+  dev3dRenderLibrary();dev3dRenderParts();dev3dRenderPreview();
+  threeSceneSignature="";
+  if(typeof rebuildThreeScene==="function"&&floorPageActive)rebuildThreeScene();
+ };
+ try{
+  const [fbxModule,gltfModule,skeletonModule]=await Promise.all([
+   import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/FBXLoader.js"),
+   import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/loaders/GLTFLoader.js"),
+   import("https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/utils/SkeletonUtils.js")
+  ]);
+  THREE.FBXLoader=fbxModule.FBXLoader;THREE.GLTFLoader=gltfModule.GLTFLoader;THREE.SkeletonUtils={clone:skeletonModule.clone};
+ }catch(error){
+  console.error("Dev3D loaders:",error);
+  renderReady();
+  dev3dStatus("Внешние загрузчики недоступны. Процедурные 3D-прототипы работают; FBX/GLB-библиотека временно недоступна.");
+  return;
+ }
+ try{
+  const manager=new THREE.LoadingManager(),fbx=new THREE.FBXLoader(manager),gltf=new THREE.GLTFLoader(manager),textureLoader=new THREE.TextureLoader();
+  textureLoader.load("models/Cartoon_Office_Pack_Atlas.png",atlas=>{
+   atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;dev3dState.atlas=atlas;
+   if(dev3dState.fbxRoot)dev3dState.fbxRoot.traverse(o=>{if(o.isMesh)o.material=dev3dFurnitureMaterial();});
+   Object.keys(dev3dState.assets).filter(k=>k.startsWith("furniture:")).forEach(k=>dev3dState.assets[k].traverse(o=>{if(o.isMesh)o.material=dev3dFurnitureMaterial();}));
+  },undefined,e=>console.warn("Atlas load:",e));
+  const loadFurniture=new Promise(resolve=>{
+   try{
+    fbx.load("models/Cartoon_Office_Pack_Free_All.fbx",root=>{
+     try{
+      dev3dState.fbxRoot=root;
+      root.traverse(o=>{
+       if(o.isMesh){
+        o.castShadow=true;o.receiveShadow=true;
+        if(dev3dState.atlas)o.material=dev3dFurnitureMaterial();
+        else if(o.material){
+         const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.roughness=.65;return c;});
+         o.material=Array.isArray(o.material)?mats:mats[0];
+        }
+       }
+      });
+      root.updateMatrixWorld(true);
+      const found=[];let meshIndex=0;
+      root.traverse(o=>{
+       if(o.isMesh&&o.geometry){
+        const key=String(meshIndex++).padStart(4,"0")+":"+(o.name||"mesh");
+        o.updateWorldMatrix(true,false);
+        const clone=o.clone(false);clone.geometry=o.geometry;clone.material=o.material;clone.applyMatrix4(o.matrixWorld);
+        const wrap=new THREE.Group();wrap.add(clone);dev3dNormalize(wrap,.72);
+        dev3dState.assets["furniture:"+key]=wrap;
+        found.push({key:"furniture:"+key,name:o.name||o.parent?.name||("Предмет "+(found.length+1))});
+       }
+      });
+      dev3dState.names=found;
+      resolve({ok:found.length>0,count:found.length,error:found.length?null:"FBX загружен, но в нём не найдены меши"});
+     }catch(error){console.error("FBX processing:",error);resolve({ok:false,count:0,error:error.message||"Ошибка обработки FBX"});}
+    },undefined,error=>{console.error("FBX load:",error);resolve({ok:false,count:0,error:error?.message||"Не удалось загрузить FBX"});});
+   }catch(error){console.error("FBX start:",error);resolve({ok:false,count:0,error:error.message||"Не удалось запустить загрузку FBX"});}
+  });
+  const loadGLB=(key,path)=>new Promise(resolve=>{
+   try{
+    gltf.load(path,g=>{
+     try{
+      const root=g.scene||g.scenes?.[0];
+      if(!root){resolve({ok:false,error:"GLB не содержит сцену"});return;}
+      dev3dNormalize(root,.72);dev3dState.assets[key]=root;dev3dState.assets[key+":clips"]=g.animations||[];
+      resolve({ok:true,error:null});
+     }catch(error){console.error(path+" processing:",error);resolve({ok:false,error:error.message||"Ошибка обработки GLB"});}
+    },undefined,error=>{console.error(path,error);resolve({ok:false,error:error?.message||("Не удалось загрузить "+path)});});
+   }catch(error){console.error(path+" start:",error);resolve({ok:false,error:error.message||("Не удалось запустить загрузку "+path)});}
+  });
+  const [furnitureResult,employeeResult]=await Promise.all([loadFurniture,loadGLB("character:employee","models/Typing.glb")]);
+  renderReady();
+  if(furnitureResult.ok&&employeeResult.ok)dev3dStatus("Модели загружены · мебель: "+furnitureResult.count+" · сотрудник готов · подиум "+dev3dFootprint().width+"×"+dev3dFootprint().depth);
+  else if(furnitureResult.ok||employeeResult.ok){
+   const missing=[!furnitureResult.ok?"FBX/библиотека мебели":null,!employeeResult.ok?"Typing.glb/персонаж":null].filter(Boolean).join(", ");
+   dev3dStatus("Частичная загрузка: "+missing+" недоступен. Процедурные прототипы доступны.");
+  }else dev3dStatus("FBX и GLB не загрузились. Процедурные 3D-прототипы доступны; проверьте файлы models/ и сетевое соединение.");
+ }catch(error){
+  console.error("Dev3D load:",error);
+  renderReady();
+  dev3dStatus("Ошибка загрузки внешних моделей: "+(error.message||"неизвестная ошибка")+". Процедурные прототипы доступны.");
+ }
 }
 function dev3dOpen(){if(!devUnlocked)return;const proto=dev3dState.type.startsWith("prototype_")?dev3dState.type.slice(10):null;dev3dState.parts=(dev3dPresets[dev3dPresetKey(dev3dState.type)]||dev3dPresets[dev3dState.type]|| (proto?[{asset:"prototype:"+proto,name:"3D прототип · "+proto,x:0,y:0,z:0,rot:0,scale:1}]:[])).map(p=>({...p}));dev3dRenderParts();$("dev3dModal").classList.add("show");$("dev3dModal").setAttribute("aria-hidden","false");dev3dInitView();dev3dLoad();}
 function dev3dClose(){$("dev3dModal").classList.remove("show");$("dev3dModal").setAttribute("aria-hidden","true");}

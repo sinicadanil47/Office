@@ -3598,20 +3598,35 @@ function createReception(parent,o){
 }
 function createManagerDesk(parent,o){
  const g=new THREE.Group();parent.add(g);
- const wood=mat(0x29221e,.34,.22),walnut=mat(0x60432f,.3,.24),top=mat(0x987653,.24,.2),leather=mat(0x172b3b,.52,.12),metal=mat(0x9caab5,.2,.82),brass=mat(0xc6a46a,.2,.78),paper=mat(0xf4f0e7,.7),screen=mat(0x071b2b,.16,.5,{emissive:0x167da5,emissiveIntensity:.52});
- const B=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
- B(.98,.075,.58,wood,0,.445,0);B(.95,.045,.57,top,0,.505,0);B(.91,.018,.53,walnut,0,.535,0);B(.91,.31,.045,wood,0,.255,-.255);
- [-.29,.29].forEach(x=>{B(.20,.20,.018,metal,x,.31,-.225);B(.13,.018,.012,brass,x,.31,-.205);});
- B(.47,.012,.27,leather,0,.55,.055);B(.32,.19,.025,wood,0,.65,-.13);B(.285,.15,.012,screen,0,.655,-.112);B(.08,.03,.075,metal,0,.55,-.13);
- B(.17,.012,.12,paper,.30,.55,.11);B(.13,.004,.09,paper,.30,.56,.11);
- const pen=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.12,8),brass);pen.position.set(.39,.57,.11);pen.rotation.z=Math.PI/2;g.add(pen);
- const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.018,16),metal);lampBase.position.set(-.37,.55,.12);g.add(lampBase);
- const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.16,10),metal);lampStem.position.set(-.37,.63,.12);g.add(lampStem);
- const lampShade=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.055,16),brass);lampShade.position.set(-.37,.72,.12);g.add(lampShade);
- function chair(z,rot){const cg=new THREE.Group();cg.position.set(0,0,z);cg.rotation.y=rot;g.add(cg);const b=(w,h,d,m,x,y,zz)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,zz);q.castShadow=true;cg.add(q);};b(.24,.045,.22,leather,0,.24,0);b(.22,.28,.045,leather,0,.39,-.09);b(.19,.018,.18,metal,0,.205,0);const post=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.19,12),metal);post.position.y=.11;cg.add(post);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.018,12),metal);foot.position.y=.018;cg.add(foot);[-.075,.075].forEach(x=>[-.075,.075].forEach(z=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.01,.014,.15,8),metal);leg.position.set(x,.09,z);cg.add(leg);}));}
- chair(-.38,0);chair(.38,Math.PI);
- const manager=createOfficeCharacter({isBoss:true});manager.scale.setScalar(1);manager.position.set(0,.03,-.38);manager.userData.state="manager_work";g.add(manager);
- g.position.set(o.x+(o.rot%2===0?1:.5),0,o.y+(o.rot%2===0?.5:1));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;g.userData.update=(dt)=>manager.userData.update?.(performance.now()/1000);g.userData.character=manager;return g;
+ const wood=mat(0x171d26,.32,.38),walnut=mat(0x503b2e,.34,.18),top=mat(0x242d38,.28,.32),leather=mat(0x172b3b,.5,.12),metal=mat(0x9caab5,.22,.82),brass=mat(0xc6a46a,.2,.78),paper=mat(0xf4f0e7,.72),screen=mat(0x071b2b,.16,.5,{emissive:0x167da5,emissiveIntensity:.52}),accent=mat(0x3c9bb8,.28,.5,{emissive:0x123e52,emissiveIntensity:.22});
+ const B=(p,w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q;};
+ // Contemporary executive desk: sculpted side pedestals, floating graphite top and brass details.
+ B(g,.92,.065,.58,wood,0,.445,0);B(g,.88,.035,.55,top,0,.495,0);B(g,.84,.012,.51,walnut,0,.519,0);
+ B(g,.25,.37,.49,wood,-.30,.235,0);B(g,.25,.37,.49,wood,.30,.235,0);
+ [-.30,.30].forEach(x=>{B(g,.19,.012,.018,metal,x,.31,-.251);B(g,.12,.012,.012,brass,x,.31,-.262);B(g,.19,.012,.018,metal,x,.19,-.251);});
+ // Leather writing mat, monitor, keyboard and a restrained set of desk accessories.
+ B(g,.40,.009,.25,leather,0,.528,.095);
+ B(g,.30,.19,.022,wood,0,.635,-.17);B(g,.274,.155,.008,screen,0,.64,-.155);
+ B(g,.035,.025,.018,brass,0,.536,-.17);
+ B(g,.25,.012,.085,metal,0,.54,.015);B(g,.23,.006,.07,leather,0,.549,.015);
+ for(let i=0;i<12;i++)B(g,.009,.003,.035,brass,-.10+i*.018,.554,.018);
+ B(g,.15,.008,.10,paper,.29,.53,.13);B(g,.13,.004,.085,paper,.29,.537,.13);
+ const pen=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.12,8),brass);pen.position.set(.37,.56,.14);pen.rotation.z=Math.PI/2;g.add(pen);
+ const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.014,16),metal);lampBase.position.set(-.35,.535,.15);g.add(lampBase);
+ const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.008,.01,.13,10),metal);lampStem.position.set(-.35,.60,.15);g.add(lampStem);
+ const lampShade=new THREE.Mesh(new THREE.CylinderGeometry(.03,.055,.045,16),brass);lampShade.position.set(-.35,.69,.15);g.add(lampShade);
+ // One ergonomic executive chair positioned on the employee side of the desk.
+ const chair=new THREE.Group();chair.position.set(0,0,.43);g.add(chair);
+ const C=(w,h,d,m,x,y,z)=>B(chair,w,h,d,m,x,y,z);
+ C(.34,.055,.32,leather,0,.245,0);C(.32,.38,.065,leather,0,.45,-.13);
+ C(.27,.018,.25,metal,0,.205,0);
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.18,12),metal);post.position.set(0,.11,0);chair.add(post);
+ const foot=new THREE.Mesh(new THREE.CylinderGeometry(.10,.10,.018,16),metal);foot.position.y=.018;chair.add(foot);
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.018,.025),metal);leg.position.set(Math.cos(a)*.065,.055,Math.sin(a)*.065);leg.rotation.y=a;chair.add(leg);}
+ const manager=createOfficeCharacter({isBoss:true});manager.scale.setScalar(1);
+ manager.position.set(0,.20,.43);manager.rotation.y=Math.PI;manager.userData.state="manager_work";g.add(manager);
+ g.position.set(o.x+(o.rot%2===0?.5:1),0,o.y+(o.rot%2===0?1:.5));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;
+ g.userData.object=o;g.userData.update=()=>manager.userData.update?.(performance.now()/1000);g.userData.character=manager;return g;
 }
 function drawOfficeFurniture2D(o){const p=iso(o.x+(o.type==="reception"&&o.rot%2===0?1:.5),o.y+(o.type==="reception"&&o.rot%2===0?.5:1));if(o.type==="reception"){const horizontal=(Number(o.rot||0)%2)===0;box(o.x+.08,o.y+.34,horizontal?1.82:.72,horizontal?.68:1.82,12,"#202a34","#111820","#263d4d");box(o.x+.05,o.y+.29,horizontal?1.76:.66,horizontal?.64:1.76,5,"#a18b70","#66513e","#857057");ctx.fillStyle="#d6b879";ctx.fillRect(p.x-18,p.y-3,36,3);ctx.fillStyle="#24475b";ctx.fillRect(p.x-10,p.y-13,20,8);if((Number(o.level)||1)>=2){ctx.fillStyle="#d6b879";ctx.fillRect(p.x-27,p.y-13,6,8);ctx.fillRect(p.x+21,p.y-13,6,8);}}else{box(o.x+.06,o.y+.32,.9,.45,12,"#29221e","#161b21","#3d3027");box(o.x+.02,o.y+.27,.96,.5,5,"#987653","#60432f","#806344");ctx.fillStyle="#071b2b";ctx.fillRect(p.x-5,p.y-19,10,10);ctx.fillStyle="#78d6ee";ctx.fillRect(p.x-4,p.y-17,8,6);}}
 // Procedural decor model factory (Three.js), adapted to the game's 1-unit grid.

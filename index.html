@@ -724,7 +724,7 @@ function officeIncidentResolve(choice){const s=officeIncidentState(),a=s.active;
  s.history=s.history.slice(-20);s.active=null;s.nextAt=now+240000+Math.random()*240000;save();syncPlayer(false);updateUI();officeIncidentRender();}
 function officeIncidentTick(){const s=officeIncidentState(),now=Date.now();if(s.active){if(!$("officeIncidentModal").classList.contains("show"))officeIncidentRender();if(now>=s.active.deadline)officeIncidentResolve("wait");return;}if(now>=s.nextAt){const pool=officeIncidentEligible();officeIncidentOpen(pool[Math.floor(Math.random()*pool.length)]);}}
 // 3D event presentation: lightweight markers and visitors reuse the game's existing character rig.
-const officeIncident3D={group:null,visitor:null,activeId:null,phase:0};
+const officeIncident3D={group:null,visitor:null,activeId:null,phase:0,route:null,routeIndex:0,routeProgress:0,routePos:null};
 function officeIncident3DTarget(a){
  const map={printer:"printer",server_heat:"server",desk:"desk",power:"server",investor_visit:"invest_terminal",media_request:"media_ads",trade_signal:"trade_terminal",security_audit:"security",client_order:"reception"};
  const type=map[a?.id];return type?(currentLayout().find(o=>o.type===type)||null):null;
@@ -732,7 +732,7 @@ function officeIncident3DTarget(a){
 function officeIncident3DClear(){
  if(officeIncident3D.group?.parent)officeIncident3D.group.parent.remove(officeIncident3D.group);
  if(officeIncident3D.visitor?.parent)officeIncident3D.visitor.parent.remove(officeIncident3D.visitor);
- officeIncident3D.group=null;officeIncident3D.visitor=null;officeIncident3D.activeId=null;
+ officeIncident3D.group=null;officeIncident3D.visitor=null;officeIncident3D.activeId=null;officeIncident3D.route=null;officeIncident3D.routeIndex=0;officeIncident3D.routeProgress=0;officeIncident3D.routePos=null;
 }
 function officeIncident3DUpdate(dt,now){
  const a=state.viewing?null:state.officeIncidents?.active;
@@ -753,11 +753,23 @@ function officeIncident3DUpdate(dt,now){
  mark.userData.materials.forEach(m=>m.opacity=.35+pulse*.5);
  if(a.actions&&root){
   if(!officeIncident3D.visitor||officeIncident3D.visitor.parent!==threeFurnitureGroup){
-   const ch=createOfficeCharacter({variantIndex:(a.startedAt||1)%5});ch.scale.setScalar(1.05);ch.userData.visitor=true;ch.userData.state="idle";threeFurnitureGroup.add(ch);officeIncident3D.visitor=ch;
+   const ch=createOfficeCharacter({variantIndex:(a.startedAt||1)%5});ch.scale.setScalar(1.05);ch.userData.visitor=true;ch.userData.state="walk";threeFurnitureGroup.add(ch);officeIncident3D.visitor=ch;
+   const start={x:0,y:0},goal=officeAdjacentTarget(target,start);officeIncident3D.route=goal?officePath(start,goal,target):null;officeIncident3D.routeIndex=0;officeIncident3D.routeProgress=0;officeIncident3D.routePos={x:.5,z:.5};
   }
-  const p=new THREE.Vector3();root.getWorldPosition(p);const dx=(target?.rot%2===0)?-.72:.0,dz=(target?.rot%2===0)?0:-.72;
-  officeIncident3D.visitor.position.set(p.x+dx,.015,p.z+dz);officeIncident3D.visitor.lookAt(p.x,.02,p.z);officeIncident3D.visitor.userData.update?.(now);
- }else if(officeIncident3D.visitor){officeIncident3D.visitor.parent?.remove(officeIncident3D.visitor);officeIncident3D.visitor=null;}
+  const route=officeIncident3D.route,ch=officeIncident3D.visitor;
+  if(route&&route.length>1&&officeIncident3D.routeIndex<route.length-1){
+   officeIncident3D.routeProgress=Math.min(1,officeIncident3D.routeProgress+dt*.62);
+   const t=officeIncident3D.routeProgress,e=t*t*(3-2*t),p0=route[officeIncident3D.routeIndex],p1=route[officeIncident3D.routeIndex+1];
+   const x=p0.x+.5+(p1.x-p0.x)*e,z=p0.y+.5+(p1.y-p0.y)*e,dx=p1.x-p0.x,dz=p1.y-p0.y;
+   ch.position.set(x-.5,.015,z-.5);ch.rotation.y=Math.atan2(dx,dz);officeIncident3D.routePos={x,z};
+   if(t>=1){officeIncident3D.routeIndex++;officeIncident3D.routeProgress=0;}
+   ch.userData.state="walk";
+  }else if(officeIncident3D.routePos){
+   ch.position.set(officeIncident3D.routePos.x-.5,.015,officeIncident3D.routePos.z-.5);
+   const p=new THREE.Vector3();root.getWorldPosition(p);ch.lookAt(p.x,.02,p.z);ch.userData.state="idle";
+  }
+  ch.userData.update?.(now);
+ }else if(officeIncident3D.visitor){officeIncident3D.visitor.parent?.remove(officeIncident3D.visitor);officeIncident3D.visitor=null;officeIncident3D.route=null;}
 }
 function cyberTick(){
  const now=Date.now(),debuffs=cyberSecurityState.activeDebuffs;let changed=false;

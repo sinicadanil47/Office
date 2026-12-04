@@ -3590,7 +3590,7 @@ function createReception(parent,o){
  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.045,.038,.10,12),dark);cup.position.set(.70,.62,-.06);g.add(cup);
  [-.025,0,.025].forEach((dx,i)=>{const pen=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.15,6),i===1?brass:metal);pen.position.set(.70+dx,.735,-.06);g.add(pen);});
  B(.20,.012,.12,paper,.68,.56,.17);B(.17,.006,.10,paper,.68,.57,.17);
- const level=Math.max(1,Math.min(2,Number(o.level)||1)),receptionists=[];
+ const receptionists=[];
  const workerPositions=level===1?[0]:[-.48,.48];
  workerPositions.forEach((x,i)=>{const receptionist=createOfficeCharacter({variantIndex:3+i});receptionist.scale.setScalar(level===1?.96:.91);receptionist.position.set(x,.02,-.48);receptionist.rotation.y=0;receptionist.userData.state="reception_work";g.add(receptionist);receptionists.push(receptionist);});
  g.position.set(o.x+(o.rot%2===0?1:.5),0,o.y+(o.rot%2===0?.5:1));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;g.userData.level=level;g.userData.update=()=>receptionists.forEach(ch=>ch.userData.update?.(performance.now()/1000));g.userData.character=receptionists[0];g.userData.characters=receptionists;return g;

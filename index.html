@@ -1299,8 +1299,43 @@ function createDesk(parent,o){
  g.userData.workerSeatOffset=g.position.z+chair.position.z*g.scale.z;
  g.position.x+=o.x+.5;g.position.z+=o.y+.5;g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.level=lv;return g;
 }
+const OFFICE_CLOTHING_TEXTURE_CACHE=new Map();
+function officeClothingTexture(kind,styleIndex){
+ const key=kind+":"+styleIndex;if(OFFICE_CLOTHING_TEXTURE_CACHE.has(key))return OFFICE_CLOTHING_TEXTURE_CACHE.get(key);
+ const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,128,128);
+ ctx.lineCap="round";ctx.lineJoin="round";
+ if(kind==="shirt"){
+  ctx.strokeStyle="rgba(25,35,48,.58)";ctx.lineWidth=3;
+  if(styleIndex===0||styleIndex===2||styleIndex===4){
+   // Tailored shirt: collar, button placket, cuffs and breast pocket are painted directly on the body texture.
+   ctx.beginPath();ctx.moveTo(43,8);ctx.lineTo(64,25);ctx.lineTo(85,8);ctx.moveTo(43,8);ctx.lineTo(53,34);ctx.lineTo(64,25);ctx.lineTo(75,34);ctx.lineTo(85,8);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(64,27);ctx.lineTo(64,120);ctx.stroke();
+   ctx.strokeRect(76,49,22,22);
+   for(let y=42;y<112;y+=17){ctx.fillStyle="#263445";ctx.beginPath();ctx.arc(64,y,2.2,0,Math.PI*2);ctx.fill();}
+   ctx.beginPath();ctx.moveTo(17,35);ctx.lineTo(35,47);ctx.moveTo(111,35);ctx.lineTo(93,47);ctx.moveTo(22,112);ctx.lineTo(106,112);ctx.stroke();
+   if(styleIndex===4){ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(43,8);ctx.lineTo(64,25);ctx.lineTo(85,8);ctx.stroke();}
+  }else if(styleIndex===1){
+   // Polo shirt.
+   ctx.beginPath();ctx.moveTo(44,8);ctx.lineTo(64,24);ctx.lineTo(84,8);ctx.moveTo(64,24);ctx.lineTo(64,62);ctx.stroke();
+   ctx.strokeRect(75,48,22,20);ctx.beginPath();ctx.moveTo(18,36);ctx.lineTo(35,48);ctx.moveTo(110,36);ctx.lineTo(93,48);ctx.stroke();
+  }else{
+   // Sweatshirt with a front zip and ribbed hem.
+   ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(64,14);ctx.lineTo(64,116);ctx.moveTo(18,112);ctx.lineTo(110,112);ctx.stroke();
+   ctx.lineWidth=2;ctx.strokeRect(25,73,28,25);ctx.strokeRect(75,73,28,25);
+  }
+ }else{
+  // Trousers: waistband, fly, side seams and rear/front pocket stitching.
+  ctx.strokeStyle="rgba(20,29,40,.62)";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(8,16);ctx.lineTo(120,16);ctx.moveTo(64,18);ctx.lineTo(64,48);ctx.moveTo(18,20);ctx.lineTo(18,120);ctx.moveTo(110,20);ctx.lineTo(110,120);ctx.stroke();
+  ctx.lineWidth=2;ctx.strokeRect(18,24,29,25);ctx.strokeRect(81,24,29,25);
+  ctx.beginPath();ctx.moveTo(8,119);ctx.lineTo(53,119);ctx.moveTo(75,119);ctx.lineTo(120,119);ctx.stroke();
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.needsUpdate=true;
+ OFFICE_CLOTHING_TEXTURE_CACHE.set(key,texture);return texture;
+}
 function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
- const root=new THREE.Group(),styles=[{shirt:0x2563eb,pants:0x1e293b,hair:0x291d16},{shirt:0x10b981,pants:0x27272a,hair:0x4a321f},{shirt:0x6366f1,pants:0x1e1b4b,hair:0x18181b},{shirt:0xf59e0b,pants:0x292524,hair:0x713f12},{shirt:0xec4899,pants:0x1f2937,hair:0x3f2e21}],c=isBoss?{shirt:0x1e293b,pants:0x0f172a,hair:0x9ca3af}:styles[((variantIndex%5)+5)%5],mat=(color,roughness=.65,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra}),skin=mat(0xf1c27d),shirt=mat(c.shirt),pants=mat(c.pants,.75),hair=mat(c.hair,.85),shoe=mat(0x111827,.5),white=mat(0xffffff,.4),tie=mat(0xb91c1c);
+ const root=new THREE.Group(),styles=[{shirt:0xffffff,pants:0x171b22,hair:0x291d16},{shirt:0x397d78,pants:0x26374a,hair:0x4a321f},{shirt:0xd9e5f1,pants:0x202a3a,hair:0x18181b},{shirt:0x9b6b3f,pants:0x292524,hair:0x713f12},{shirt:0x7d3446,pants:0x25212b,hair:0x3f2e21}],styleIndex=((variantIndex%5)+5)%5,c=isBoss?{shirt:0x1e293b,pants:0x0f172a,hair:0x9ca3af}:styles[styleIndex],mat=(color,roughness=.65,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra}),skin=mat(0xf1c27d),shirt=mat(c.shirt,.65,0,{map:officeClothingTexture("shirt",isBoss?0:styleIndex)}),pants=mat(c.pants,.75,0,{map:officeClothingTexture("pants",isBoss?0:styleIndex)}),hair=mat(c.hair,.85),shoe=mat(0x111827,.5),white=mat(0xffffff,.4),tie=mat(0xb91c1c);
  const box=(p,w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;};
  const shirtParts=[];const pelvis=new THREE.Group();pelvis.position.y=.24;root.add(pelvis);box(pelvis,.16,.06,.12,pants,0,0,0);const torso=new THREE.Group();torso.position.set(0,.03,0);pelvis.add(torso);shirtParts.push(box(torso,.18,.22,.11,shirt,0,.11,0));if(isBoss){box(torso,.06,.16,.012,white,0,.13,.055);box(torso,.022,.13,.016,tie,0,.12,.058);}
  const head=new THREE.Group();head.position.set(0,.23,.005);torso.add(head);box(head,.13,.13,.13,skin,0,.065,0);box(head,.138,.045,.142,hair,0,.125,-.004);box(head,.136,.09,.03,hair,0,.075,-.062);if(isBoss){const glasses=mat(0x111827,.2,.7);[-.032,.032].forEach(x=>box(head,.042,.028,.01,glasses,x,.075,.068));box(head,.024,.006,.01,glasses,0,.078,.068);}

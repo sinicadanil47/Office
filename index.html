@@ -3561,7 +3561,7 @@ function officeEnsureVisitorMesh(){
  const ch=officeNpcRuntime.mesh,now=performance.now()/1000;
  if(v.phase==="talk"){
   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId)||state.layout.find(o=>o.type==="manager");
-  if(mgr){const rot=(Number(mgr.rot)||0)*Math.PI/2,offset=new THREE.Vector3(0,.20,.31).applyAxisAngle(new THREE.Vector3(0,1,0),rot);ch.position.set(mgr.x+.5+offset.x,offset.y,mgr.y+.5+offset.z);ch.rotation.y=rot+Math.PI;ch.scale.setScalar(.96);ch.userData.state="sit";ch.userData.update?.(now);return;}
+  if(mgr){const rot=(Number(mgr.rot)||0)*Math.PI/2,deskGroup=threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),seat=deskGroup?.userData.npcSeat;if(deskGroup&&seat){deskGroup.updateMatrixWorld(true);const worldSeat=seat.position.clone();deskGroup.localToWorld(worldSeat);ch.position.copy(worldSeat);ch.rotation.y=rot+seat.rotationY;}else{const offset=new THREE.Vector3(0,.20,.31).applyAxisAngle(new THREE.Vector3(0,1,0),rot);ch.position.set(mgr.x+.5+offset.x,offset.y,mgr.y+.5+offset.z);ch.rotation.y=rot+Math.PI;}ch.scale.setScalar(.96);ch.userData.state="sit";ch.userData.update?.(now);return;}
  }
  ch.position.set(v.pos.x-.5,.02,v.pos.y-.5);
  ch.rotation.y=Number.isFinite(v.yaw)?v.yaw:0;
@@ -3673,8 +3673,8 @@ function createManagerDesk1x1(){
  const manager=createOfficeCharacter({isBoss:false,variantIndex:1});
  manager.scale.setScalar(.96);manager.position.set(0,.20,-.31);manager.rotation.y=0;
  manager.userData.state="manager_work";g.add(manager);
- g.userData.managerSeat={position:new THREE.Vector3(0,0,-.31),rotationY:0};
- g.userData.npcSeat={position:new THREE.Vector3(0,0,.31),rotationY:Math.PI};
+ g.userData.managerSeat={position:new THREE.Vector3(0,.20,-.31),rotationY:0};
+ g.userData.npcSeat={position:new THREE.Vector3(0,.20,.31),rotationY:Math.PI};
  g.userData.update=()=>manager.userData.update?.(performance.now()/1000);
  g.userData.character=manager;
  g.userData.footprint={width:1,depth:1,minX:-.47,maxX:.47,minZ:-.47,maxZ:.47};

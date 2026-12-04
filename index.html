@@ -3619,7 +3619,12 @@ function officeMoveVisitor(dt){
   if(v.phase==="serviceReception"){
    const rec=state.layout.find(o=>o.type==="reception"&&(o.id||employeeKey(o))===v.receptionId)||state.layout.find(o=>o.type==="reception");
    const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.[0];
-   if(staff){staff.userData.state="talk";const p=ch.getWorldPosition(new THREE.Vector3());rg.worldToLocal(p);staff.lookAt(rg.localToWorld(new THREE.Vector3(p.x,staff.position.y,p.z)));}
+   if(staff){
+    staff.userData.state="talk";
+    const visitorWorld=ch.getWorldPosition(new THREE.Vector3()),staffWorld=staff.getWorldPosition(new THREE.Vector3());
+    staff.lookAt(visitorWorld.x,staffWorld.y,visitorWorld.z);
+    ch.lookAt(staffWorld.x,ch.position.y,staffWorld.z);
+   }
    ch.userData.state="talk";
    v.phase="receptionChat";v.timer=3.5+Math.random()*2;return;
   }
@@ -3633,7 +3638,7 @@ function officeMoveVisitor(dt){
  const p=ch.position;v.pos={x:p.x+.5,y:p.z+.5};
  if(reached){
   v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;
-  if(v.phase==="toReception"){v.phase="serviceReception";v.timer=3.5+Math.random()*2;}
+  if(v.phase==="toReception"){v.phase="serviceReception";v.timer=.05;}
   else if(v.phase==="toManager"){v.phase="talk";v.timer=5+Math.random()*5;}
   else if(v.phase==="toExit"){v.phase="exitDoor";v.timer=1.1;}
  }
@@ -3658,18 +3663,31 @@ function officeEnsureVisitorMesh(){
  const v=officeNpcRuntime.visitor;
  if(!officeNpcRuntime.mesh||officeNpcRuntime.mesh.parent!==threeFurnitureGroup){
   const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
+  if(v.rebuildSnapshot){ch.position.copy(v.rebuildSnapshot.position);ch.rotation.y=v.rebuildSnapshot.rotationY||0;v.rebuildSnapshot=null;}
  }
  const ch=officeNpcRuntime.mesh,now=performance.now()/1000;
+ if(v.nav){v.nav.character=ch;v.nav.object={type:"visitor_agent",id:v.id};}
+
  if(!v.nav){
   const entry=v.spawn||{x:.22,z:.78};ch.position.set(entry.x,.02,entry.z);
   v.nav=Object.create(OfficeCharacterController.prototype);v.nav.character=ch;v.nav.object={type:"visitor_agent",id:v.id};v.nav.speed=.82;v.nav._navGoalObject=null;
   v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;
   if(v.phase==="toReception")v.target=officeVisitorWorldTarget(state.layout.find(o=>o.type==="reception"),"reception");
  }
+ if(v.phase==="receptionChat"){
+  const rec=state.layout.find(o=>o.type==="reception"&&(o.id||employeeKey(o))===v.receptionId)||state.layout.find(o=>o.type==="reception");
+  const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.[0];
+  if(staff){
+   staff.userData.state="talk";
+   const visitorWorld=ch.getWorldPosition(new THREE.Vector3()),staffWorld=staff.getWorldPosition(new THREE.Vector3());
+   ch.lookAt(staffWorld.x,ch.position.y,staffWorld.z);staff.lookAt(visitorWorld.x,staffWorld.y,visitorWorld.z);
+  }
+  ch.userData.state="talk";ch.userData.update?.(now);if(staff)staff.userData.update?.(now);return;
+ }
  if(v.phase==="talk"){
   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId)||state.layout.find(o=>o.type==="manager");
   const deskGroup=mgr&&threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),seat=deskGroup?.userData.npcSeat;
-  if(deskGroup&&seat&&ch.parent!==deskGroup){deskGroup.attach(ch);ch.position.copy(seat.position);ch.rotation.set(0,seat.rotationY,0);}
+  if(deskGroup&&seat&&ch.parent!==deskGroup){deskGroup.attach(ch);}
   if(deskGroup&&seat){ch.position.copy(seat.position);ch.rotation.set(0,seat.rotationY,0);ch.scale.setScalar(.96);ch.userData.state="sit";const manager=deskGroup.userData.character;if(manager){manager.userData.state="talk";manager.lookAt(deskGroup.localToWorld(ch.position.clone()));}ch.userData.update?.(now);return;}
  }
  if(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit"){
@@ -4047,18 +4065,25 @@ function rebuildThreeScene(){
  clearSellHighlight();pendingSellEntity=null;
  // Preserve each employee's live animation/movement state across furniture rebuilds.
  const employeeSnapshots=new Map();
+ let visitorSnapshot=null;
+ if(officeNpcRuntime.visitor&&officeNpcRuntime.mesh){
+  const wp=officeNpcRuntime.mesh.getWorldPosition(new THREE.Vector3());
+  visitorSnapshot={position:wp.clone(),rotationY:officeNpcRuntime.mesh.rotation.y||0};
+ }
  threeOfficeControllers.forEach((c,o)=>{
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
-  employeeSnapshots.set(o,{phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null});
+  employeeSnapshots.set(o,{phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,navGoalObject:c._navGoalObject||null,navRetryCooldown:c._navRetryCooldown||0,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer||0});
  });
- threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;officeEntranceDoor3D=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
+ threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;
+ if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
+ officeEntranceDoor3D=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.
  floor.forEach(o=>{const root=threeFurnitureGroup.children.find(g=>g.userData.object===o);if(root)root.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=!mesh.userData.isDoorLeaf;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});});
  floor.forEach(o=>{if(o.type!=="desk"&&o.type!=="ceo"&&o.type!=="security")return;const dg=threeFurnitureGroup.children.find(c=>c.userData.object===o),character=dg?.userData.character;if(dg&&character)threeOfficeControllers.set(o,new OfficeCharacterController({character,deskGroup:dg,scene:threeScene,getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type==="coffee")||null,getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type===type)||null}));});
  // Restore preserved controller state after the new meshes/controllers exist.
- employeeSnapshots.forEach((snap,o)=>{const c=threeOfficeControllers.get(o);if(!c)return;c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;if(snap.target)c.target.copy(snap.target);c._navPoints=snap.navPoints;c._navTarget=snap.navTarget;c._navLastPos=snap.navLastPos;c._navStuck=snap.navStuck;c._yieldPoint=snap.yieldPoint;if(snap.state)c.character.userData.state=snap.state;
+ employeeSnapshots.forEach((snap,o)=>{const c=threeOfficeControllers.get(o);if(!c)return;c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;if(snap.target)c.target.copy(snap.target);c._navPoints=snap.navPoints;c._navTarget=snap.navTarget;c._navLastPos=snap.navLastPos;c._navStuck=snap.navStuck;c._yieldPoint=snap.yieldPoint;c._navGoalObject=snap.navGoalObject;c._navRetryCooldown=snap.navRetryCooldown;c._stuckCheckPos=snap.stuckCheckPos;c._stuckCheckTimer=snap.stuckCheckTimer;if(snap.state)c.character.userData.state=snap.state;
   if(snap.phase!=="working"&&snap.phase!=="broken"&&snap.worldPos){threeScene.add(c.character);c.character.position.copy(snap.worldPos);c.character.rotation.y=snap.rotationY;}
   else c.character.position.copy(c.deskGroup.userData.seatLocalPos||new THREE.Vector3());
   c.object.employeeSim={hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};

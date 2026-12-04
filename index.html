@@ -2474,87 +2474,78 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
 function createInvestmentTerminalStand(){
- const root=new THREE.Group();root.name="InvestmentPortfolioConsole";
- const mat=(color,roughness=.42,metalness=.35,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const shell=mat(0x202a35,.3,.68),shellSide=mat(0x344452,.36,.62),titanium=mat(0x82919b,.27,.82),champagne=mat(0xb99b68,.26,.78),dark=mat(0x101923,.42,.3),rubber=mat(0x111820,.8,.08),glass=mat(0x8db8bd,.2,.34,{emissive:0x173b42,emissiveIntensity:.35});
- const teal=new THREE.MeshBasicMaterial({color:0x55c4b0}),green=new THREE.MeshBasicMaterial({color:0x7bd3a5}),amber=new THREE.MeshBasicMaterial({color:0xd9b477}),red=new THREE.MeshBasicMaterial({color:0xe17e78});
- const add=(p,g,m,x=0,y=0,z=0,cast=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o;};
- const box=(p,w,h,d,x,y,z,m)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
- const cyl=(p,rt,rb,h,x,y,z,m,n=32)=>add(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z);
- // Rectangular architectural plinth: a new footprint language, not the former round kiosk.
- const plinth=box(root,.82,.055,.68,0,.035,-.035,rubber);
- const lower=box(root,.76,.045,.62,0,.083,-.035,titanium);
- const trim=box(root,.77,.012,.63,0,.109,-.035,champagne);
- const deck=box(root,.72,.035,.58,0,.132,-.035,shell);
- // Floating lower fascia and inset service strip.
- box(root,.61,.12,.045,0,.205,.245,shellSide);
- box(root,.56,.018,.012,0,.253,.271,champagne);
- for(let i=0;i<5;i++)box(root,.035,.008,.009,-.14+i*.07,.266,.273,i===4?green:titanium);
- // Central sculpted support, set back to keep the operator approach clear.
- const pedestal=box(root,.31,.31,.22,0,.32,-.13,shell);
- const pedestalFace=box(root,.245,.22,.012,0,.325,-.012,dark);
- for(let i=0;i<9;i++)box(root,.19,.004,.004,0,.245+i*.018,-.004,shellSide);
- // Brushed-metal side rails frame the display without creating a bulky cabinet.
- for(const x of[-.305,.305]){
-  const rail=box(root,.026,.49,.035,x,.59,-.13,titanium);
-  box(root,.008,.43,.009,x,.59,-.108,champagne);
-  box(root,.045,.035,.08,x,.36,-.105,shellSide);
-  cyl(root,.012,.012,.012,x,.825,-.12,green,16);
- }
- // Wide landscape display with a restrained metal bezel and custom financial dashboard.
- const frame=box(root,.66,.365,.055,0,.675,-.12,shell);
- box(root,.635,.34,.012,0,.675,-.087,titanium);
- const canvas=document.createElement("canvas");canvas.width=768;canvas.height=400;
- const ctx=canvas.getContext("2d");
- const grad=ctx.createLinearGradient(0,0,768,400);grad.addColorStop(0,"#101b27");grad.addColorStop(1,"#1b303a");ctx.fillStyle=grad;ctx.fillRect(0,0,768,400);
- ctx.fillStyle="#8ca7b2";ctx.font="600 19px Arial";ctx.fillText("PORTFOLIO OVERVIEW",28,38);
- ctx.fillStyle="#eef4f1";ctx.font="bold 35px Arial";ctx.fillText("$ 2,480,650",28,91);
- ctx.fillStyle="#65c6a5";ctx.font="600 18px Arial";ctx.fillText("+ 8.42%  /  YTD",30,120);
- ctx.strokeStyle="rgba(156,188,194,.17)";ctx.lineWidth=1;
- for(let y=155;y<350;y+=48){ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(735,y);ctx.stroke();}
- for(let x=28;x<736;x+=88){ctx.beginPath();ctx.moveTo(x,150);ctx.lineTo(x,350);ctx.stroke();}
- const points=[];for(let i=0;i<48;i++){const x=30+i*14.7,y=294-Math.sin(i*.22)*34-Math.sin(i*.61)*13-i*1.65;points.push([x,y]);}
- const area=ctx.createLinearGradient(0,155,0,340);area.addColorStop(0,"rgba(87,196,166,.32)");area.addColorStop(1,"rgba(87,196,166,0)");
- ctx.beginPath();ctx.moveTo(points[0][0],350);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.lineTo(points[points.length-1][0],350);ctx.closePath();ctx.fillStyle=area;ctx.fill();
- ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle="#68d0ad";ctx.lineWidth=4;ctx.stroke();
- ctx.fillStyle="#9bb1b8";ctx.font="14px Arial";ctx.fillText("ASSETS",30,382);ctx.fillText("RISK: MODERATE",590,382);
- const screenTexture=new THREE.CanvasTexture(canvas);screenTexture.colorSpace=THREE.SRGBColorSpace;
- const screenMat=new THREE.MeshBasicMaterial({map:screenTexture});
- const screen=box(root,.608,.312,.006,0,.675,-.078,screenMat);
- // A shallow, angled touch surface integrated into the front edge.
- const control=new THREE.Group();control.position.set(0,.29,.19);control.rotation.x=-.19;root.add(control);
- box(control,.57,.035,.205,0,0,0,shell);
- box(control,.53,.008,.17,0,.022,0,titanium);
- box(control,.34,.004,.115,-.075,.029,-.006,dark);
- for(let i=0;i<4;i++)box(control,.29,.002,.002,-.075,.032,-.047+i*.029,shellSide);
- for(let i=0;i<4;i++){
-  const x=.145+(i%2)*.105,z=-.025+Math.floor(i/2)*.065;
-  cyl(control,.018,.018,.009,x,.034,z,i===0?teal:(i===1?amber:(i===2?green:titanium)),24);
- }
- // Discreet biometric reader and portfolio status light.
- const reader=box(root,.105,.018,.09,.245,.29,.19,dark);
- cyl(root,.027,.027,.008,.245,.304,.205,teal,32);
- const readerRing=add(root,new THREE.TorusGeometry(.035,.003,8,36),teal,.245,.309,.205,false);
- readerRing.rotation.x=Math.PI/2;
- // Side ventilation, serial details and restrained status indicators.
- for(const side of[-1,1]){
-  for(let i=0;i<7;i++)box(root,.006,.009,.095,side*.37,.17+i*.018,-.04,titanium);
-  cyl(root,.009,.009,.008,side*.34,.31,.19,side<0?green:amber,16);
- }
- // Floor-level light is a thin inset, not a floating ring.
- box(root,.64,.004,.012,0,.012,.25,teal);
+ const root=new THREE.Group();root.name="InvestmentTerminalStand";
+ const M=(color,roughness=.38,metalness=.18,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const ivory=M(0xf3f1e9,.32,.12),porcelain=M(0xfffdf7,.27,.1),warmWhite=M(0xe5e2d8,.38,.16),champagne=M(0xc8ad7b,.26,.62),silver=M(0xb9c2c2,.3,.58),sage=M(0xa8b9ad,.42,.18),screenFrame=M(0xdce2df,.24,.34),screen=M(0x102c38,.2,.24,{emissive:0x123c46,emissiveIntensity:.32});
+ const cyan=new THREE.MeshBasicMaterial({color:0x65d4c0}),mint=new THREE.MeshBasicMaterial({color:0x8bd5b2}),blue=new THREE.MeshBasicMaterial({color:0x75b9d1}),gold=new THREE.MeshBasicMaterial({color:0xd9bd83}),whiteGlow=new THREE.MeshBasicMaterial({color:0xf8f2df});
+ const add=(p,g,m,x=0,y=0,z=0,cast=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=cast;q.receiveShadow=true;p.add(q);return q;};
+ const B=(p,w,h,d,x,y,z,m)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z),C=(p,rt,rb,h,x,y,z,m,n=32)=>add(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z);
+ const R=(p,r,t,x,y,z,m)=>add(p,new THREE.TorusGeometry(r,t,8,48),m,x,y,z,false);
+ // Компактное цельное основание с мягкими скруглёнными визуальными ярусами.
+ const base=new THREE.Group();base.position.z=-.12;root.add(base);
+ const plinth=C(base,.405,.43,.045,0,.025,0,champagne,8);plinth.rotation.y=Math.PI/8;
+ const lower=C(base,.398,.414,.055,0,.068,0,ivory,8);lower.rotation.y=Math.PI/8;
+ const top=C(base,.38,.395,.018,0,.105,0,porcelain,8);top.rotation.y=Math.PI/8;
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;C(base,.007,.007,.005,Math.sin(a)*.37,.116,Math.cos(a)*.37,silver,10);}
  const approachZ=.72;
- const approachRing=add(root,new THREE.RingGeometry(.145,.17,40),new THREE.MeshBasicMaterial({color:0x63c6ad,transparent:true,opacity:.22,side:THREE.DoubleSide}),0,.012,approachZ,false);approachRing.rotation.x=-Math.PI/2;
- const approachInner=add(root,new THREE.RingGeometry(.095,.101,36),new THREE.MeshBasicMaterial({color:0xd4b47e,transparent:true,opacity:.35,side:THREE.DoubleSide}),0,.013,approachZ,false);approachInner.rotation.x=-Math.PI/2;
- const arrow=add(root,new THREE.ConeGeometry(.022,.045,3),green,0,.018,.535,false);arrow.rotation.x=Math.PI/2;
+ const approachRing=add(root,new THREE.RingGeometry(.15,.178,48),new THREE.MeshBasicMaterial({color:0x83cbb9,transparent:true,opacity:.26,side:THREE.DoubleSide}),0,.012,approachZ,false);approachRing.rotation.x=-Math.PI/2;
+ const approachInner=add(root,new THREE.RingGeometry(.105,.112,40),new THREE.MeshBasicMaterial({color:0xd9bd83,transparent:true,opacity:.36,side:THREE.DoubleSide}),0,.013,approachZ,false);approachInner.rotation.x=-Math.PI/2;
+ const arrow=add(root,new THREE.ConeGeometry(.023,.045,3),mint,0,.018,.54,false);arrow.rotation.x=Math.PI/2;
+ // Нижний закрытый корпус — единый светлый монолит без боковых опор.
+ const cabinet=new THREE.Group();cabinet.position.set(0,0,-.17);root.add(cabinet);
+ B(cabinet,.62,.055,.39,0,.15,0,champagne);
+ B(cabinet,.61,.29,.38,0,.315,0,ivory);
+ B(cabinet,.625,.025,.395,0,.475,0,porcelain);
+ B(cabinet,.56,.018,.34,0,.493,0,warmWhite);
+ // Декоративная передняя панель и тонкая линия подсветки.
+ B(cabinet,.43,.145,.012,0,.315,.196,warmWhite);
+ B(cabinet,.31,.004,.004,0,.39,.205,champagne);
+ for(let i=0;i<5;i++)B(cabinet,.008,.075,.006,-.17+i*.085,.31,.207,silver);
+ for(let i=0;i<4;i++)B(cabinet,.032,.006,.003,-.12+i*.08,.26,.208,i===3?mint:champagne);
+ const emblem=new THREE.Group();emblem.position.set(0,.35,.214);cabinet.add(emblem);
+ for(let i=0;i<4;i++)B(emblem,.018,.025+i*.016,.004,-.045+i*.03,(.012+i*.008),0,gold);
+ const glowLine=B(cabinet,.58,.006,.008,0,.46,.199,whiteGlow);
+ // Верхняя консоль управления, интегрированная в корпус.
+ const deck=new THREE.Group();deck.position.set(0,.505,.11);deck.rotation.x=-.13;cabinet.add(deck);
+ B(deck,.54,.026,.22,0,0,0,ivory);B(deck,.51,.008,.19,0,.017,0,champagne);B(deck,.48,.006,.17,0,.023,0,warmWhite);
+ B(deck,.28,.003,.105,-.075,.028,.004,screen);
+ for(let row=0;row<3;row++)B(deck,.23,.002,.002,-.075,.031,-.025+row*.025,row===0?mint:blue);
+ for(let i=0;i<4;i++)B(deck,.018,.004,.025,.12+i*.036,.031,.045,i===3?mint:champagne);
+ const reader=new THREE.Group();reader.position.set(.195,.52,.11);reader.rotation.x=-.13;cabinet.add(reader);
+ B(reader,.075,.018,.09,0,0,0,porcelain);C(reader,.03,.008,.008,0,.014,-.008,champagne,32);
+ add(reader,new THREE.CircleGeometry(.022,28),cyan,0,.019,-.008,false);
+ R(reader,.028,.002,0,.02,-.008,gold);
+ // Широкий безрамочный монитор на одной центральной задней стойке.
+ const monitor=new THREE.Group();monitor.position.set(0,.69,-.105);root.add(monitor);
+ const mount=C(monitor,.035,.048,.12,0,-.055,-.015,silver,24);
+ const mountCover=B(monitor,.12,.018,.07,0,-.105,-.018,champagne);
+ const rearSupport=B(monitor,.075,.035,.045,0,-.012,-.015,ivory);
+ const frame=B(monitor,.69,.265,.025,0,.105,0,screenFrame);
+ const bezel=B(monitor,.666,.241,.009,0,.105,.017,porcelain);
+ const panel=B(monitor,.642,.217,.006,0,.105,.024,screen);
+ // Dashboard visuals: chart, KPI columns, allocation ring and small data cards.
+ B(monitor,.012,.178,.002,-.302,.105,.028,sage);
+ for(let i=0;i<5;i++)B(monitor,.002,.18,.002,-.255+i*.025,.105,.029,blue);
+ const chartPts=[];for(let i=0;i<18;i++){const x=-.22+i*.014,y=.04+Math.sin(i*.65)*.025+i*.005;chartPts.push(new THREE.Vector3(x,y,.032));}
+ const chartCurve=new THREE.CatmullRomCurve3(chartPts);
+ add(monitor,new THREE.TubeGeometry(chartCurve,48,.003,6,false),mint,0,0,0,false);
+ for(let i=0;i<7;i++){const h=.035+(i%4)*.018;B(monitor,.012,h,.003,-.205+i*.027,-.035+h/2,.032,i%3===0?gold:mint);}
+ B(monitor,.17,.004,.003,.16,.18,.031,blue);
+ B(monitor,.17,.004,.003,.16,.145,.031,blue);
+ for(let i=0;i<4;i++){B(monitor,.11,.025,.003,.19,.09-i*.043,.032,i===0?mint:(i===1?blue:screenFrame));B(monitor,.055,.004,.003,.21,.09-i*.043,.034,i===0?whiteGlow:gold);}
+ const alloc=add(monitor,new THREE.TorusGeometry(.045,.009,8,36),mint,.25,.16,.034,false);alloc.rotation.z=.35;
+ add(monitor,new THREE.CircleGeometry(.027,32),screen,.25,.16,.035,false);
+ for(let i=0;i<4;i++)B(monitor,.025,.018+i*.009,.003,.17+i*.034,-.09,.032, i===3?gold:blue);
+ // Тонкая верхняя световая кромка, без боковых ножек или стоек у экрана.
+ B(monitor,.56,.003,.002,0,.229,.029,whiteGlow);
+ for(const x of[-.32,.32])C(monitor,.004,.004,.003,x,.105,.03,champagne,10);
  let elapsed=0,timer=0,mode="idle";
  root.userData={type:"investment_terminal_stand",branchModel:"invest_terminal",footprint:{width:1,depth:1},maxHeight:.92,noChair:true,requiresApproach:true,interactionPoint:new THREE.Vector3(0,0,approachZ),interactionRotationY:Math.PI,
- update(dt=.016){dt=Math.max(0,Math.min(Number(dt)||0,.1));elapsed+=dt;approachRing.material.opacity=.18+Math.sin(elapsed*2.2)*.07;approachInner.material.opacity=.28+Math.sin(elapsed*2.7)*.09;arrow.position.y=.018+Math.sin(elapsed*2.6)*.003;
-  if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";readerRing.material=teal;}},
- interact(type="profit"){mode=type;timer=1.8;if(type==="profit"){readerRing.material=green;}else if(type==="risk"){readerRing.material=red;}else if(type==="scan"){readerRing.material=teal;}else{readerRing.material=amber;}}
+ update(dt=.016){dt=Math.max(0,Math.min(Number(dt)||0,.1));elapsed+=dt;approachRing.material.opacity=.2+Math.sin(elapsed*2.4)*.09;approachInner.material.opacity=.3+Math.sin(elapsed*2.8)*.1;arrow.position.y=.018+Math.sin(elapsed*2.6)*.004;glowLine.material=whiteGlow;glowLine.material.opacity=.78+Math.sin(elapsed*2)*.12;if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";reader.children[1].material=cyan;}},
+ interact(type="profit"){mode=type;timer=1.8;if(type==="profit"){reader.children[1].material=mint;}else if(type==="risk"){reader.children[1].material=new THREE.MeshBasicMaterial({color:0xd98782});}else if(type==="scan"){reader.children[1].material=cyan;}else{reader.children[1].material=gold;}}
  };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- [screen,readerRing,approachRing,approachInner,arrow].forEach(o=>o.castShadow=false);
+ [approachRing,approachInner,arrow,alloc].forEach(o=>o.castShadow=false);
  return root;
 }
 function createInvestmentTerminal1x1(){return createInvestmentTerminalStand();}

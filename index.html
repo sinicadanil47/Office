@@ -3561,6 +3561,15 @@ function officeCellEdgeBlocked(ax,ay,bx,by){
  return false;
 }
 function officePath(start,goal,ignore){const key=(x,y)=>x+","+y,q=[start],prev=new Map([[key(start.x,start.y),null]]);for(let i=0;i<q.length;i++){const p=q[i];if(p.x===goal.x&&p.y===goal.y)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(prev.has(k)||x<0||y<0||x>=currentGridSize()||y>=currentGridSize()||officeCellBlocked(x,y,ignore)||officeCellEdgeBlocked(p.x,p.y,x,y))continue;prev.set(k,key(p.x,p.y));q.push({x,y});}}const k0=key(goal.x,goal.y);if(!prev.has(k0))return null;let k=k0,out=[];while(k){const [x,y]=k.split(",").map(Number);out.push({x,y});k=prev.get(k);}return out.reverse();}
+function officeAdjacentTarget(obj,from){
+ const cells=objectFootprintCells(obj),candidates=[];
+ cells.forEach(cell=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+  const x=cell.x+dx,y=cell.y+dy;
+  if(x>=0&&y>=0&&x<currentGridSize()&&y<currentGridSize()&&!officeCellBlocked(x,y,obj))candidates.push({x,y});
+ }));
+ candidates.sort((a,b)=>(Math.abs(a.x-from.x)+Math.abs(a.y-from.y))-(Math.abs(b.x-from.x)+Math.abs(b.y-from.y)));
+ return candidates[0]||null;
+}
 function officeNpcApproach(obj,kind,from){
  const root=threeFurnitureGroup?.children.find(g=>g.userData.object===obj);if(!root)return null;
  root.updateMatrixWorld(true);

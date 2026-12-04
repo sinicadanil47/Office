@@ -3621,9 +3621,8 @@ function createManagerDesk(parent,o){
  makeChair(.43,Math.PI); // Employee faces the visitor across the desk.
  makeChair(-.43,0);
  const manager=createOfficeCharacter({isBoss:false,variantIndex:1});manager.scale.setScalar(.96);manager.position.set(0,.20,.43);manager.rotation.y=Math.PI;manager.userData.state="manager_work";g.add(manager);
- const visitor=createOfficeCharacter({variantIndex:2});visitor.scale.setScalar(.96);visitor.position.set(0,.20,-.43);visitor.rotation.y=0;visitor.userData.state="sit";g.add(visitor);
  g.position.set(o.x+(o.rot%2===0?.5:1),0,o.y+(o.rot%2===0?1:.5));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;
- g.userData.object=o;g.userData.update=()=>{const t=performance.now()/1000;manager.userData.update?.(t);};g.userData.character=manager;g.userData.visitorCharacter=visitor;return g;
+ g.userData.object=o;g.userData.update=()=>{const t=performance.now()/1000;manager.userData.update?.(t);};g.userData.character=manager;return g;
 }
 function drawOfficeFurniture2D(o){const p=iso(o.x+(o.type==="reception"&&o.rot%2===0?1:.5),o.y+(o.type==="reception"&&o.rot%2===0?.5:1));if(o.type==="reception"){const horizontal=(Number(o.rot||0)%2)===0;box(o.x+.08,o.y+.34,horizontal?1.82:.72,horizontal?.68:1.82,12,"#202a34","#111820","#263d4d");box(o.x+.05,o.y+.29,horizontal?1.76:.66,horizontal?.64:1.76,5,"#a18b70","#66513e","#857057");ctx.fillStyle="#d6b879";ctx.fillRect(p.x-18,p.y-3,36,3);ctx.fillStyle="#24475b";ctx.fillRect(p.x-10,p.y-13,20,8);if((Number(o.level)||1)>=2){ctx.fillStyle="#d6b879";ctx.fillRect(p.x-27,p.y-13,6,8);ctx.fillRect(p.x+21,p.y-13,6,8);}}else{box(o.x+.06,o.y+.32,.9,.45,12,"#29221e","#161b21","#3d3027");box(o.x+.02,o.y+.27,.96,.5,5,"#987653","#60432f","#806344");ctx.fillStyle="#071b2b";ctx.fillRect(p.x-5,p.y-19,10,10);ctx.fillStyle="#78d6ee";ctx.fillRect(p.x-4,p.y-17,8,6);}}
 // Procedural decor model factory (Three.js), adapted to the game's 1-unit grid.

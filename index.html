@@ -3601,8 +3601,8 @@ function createManagerDesk1x1(){
  const wood=new THREE.MeshStandardMaterial({color:0x7c5333,roughness:.48,metalness:.08});
  const darkMetal=new THREE.MeshStandardMaterial({color:0x1e222a,roughness:.35,metalness:.8});
  const silver=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:.3,metalness:.85});
- const managerSeatMat=new THREE.MeshStandardMaterial({color:0x1e3a8a,roughness:.65});
- const visitorSeatMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:.7});
+ const managerSeatMat=new THREE.MeshStandardMaterial({color:0xd8c6a8,roughness:.72});
+ const visitorSeatMat=new THREE.MeshStandardMaterial({color:0xdce3e8,roughness:.72});
  const paperMat=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.6});
  const screenMat=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.2});
  const screenAccent=new THREE.MeshBasicMaterial({color:0x38bdf8});
@@ -3627,9 +3627,9 @@ function createManagerDesk1x1(){
  addBox(monitor,.12,.008,.09,silver,0,-.132,0);
  addBox(monitor,.28,.17,.015,darkMetal,0,.035,0);
  const display=new THREE.Mesh(new THREE.PlaneGeometry(.26,.15),screenMat);
- display.rotation.y=Math.PI;display.position.set(0,.035,-.009);display.castShadow=false;display.receiveShadow=true;monitor.add(display);
+ display.rotation.y=0;display.position.set(0,.035,.009);display.castShadow=false;display.receiveShadow=true;monitor.add(display);
  const ui=new THREE.Mesh(new THREE.PlaneGeometry(.18,.025),screenAccent);
- ui.rotation.y=Math.PI;ui.position.set(0,.065,-.010);ui.castShadow=false;ui.receiveShadow=false;monitor.add(ui);
+ ui.rotation.y=0;ui.position.set(0,.065,.010);ui.castShadow=false;ui.receiveShadow=false;monitor.add(ui);
  g.add(monitor);
  // Keyboard and mouse on the manager's side.
  addBox(g,.20,.01,.07,silver,-.04,.429,-.115);

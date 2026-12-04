@@ -3599,8 +3599,14 @@ function officeVisitorWorldTarget(obj,kind){
  if(kind==="manager"&&root.userData.npcSeat){const seat=root.userData.npcSeat.position.clone();return root.localToWorld(seat);}
  return root.localToWorld(new THREE.Vector3(0,0,.78)).clone();
 }
+function officeClearVisitorMesh(){
+ const ch=officeNpcRuntime.mesh;
+ if(ch?.parent)ch.parent.remove(ch);
+ officeNpcRuntime.mesh=null;
+}
 function officeStartVisitor(){
  if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
+ officeClearVisitorMesh();
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
  const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
  const door=officeEntranceDoor3D;if(!door)return;door.updateMatrixWorld(true);const doorway=door.localToWorld(new THREE.Vector3(0,0,.42));const inside={x:doorway.x,z:doorway.z};
@@ -3641,7 +3647,7 @@ function officeMoveVisitor(dt){
    state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeVisitorSetTarget(v,"exit");return;
   }
  }
- if(v.phase==="exitDoor"){v.timer-=dt;if(v.timer<=0){officeNpcRuntime.visitor=null;officeNpcRuntime.mesh=null;}return;}
+ if(v.phase==="exitDoor"){v.timer-=dt;if(v.timer<=0){officeClearVisitorMesh();officeNpcRuntime.visitor=null;}return;}
  if(!ch||!v.nav||!v.target)return;
  if(v.nav._navAnchor&&v.nav._navAnchor.parent){
   v.nav._navAnchor.updateMatrixWorld(true);
@@ -3661,6 +3667,16 @@ function officeMoveVisitor(dt){
 }
 function officeVisitorSetTarget(v,kind,obj=null){
  const ch=officeNpcRuntime.mesh;if(!v||!ch)return false;
+ // During the manager conversation the visitor is parented to the desk for the seated pose.
+ // Detach it back to the office root before walking away; otherwise the next frame may spawn
+ // a second mesh while the original remains frozen on the manager's chair.
+ if(kind==="exit"&&ch.parent!==threeFurnitureGroup&&threeFurnitureGroup){
+  threeFurnitureGroup.attach(ch);
+  ch.position.y=0;
+  ch.scale.setScalar(1);
+  ch.userData.state="walk";
+  const p=ch.position;v.pos={x:p.x+.5,y:p.z+.5};
+ }
  let target;
  if(kind==="manager"||kind==="reception")target=officeVisitorWorldTarget(obj,kind);
  else{
@@ -3679,9 +3695,11 @@ function officeVisitorSetTarget(v,kind,obj=null){
 function officeEnsureVisitorMesh(){
  if(!threeFurnitureGroup||!officeNpcRuntime.visitor)return;
  const v=officeNpcRuntime.visitor;
- if(!officeNpcRuntime.mesh||officeNpcRuntime.mesh.parent!==threeFurnitureGroup){
+ if(!officeNpcRuntime.mesh){
   const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
   if(v.rebuildSnapshot){ch.position.copy(v.rebuildSnapshot.position);ch.rotation.y=v.rebuildSnapshot.rotationY||0;v.rebuildSnapshot=null;}
+ }else if(!officeNpcRuntime.mesh.parent&&v.phase!=="talk"){
+  threeFurnitureGroup.add(officeNpcRuntime.mesh);
  }
  const ch=officeNpcRuntime.mesh,now=performance.now()/1000;
  if(v.nav){v.nav.character=ch;v.nav.object={type:"visitor_agent",id:v.id};if(v.nav._navAnchorObject){v.nav._navAnchor=threeFurnitureGroup?.children.find(g=>g.userData.object===v.nav._navAnchorObject)||null;}}

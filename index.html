@@ -3662,10 +3662,10 @@ function createManagerDesk1x1(){
  addBox(monitor,.292,.184,.014,darkMetal,0,.035,0);
  addBox(monitor,.278,.170,.002,silver,0,.035,-.008);
  const display=new THREE.Mesh(new THREE.PlaneGeometry(.270,.162),screenMat);
- // Plane normal is flipped toward the manager seated on the -Z side.
- display.rotation.y=Math.PI;display.position.set(0,.035,-.010);display.castShadow=false;display.receiveShadow=false;monitor.add(display);
- const webcam=new THREE.Mesh(new THREE.SphereGeometry(.0035,8,6),silver);webcam.position.set(0,.122,-.009);monitor.add(webcam);
- const powerLed=new THREE.Mesh(new THREE.SphereGeometry(.003,8,6),new THREE.MeshBasicMaterial({color:0x38d9a5}));powerLed.position.set(.126,-.047,-.010);monitor.add(powerLed);
+ // The housing is turned 180 degrees; mount the active display on its opposite face, still aimed at the manager on -Z.
+ display.rotation.y=0;display.position.set(0,.035,.010);display.castShadow=false;display.receiveShadow=false;monitor.add(display);
+ const webcam=new THREE.Mesh(new THREE.SphereGeometry(.0035,8,6),silver);webcam.position.set(0,.122,.009);monitor.add(webcam);
+ const powerLed=new THREE.Mesh(new THREE.SphereGeometry(.003,8,6),new THREE.MeshBasicMaterial({color:0x38d9a5}));powerLed.position.set(.126,-.047,.010);monitor.add(powerLed);
  g.add(monitor);
  // Keyboard and mouse on the manager's side.
  addBox(g,.20,.01,.07,silver,-.04,.429,-.115);

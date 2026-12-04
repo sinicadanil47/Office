@@ -739,7 +739,7 @@ function officeIncident3DUpdate(dt,now){
  if(!a||!threeFurnitureGroup){if(officeIncident3D.activeId)officeIncident3DClear();return;}
  const target=officeIncident3DTarget(a),root=target?threeFurnitureGroup.children.find(g=>g.userData?.object===target):null;
  if(officeIncident3D.activeId!==a.id){officeIncident3DClear();officeIncident3D.activeId=a.id;officeIncident3D.phase=Math.random()*6.28;}
- if(!officeIncident3D.group){
+ if(!officeIncident3D.group||officeIncident3D.group.parent!==threeFurnitureGroup){
   const g=new THREE.Group(),ringMat=new THREE.MeshBasicMaterial({color:a.actions?0x60a5fa:0xf59e0b,transparent:true,opacity:.8,depthWrite:false}),glowMat=new THREE.MeshBasicMaterial({color:a.actions?0x93c5fd:0xfbbf24,transparent:true,opacity:.55});
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.23,.018,8,32),ringMat);ring.rotation.x=Math.PI/2;g.add(ring);
   const orb=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),glowMat);orb.position.y=.38;g.add(orb);

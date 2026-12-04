@@ -723,6 +723,42 @@ function officeIncidentResolve(choice){const s=officeIncidentState(),a=s.active;
  else{s.stats.missed++;s.history.push({id:a.id,resolved:false,at:now});if(a.kind==="server"||a.kind==="power"){cyberSecurityState.activeDebuffs.ddosUntil=Math.max(cyberSecurityState.activeDebuffs.ddosUntil||0,now+120000);toast("Последствия: доход временно снижен");}else if(a.kind==="desk"){const d=state.layout.find(o=>o.type==="desk");if(d)cyberSecurityState.activeDebuffs.blockedDesks[d.id]=now+90000;toast("Рабочее место временно остановлено");}else toast("Заявка отложена");}
  s.history=s.history.slice(-20);s.active=null;s.nextAt=now+240000+Math.random()*240000;save();syncPlayer(false);updateUI();officeIncidentRender();}
 function officeIncidentTick(){const s=officeIncidentState(),now=Date.now();if(s.active){if(!$("officeIncidentModal").classList.contains("show"))officeIncidentRender();if(now>=s.active.deadline)officeIncidentResolve("wait");return;}if(now>=s.nextAt){const pool=officeIncidentEligible();officeIncidentOpen(pool[Math.floor(Math.random()*pool.length)]);}}
+// 3D event presentation: lightweight markers and visitors reuse the game's existing character rig.
+const officeIncident3D={group:null,visitor:null,activeId:null,phase:0};
+function officeIncident3DTarget(a){
+ const map={printer:"printer",server_heat:"server",desk:"desk",power:"server",investor_visit:"invest_terminal",media_request:"media_ads",trade_signal:"trade_terminal",security_audit:"security",client_order:"reception"};
+ const type=map[a?.id];return type?(currentLayout().find(o=>o.type===type)||null):null;
+}
+function officeIncident3DClear(){
+ if(officeIncident3D.group?.parent)officeIncident3D.group.parent.remove(officeIncident3D.group);
+ if(officeIncident3D.visitor?.parent)officeIncident3D.visitor.parent.remove(officeIncident3D.visitor);
+ officeIncident3D.group=null;officeIncident3D.visitor=null;officeIncident3D.activeId=null;
+}
+function officeIncident3DUpdate(dt,now){
+ const a=state.viewing?null:state.officeIncidents?.active;
+ if(!a||!threeFurnitureGroup){if(officeIncident3D.activeId)officeIncident3DClear();return;}
+ const target=officeIncident3DTarget(a),root=target?threeFurnitureGroup.children.find(g=>g.userData?.object===target):null;
+ if(officeIncident3D.activeId!==a.id){officeIncident3DClear();officeIncident3D.activeId=a.id;officeIncident3D.phase=Math.random()*6.28;}
+ if(!officeIncident3D.group){
+  const g=new THREE.Group(),ringMat=new THREE.MeshBasicMaterial({color:a.actions?0x60a5fa:0xf59e0b,transparent:true,opacity:.8,depthWrite:false}),glowMat=new THREE.MeshBasicMaterial({color:a.actions?0x93c5fd:0xfbbf24,transparent:true,opacity:.55});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.23,.018,8,32),ringMat);ring.rotation.x=Math.PI/2;g.add(ring);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),glowMat);orb.position.y=.38;g.add(orb);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.27,8),glowMat);stem.position.y=.19;g.add(stem);
+  g.userData.ring=ring;g.userData.orb=orb;g.userData.materials=[ringMat,glowMat];threeFurnitureGroup.add(g);officeIncident3D.group=g;
+ }
+ if(root){root.updateMatrixWorld(true);const p=new THREE.Vector3();root.getWorldPosition(p);officeIncident3D.group.position.set(p.x,1.12,p.z);}
+ else officeIncident3D.group.position.set(currentGridSize()/2,1.12,currentGridSize()/2);
+ const pulse=.5+.5*Math.sin(now*3.1+officeIncident3D.phase),mark=officeIncident3D.group;
+ mark.userData.ring.scale.setScalar(.85+pulse*.22);mark.userData.orb.position.y=.32+pulse*.18;
+ mark.userData.materials.forEach(m=>m.opacity=.35+pulse*.5);
+ if(a.actions&&root){
+  if(!officeIncident3D.visitor||officeIncident3D.visitor.parent!==threeFurnitureGroup){
+   const ch=createOfficeCharacter({variantIndex:(a.startedAt||1)%5});ch.scale.setScalar(1.05);ch.userData.visitor=true;ch.userData.state="idle";threeFurnitureGroup.add(ch);officeIncident3D.visitor=ch;
+  }
+  const p=new THREE.Vector3();root.getWorldPosition(p);const dx=(target?.rot%2===0)?-.72:.0,dz=(target?.rot%2===0)?0:-.72;
+  officeIncident3D.visitor.position.set(p.x+dx,.015,p.z+dz);officeIncident3D.visitor.lookAt(p.x,.02,p.z);officeIncident3D.visitor.userData.update?.(now);
+ }else if(officeIncident3D.visitor){officeIncident3D.visitor.parent?.remove(officeIncident3D.visitor);officeIncident3D.visitor=null;}
+}
 function cyberTick(){
  const now=Date.now(),debuffs=cyberSecurityState.activeDebuffs;let changed=false;
  if((debuffs.ddosUntil||0)>0&&debuffs.ddosUntil<=now){debuffs.ddosUntil=0;changed=true;toast("DDoS-эффект завершён · доход восстановлен");}
@@ -3830,7 +3866,7 @@ function renderThreeScene(){
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});
- threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":"work";m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();
+ threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":"work";m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
  updateAutomaticPartitionDoors(now);

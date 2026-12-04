@@ -3419,12 +3419,15 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   if(x>box.min.x-.035&&x<box.max.x+.035&&z>box.min.z-.035&&z<box.max.z+.035)return false;
  }
- // Floor furniture and props occupy their actual build footprint. Keep a small clearance for the character capsule.
+ // Floor furniture and props occupy their actual build footprint. During the short stuck-recovery
+ // window, ignore furniture collisions so a character can escape an overlapping chair/desk.
+ if(!(controller._softPassTimer>0)){
  for(const o of currentLayout()){
   if(!o||o===controller.object||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
   const root=threeFurnitureGroup?.children.find(g=>g.userData.object===o);
   if(root&&root.visible){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
   else for(const cell of objectFootprintCells(o)){if(x>cell.x+.14&&x<cell.x+.86&&z>cell.y+.14&&z<cell.y+.86)return false;}
+ }
  }
  // Keep character-to-character collision behavior unchanged.
  if(!ignoreCharacters){
@@ -3470,9 +3473,12 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   this._softPassTimer=Math.max(0,(this._softPassTimer||0)-dt);this._navRetryCooldown=Math.max(0,(this._navRetryCooldown||0)-dt);
   if(!this._stuckCheckPos){this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;}
   this._stuckCheckTimer=(this._stuckCheckTimer||0)+dt;
-  if(this._stuckCheckTimer>=.9){
+  if(this._stuckCheckTimer>=.5){
    const progress=Math.hypot(pos.x-this._stuckCheckPos.x,pos.z-this._stuckCheckPos.z);
-   if(progress<.05){this._softPassTimer=1.5;this._navPoints=null;this._navTarget=null;this._navStuck=0;}
+   if(progress<.035){
+    // Give the NPC one second of furniture pass-through to get unstuck from overlapping 3D props.
+    this._softPassTimer=1.0;this._navPoints=null;this._navTarget=null;this._pathSearch=null;this._navStuck=0;this._navRetryCooldown=0;
+   }
    this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;
   }
   const contactRadius=(this.object?.type==="visitor_agent"&&this._navGoalKind==="manager") ? 0.58 : ((this._navGoalObject?.type==="foodmachine"||this._navGoalObject?.type==="watercooler"||this._navGoalObject?.type==="coffee") ? 0.42 : 0.30);
@@ -3682,6 +3688,8 @@ function officeVisitorSetTarget(v,kind,obj=null){
   officeRemoveDuplicateVisitorMeshes(ch);
   threeFurnitureGroup.attach(ch);
   ch.position.y=0;
+  // Start the stuck watchdog from the visitor's actual post-chair world position.
+  if(v.nav){v.nav._stuckCheckPos={x:ch.position.x,z:ch.position.z};v.nav._stuckCheckTimer=0;v.nav._softPassTimer=0;v.nav._navStuck=0;v.nav._navRetryCooldown=0;v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;}
   ch.scale.setScalar(1);
   ch.userData.state="walk";
   const p=ch.position;v.pos={x:p.x+.5,y:p.z+.5};

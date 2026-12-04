@@ -3922,7 +3922,7 @@ function createManagerDesk1x1(){
  // Manager at -Z facing +Z; visitor/NPC at +Z facing -Z.
  buildChair(-.31,0,managerSeatMat,true);
  buildChair(.31,Math.PI,visitorSeatMat,false);
- const manager=createOfficeCharacter({isBoss:false,variantIndex:1});
+ const manager=createOfficeCharacter({isBoss:false,variantIndex:0});
  manager.scale.setScalar(.96);manager.position.set(0,.20,-.31);manager.rotation.y=0;
  manager.userData.state="manager_work";g.add(manager);
  g.userData.managerSeat={position:new THREE.Vector3(0,.20,-.31),rotationY:0};

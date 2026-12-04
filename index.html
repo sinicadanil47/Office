@@ -3586,38 +3586,59 @@ function officeSetExitPath(v){
  const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},goal=officeEntranceCell(),path=officePath(from,goal,null);
  if(path){v.path=path;v.index=0;v.progress=0;v.phase="toExit";v.timer=0;}else{v.phase="exitDoor";v.timer=1.1;}
 }
+function officeVisitorWorldTarget(obj,kind){
+ const root=threeFurnitureGroup?.children.find(g=>g.userData.object===obj);if(!root)return null;
+ root.updateMatrixWorld(true);
+ return root.localToWorld(kind==="reception"?new THREE.Vector3(0,0,.78):new THREE.Vector3(0,0,.68)).clone();
+}
 function officeStartVisitor(){
  if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
- const entry=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.x+.5))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.z+.5)))},path=officeNpcApproach(rec,"reception",start);if(!path)return;
- officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",path,index:0,progress:0,pos:{x:entry.x+.5,y:entry.z+.5},timer:0,managerId:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
+ const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
+ const entry=officeEntranceWorldPoint(),inside=state.entranceDoorSide==="left"?{x:.22,z:.78}:{x:.78,z:.22};
+ officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",target,receptionId:rec.id||employeeKey(rec),pos:{x:inside.x,y:inside.z},timer:0,managerId:null,nav:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
+ officeNpcRuntime.visitor.spawn={x:inside.x,z:inside.z};
  officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель вошёл в офис");
 }
 function officeMoveVisitor(dt){
  const v=officeNpcRuntime.visitor;if(!v)return;
+ const ch=officeNpcRuntime.mesh;
  if(v.phase==="serviceReception"||v.phase==="talk"){
   v.timer-=dt;if(v.timer>0)return;
   if(v.phase==="serviceReception"){
    const mgr=state.layout.filter(o=>o.type==="manager").sort((a,b)=>(a.busyUntil||0)-(b.busyUntil||0))[0];
-   if(!mgr){officeSetExitPath(v);return;}
+   if(!mgr){officeVisitorSetTarget(v,"exit");return;}
    mgr.busyUntil=Date.now()+10000;v.managerId=mgr.id||employeeKey(mgr);
-   const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},path=officeNpcApproach(mgr,"manager",from);
-   if(path){v.path=path;v.index=0;v.progress=0;v.phase="toManager";}else officeSetExitPath(v);return;
+   officeVisitorSetTarget(v,"manager",mgr);return;
   }
   if(v.phase==="talk"){
-   state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeSetExitPath(v);return;
+   state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeVisitorSetTarget(v,"exit");return;
   }
  }
  if(v.phase==="exitDoor"){v.timer-=dt;if(v.timer<=0){officeNpcRuntime.visitor=null;officeNpcRuntime.mesh=null;}return;}
- if(!v.path||v.index>=v.path.length-1){
+ if(!ch||!v.nav||!v.target)return;
+ const reached=OfficeCharacterController.prototype.move.call(v.nav,v.target,dt);
+ const p=ch.position;v.pos={x:p.x+.5,y:p.z+.5};
+ if(reached){
+  v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;
   if(v.phase==="toReception"){v.phase="serviceReception";v.timer=3.5+Math.random()*2;}
   else if(v.phase==="toManager"){v.phase="talk";v.timer=5+Math.random()*5;}
   else if(v.phase==="toExit"){v.phase="exitDoor";v.timer=1.1;}
-  return;
  }
- const t=Math.min(1,v.progress+dt*.8),e=t*t*(3-2*t),a=v.path[v.index],b=v.path[v.index+1];
- v.pos={x:a.x+.5+(b.x-a.x)*e,y:a.y+.5+(b.y-a.y)*e};v.yaw=Math.atan2(b.x-a.x,b.y-a.y);v.progress=t;
- if(t>=1){v.index++;v.progress=0;}
+}
+function officeVisitorSetTarget(v,kind,obj=null){
+ const ch=officeNpcRuntime.mesh;if(!v||!ch)return false;
+ let target;
+ if(kind==="manager"||kind==="reception")target=officeVisitorWorldTarget(obj,kind);
+ else{
+  const side=state.entranceDoorSide;
+  target=side==="left"?new THREE.Vector3(.20,0,.78):new THREE.Vector3(.78,0,.20);
+ }
+ if(!target)return false;
+ target.y=0;v.target=target;v.phase=kind==="manager"?"toManager":kind==="reception"?"toReception":"toExit";
+ if(!v.nav){v.nav=Object.create(OfficeCharacterController.prototype);v.nav.character=ch;v.nav.object={type:"visitor_agent",id:v.id};v.nav.speed=.82;v.nav._navGoalObject=null;}
+ v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;v.nav._navStuck=0;v.nav._navRetryCooldown=0;v.timer=0;
+ return true;
 }
 function officeEnsureVisitorMesh(){
  if(!threeFurnitureGroup||!officeNpcRuntime.visitor)return;
@@ -3626,12 +3647,20 @@ function officeEnsureVisitorMesh(){
   const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
  }
  const ch=officeNpcRuntime.mesh,now=performance.now()/1000;
+ if(!v.nav){
+  const entry=v.spawn||{x:.22,z:.78};ch.position.set(entry.x,.02,entry.z);
+  v.nav=Object.create(OfficeCharacterController.prototype);v.nav.character=ch;v.nav.object={type:"visitor_agent",id:v.id};v.nav.speed=.82;v.nav._navGoalObject=null;
+  v.nav._navPoints=null;v.nav._navTarget=null;v.nav._pathSearch=null;
+  if(v.phase==="toReception")v.target=officeVisitorWorldTarget(state.layout.find(o=>o.type==="reception"),"reception");
+ }
  if(v.phase==="talk"){
   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId)||state.layout.find(o=>o.type==="manager");
   if(mgr){const rot=(Number(mgr.rot)||0)*Math.PI/2,deskGroup=threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),seat=deskGroup?.userData.npcSeat;if(deskGroup&&seat){deskGroup.updateMatrixWorld(true);const worldSeat=seat.position.clone();deskGroup.localToWorld(worldSeat);v.pos={x:worldSeat.x+.5,y:worldSeat.z+.5};ch.position.copy(worldSeat);ch.rotation.y=rot+seat.rotationY;}else{const offset=new THREE.Vector3(0,.20,.31).applyAxisAngle(new THREE.Vector3(0,1,0),rot);ch.position.set(mgr.x+.5+offset.x,offset.y,mgr.y+.5+offset.z);ch.rotation.y=rot+Math.PI;}ch.scale.setScalar(.96);ch.userData.state="sit";ch.userData.update?.(now);return;}
  }
- ch.position.set(v.pos.x-.5,.02,v.pos.y-.5);ch.rotation.y=Number.isFinite(v.yaw)?v.yaw:0;ch.scale.setScalar(1);
- ch.userData.state=(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit")?"walk":"idle";ch.userData.update?.(now);
+ if(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit"){
+  const navTarget=v.nav?._navPoints?.[0];if(navTarget){const dx=navTarget.x-ch.position.x,dz=navTarget.z-ch.position.z;if(Math.hypot(dx,dz)>.02)ch.rotation.y=Math.atan2(dx,dz);}
+ }
+ ch.scale.setScalar(1);ch.userData.state=(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit")?"walk":"idle";ch.userData.update?.(now);
 }
 function officeUpdateEntranceDoor(dt){
  const v=officeNpcRuntime.visitor,p=officeEntranceWorldPoint();let open=false;

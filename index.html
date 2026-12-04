@@ -3599,7 +3599,14 @@ function officeVisitorWorldTarget(obj,kind){
  if(kind==="manager"&&root.userData.npcSeat){const seat=root.userData.npcSeat.position.clone();return root.localToWorld(seat);}
  return root.localToWorld(new THREE.Vector3(0,0,.78)).clone();
 }
+function officeRemoveDuplicateVisitorMeshes(keep=null){
+ if(!threeFurnitureGroup)return;
+ const stale=[];
+ threeFurnitureGroup.traverse(node=>{if(node!==keep&&node.userData?.visitor)stale.push(node);});
+ stale.forEach(node=>node.parent?.remove(node));
+}
 function officeClearVisitorMesh(){
+ officeRemoveDuplicateVisitorMeshes();
  const ch=officeNpcRuntime.mesh;
  if(ch?.parent)ch.parent.remove(ch);
  officeNpcRuntime.mesh=null;
@@ -3671,6 +3678,8 @@ function officeVisitorSetTarget(v,kind,obj=null){
  // Detach it back to the office root before walking away; otherwise the next frame may spawn
  // a second mesh while the original remains frozen on the manager's chair.
  if(kind==="exit"&&ch.parent!==threeFurnitureGroup&&threeFurnitureGroup){
+  // Remove extra visitor rigs left by earlier frames before releasing the seated character.
+  officeRemoveDuplicateVisitorMeshes(ch);
   threeFurnitureGroup.attach(ch);
   ch.position.y=0;
   ch.scale.setScalar(1);

@@ -3421,9 +3421,10 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
  }
  // Floor furniture and props occupy their actual build footprint. Keep a small clearance for the character capsule.
  for(const o of currentLayout()){
-  if(!o||o===controller.object||o===allowObject||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door")continue;
-  const cells=objectFootprintCells(o);
-  for(const c of cells){if(x>c.x+.14&&x<c.x+.86&&z>c.y+.14&&z<c.y+.86)return false;}
+  if(!o||o===controller.object||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
+  const root=threeFurnitureGroup?.children.find(g=>g.userData.object===o);
+  if(root&&root.visible){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
+  else for(const cell of objectFootprintCells(o)){if(x>cell.x+.14&&x<cell.x+.86&&z>cell.y+.14&&z<cell.y+.86)return false;}
  }
  // Keep character-to-character collision behavior unchanged.
  if(!ignoreCharacters){
@@ -3549,8 +3550,27 @@ function attachCyberLockIndicator(deskGroup){
 let officeEntranceDoor3D=null;
 let officeNpcRuntime={visitor:null,mesh:null,nextAt:Date.now()+12000+Math.random()*8000,completed:Number(state.npcOffice?.completed)||0};
 function officeCellBlocked(x,y,ignore){return currentLayout().some(o=>o!==ignore&&objectFootprintCells(o).some(c=>c.x===x&&c.y===y));}
-function officePath(start,goal,ignore){const key=(x,y)=>x+","+y,q=[start],prev=new Map([[key(start.x,start.y),null]]);for(let i=0;i<q.length;i++){const p=q[i];if(p.x===goal.x&&p.y===goal.y)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(prev.has(k)||x<0||y<0||x>=currentGridSize()||y>=currentGridSize()||officeCellBlocked(x,y,ignore))continue;prev.set(k,key(p.x,p.y));q.push({x,y});}}const k0=key(goal.x,goal.y);if(!prev.has(k0))return null;let k=k0,out=[];while(k){const [x,y]=k.split(",").map(Number);out.push({x,y});k=prev.get(k);}return out.reverse();}
-function officeAdjacentTarget(obj,from){const cells=objectFootprintCells(obj),a=[];cells.forEach(c=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<currentGridSize()&&y<currentGridSize()&&!officeCellBlocked(x,y,obj))a.push({x,y});}));a.sort((p,q)=>(Math.abs(p.x-from.x)+Math.abs(p.y-from.y))-(Math.abs(q.x-from.x)+Math.abs(q.y-from.y)));return a[0]||null;}
+function officeCellEdgeBlocked(ax,ay,bx,by){
+ const dx=bx-ax,dy=by-ay;
+ for(const o of currentLayout()){
+  if(o.type!=="wall_partition")continue;
+  const r=((Number(o.rot)||0)%2+2)%2;
+  if(r===0&&dx===0&&Math.abs(dy)===1&&ax===Number(o.x)&&Math.min(ay,by)===Number(o.y)-1)return true;
+  if(r===1&&dy===0&&Math.abs(dx)===1&&ay===Number(o.y)&&Math.min(ax,bx)===Number(o.x)-1)return true;
+ }
+ return false;
+}
+function officePath(start,goal,ignore){const key=(x,y)=>x+","+y,q=[start],prev=new Map([[key(start.x,start.y),null]]);for(let i=0;i<q.length;i++){const p=q[i];if(p.x===goal.x&&p.y===goal.y)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(prev.has(k)||x<0||y<0||x>=currentGridSize()||y>=currentGridSize()||officeCellBlocked(x,y,ignore)||officeCellEdgeBlocked(p.x,p.y,x,y))continue;prev.set(k,key(p.x,p.y));q.push({x,y});}}const k0=key(goal.x,goal.y);if(!prev.has(k0))return null;let k=k0,out=[];while(k){const [x,y]=k.split(",").map(Number);out.push({x,y});k=prev.get(k);}return out.reverse();}
+function officeNpcApproach(obj,kind,from){
+ const root=threeFurnitureGroup?.children.find(g=>g.userData.object===obj);if(!root)return null;
+ root.updateMatrixWorld(true);
+ const world=root.localToWorld(kind==="reception"?new THREE.Vector3(0,0,.78):new THREE.Vector3(0,0,.68));
+ const goal={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(world.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(world.z)))};
+ const path=officePath(from,goal,obj);if(!path)return null;
+ const last=path[path.length-1],exact={x:world.x-.5,y:world.z-.5};
+ if(Math.hypot(last.x+.5-world.x,last.y+.5-world.z)>.025)path.push(exact);
+ return path;
+}
 function officeEntranceWorldPoint(){return state.entranceDoorSide==="left"?{x:-.12,z:.78}:{x:.78,z:-.12};}
 function officeEntranceCell(){const p=officeEntranceWorldPoint(),n=currentGridSize();return{x:Math.max(0,Math.min(n-1,Math.floor(p.x+.5))),y:Math.max(0,Math.min(n-1,Math.floor(p.z+.5)))};}
 function officeSetExitPath(v){
@@ -3560,7 +3580,7 @@ function officeSetExitPath(v){
 function officeStartVisitor(){
  if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
- const entry=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.x+.5))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.z+.5)))},target=officeAdjacentTarget(rec,start),path=target&&officePath(start,target,rec);if(!path)return;
+ const entry=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.x+.5))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.z+.5)))},path=officeNpcApproach(rec,"reception",start);if(!path)return;
  officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",path,index:0,progress:0,pos:{x:entry.x+.5,y:entry.z+.5},timer:0,managerId:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
  officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель вошёл в офис");
 }
@@ -3572,7 +3592,7 @@ function officeMoveVisitor(dt){
    const mgr=state.layout.filter(o=>o.type==="manager").sort((a,b)=>(a.busyUntil||0)-(b.busyUntil||0))[0];
    if(!mgr){officeSetExitPath(v);return;}
    mgr.busyUntil=Date.now()+10000;v.managerId=mgr.id||employeeKey(mgr);
-   const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},target=officeAdjacentTarget(mgr,from),path=target&&officePath(from,target,mgr);
+   const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},path=officeNpcApproach(mgr,"manager",from);
    if(path){v.path=path;v.index=0;v.progress=0;v.phase="toManager";}else officeSetExitPath(v);return;
   }
   if(v.phase==="talk"){

@@ -3475,7 +3475,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
    if(progress<.05){this._softPassTimer=1.5;this._navPoints=null;this._navTarget=null;this._navStuck=0;}
    this._stuckCheckPos={x:pos.x,z:pos.z};this._stuckCheckTimer=0;
   }
-  const contactRadius=this.object?.type==="visitor_agent"&&this._navGoalKind==="manager"?.58:(this._navGoalObject?.type==="foodmachine"||this._navGoalObject?.type==="watercooler"||this._navGoalObject?.type==="coffee"?.42:.30);
+  const contactRadius=(this.object?.type==="visitor_agent"&&this._navGoalKind==="manager") ? 0.58 : ((this._navGoalObject?.type==="foodmachine"||this._navGoalObject?.type==="watercooler"||this._navGoalObject?.type==="coffee") ? 0.42 : 0.30);
   if(d<contactRadius){this._navPoints=null;this._navTarget=null;this._navGoalObject=null;return true;}
   if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.08||(!this._navPoints&&!this._pathSearch)){
    this._navTarget={x:t.x,z:t.z};this._navPoints=null;

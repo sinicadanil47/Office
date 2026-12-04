@@ -2065,7 +2065,7 @@ function updateThreeAtmosphere(now){
  fillLight.color.copy(a.fill).lerp(b.fill,e);fillLight.intensity=a.fillI+(b.fillI-a.fillI)*e;threeHemisphereLight.intensity=.52+(b.ambientI-.6)*.22;
  if(k>=1)threeAtmosphereTransition=null;
 }
-function disposeThreeTree(root){if(!root)return;root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m.map&&!Object.values(basementTextureCache||{}).includes(m.map))m.map.dispose();m.dispose();});}});}
+function disposeThreeTree(root){if(!root||typeof root.traverse!=="function")return;const disposed=new Set(),cachedTextures=Object.values(basementTextureCache||{});const disposeOnce=value=>{if(!value||typeof value.dispose!=="function"||disposed.has(value))return;disposed.add(value);value.dispose();};root.traverse(o=>{if(!o)return;disposeOnce(o.geometry);if(!o.material)return;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(!m||typeof m!=="object")return;const map=m.map;if(map&&typeof map.dispose==="function"&&!cachedTextures.includes(map))disposeOnce(map);disposeOnce(m);});});}
 function makeInteriorFloorMaterial(tier,n){
  const c=document.createElement("canvas");c.width=c.height=512;const g=c.getContext("2d");
  const bump=document.createElement("canvas");bump.width=bump.height=512;const bg=bump.getContext("2d");

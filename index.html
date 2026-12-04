@@ -3455,7 +3455,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
  socialStart(){const candidates=currentLayout().filter(o=>o.type==="desk"&&o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);if(!candidates.length||Math.random()>.38)return false;const partner=candidates[Math.floor(Math.random()*candidates.length)],dg=threeFurnitureGroup?.children.find(g=>g.userData.object===partner);if(!dg)return false;this.socialPartner=partner;this._navGoalObject=partner;const p=dg.getWorldPosition(new THREE.Vector3());const here=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(here.x,0,here.z);this.target.set(p.x+.55,0,p.z+.55);this.walkNow();this.phase="socialTo";return true;}
  startSocialReturn(){this._navGoalObject=null;this.walkNow();this.phase="socialReturning";}
- beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;this._navGoalObject=machine.userData?.object||null;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.24:.15,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
+ beginNeed(type){const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;this._navGoalObject=machine.userData?.object||null;const p=this.character.getWorldPosition(new THREE.Vector3());this.scene.attach(this.character);this.character.position.set(p.x,0,p.z);machine.updateMatrixWorld(true);const frontOffset=type==="foodmachine"?.38:.40,front=machine.localToWorld(new THREE.Vector3(0,0,frontOffset));this.scene.updateMatrixWorld(true);this.target.copy(this.scene.worldToLocal(front));this.target.y=0;this.walkNow();this.needType=type;this.phase="needTo";return true;}
  startReturnNeed(){this._navGoalObject=null;this.walkNow();this.phase="needReturning";}
  startReturn(){this._navGoalObject=null;this.walkNow();this.phase="returning";}
  move(t,dt){
@@ -3546,12 +3546,50 @@ function attachCyberLockIndicator(deskGroup){
 }
 
 // Floor 2: receptionist -> manager -> paid visitor interaction cycle.
+let officeEntranceDoor3D=null;
 let officeNpcRuntime={visitor:null,mesh:null,nextAt:Date.now()+12000+Math.random()*8000,completed:Number(state.npcOffice?.completed)||0};
 function officeCellBlocked(x,y,ignore){return currentLayout().some(o=>o!==ignore&&objectFootprintCells(o).some(c=>c.x===x&&c.y===y));}
 function officePath(start,goal,ignore){const key=(x,y)=>x+","+y,q=[start],prev=new Map([[key(start.x,start.y),null]]);for(let i=0;i<q.length;i++){const p=q[i];if(p.x===goal.x&&p.y===goal.y)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(prev.has(k)||x<0||y<0||x>=currentGridSize()||y>=currentGridSize()||officeCellBlocked(x,y,ignore))continue;prev.set(k,key(p.x,p.y));q.push({x,y});}}const k0=key(goal.x,goal.y);if(!prev.has(k0))return null;let k=k0,out=[];while(k){const [x,y]=k.split(",").map(Number);out.push({x,y});k=prev.get(k);}return out.reverse();}
 function officeAdjacentTarget(obj,from){const cells=objectFootprintCells(obj),a=[];cells.forEach(c=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<currentGridSize()&&y<currentGridSize()&&!officeCellBlocked(x,y,obj))a.push({x,y});}));a.sort((p,q)=>(Math.abs(p.x-from.x)+Math.abs(p.y-from.y))-(Math.abs(q.x-from.x)+Math.abs(q.y-from.y)));return a[0]||null;}
-function officeStartVisitor(){if(state.viewing||floorTier<1)return;const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;const start={x:0,y:0},target=officeAdjacentTarget(rec,start),path=target&&officePath(start,target,rec);if(!path)return;officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",path,index:0,progress:0,pos:{x:start.x+.5,y:start.y+.5},timer:0,managerId:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель пришёл в офис");}
-function officeMoveVisitor(dt){const v=officeNpcRuntime.visitor;if(!v)return;if(v.phase==="serviceReception"||v.phase==="talk"){v.timer-=dt;if(v.timer>0)return;if(v.phase==="serviceReception"){const mgr=state.layout.filter(o=>o.type==="manager").sort((a,b)=>(a.busyUntil||0)-(b.busyUntil||0))[0];if(!mgr){v.phase="exit";v.timer=1.5;return;}mgr.busyUntil=Date.now()+10000;v.managerId=mgr.id||employeeKey(mgr);const from={x:Math.floor(v.pos.x),y:Math.floor(v.pos.y)},target=officeAdjacentTarget(mgr,from),path=target&&officePath(from,target,mgr);if(path){v.path=path;v.index=0;v.progress=0;v.phase="toManager";}else{v.phase="exit";v.timer=1.5;}return;}if(v.phase==="talk"){state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};v.phase="exit";v.timer=1.3;save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));return;}}if(v.phase==="exit"){v.timer-=dt;if(v.timer<=0){officeNpcRuntime.visitor=null;officeNpcRuntime.mesh=null;}return;}if(!v.path||v.index>=v.path.length-1){if(v.phase==="toReception"){v.phase="serviceReception";v.timer=3.5+Math.random()*2;}else if(v.phase==="toManager"){v.phase="talk";v.timer=5+Math.random()*5;}return;}const t=Math.min(1,v.progress+dt*.8),e=t*t*(3-2*t),a=v.path[v.index],b=v.path[v.index+1];v.pos={x:a.x+.5+(b.x-a.x)*e,y:a.y+.5+(b.y-a.y)*e};v.yaw=Math.atan2(b.x-a.x,b.y-a.y);v.progress=t;if(t>=1){v.index++;v.progress=0;}}
+function officeEntranceWorldPoint(){return state.entranceDoorSide==="left"?{x:-.12,z:.78}:{x:.78,z:-.12};}
+function officeEntranceCell(){const p=officeEntranceWorldPoint(),n=currentGridSize();return{x:Math.max(0,Math.min(n-1,Math.floor(p.x+.5))),y:Math.max(0,Math.min(n-1,Math.floor(p.z+.5)))};}
+function officeSetExitPath(v){
+ const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},goal=officeEntranceCell(),path=officePath(from,goal,null);
+ if(path){v.path=path;v.index=0;v.progress=0;v.phase="toExit";v.timer=0;}else{v.phase="exitDoor";v.timer=1.1;}
+}
+function officeStartVisitor(){
+ if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
+ const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
+ const entry=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.x+.5))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(entry.z+.5)))},target=officeAdjacentTarget(rec,start),path=target&&officePath(start,target,rec);if(!path)return;
+ officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",path,index:0,progress:0,pos:{x:entry.x+.5,y:entry.z+.5},timer:0,managerId:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
+ officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель вошёл в офис");
+}
+function officeMoveVisitor(dt){
+ const v=officeNpcRuntime.visitor;if(!v)return;
+ if(v.phase==="serviceReception"||v.phase==="talk"){
+  v.timer-=dt;if(v.timer>0)return;
+  if(v.phase==="serviceReception"){
+   const mgr=state.layout.filter(o=>o.type==="manager").sort((a,b)=>(a.busyUntil||0)-(b.busyUntil||0))[0];
+   if(!mgr){officeSetExitPath(v);return;}
+   mgr.busyUntil=Date.now()+10000;v.managerId=mgr.id||employeeKey(mgr);
+   const from={x:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.x))),y:Math.max(0,Math.min(currentGridSize()-1,Math.floor(v.pos.y)))},target=officeAdjacentTarget(mgr,from),path=target&&officePath(from,target,mgr);
+   if(path){v.path=path;v.index=0;v.progress=0;v.phase="toManager";}else officeSetExitPath(v);return;
+  }
+  if(v.phase==="talk"){
+   state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeSetExitPath(v);return;
+  }
+ }
+ if(v.phase==="exitDoor"){v.timer-=dt;if(v.timer<=0){officeNpcRuntime.visitor=null;officeNpcRuntime.mesh=null;}return;}
+ if(!v.path||v.index>=v.path.length-1){
+  if(v.phase==="toReception"){v.phase="serviceReception";v.timer=3.5+Math.random()*2;}
+  else if(v.phase==="toManager"){v.phase="talk";v.timer=5+Math.random()*5;}
+  else if(v.phase==="toExit"){v.phase="exitDoor";v.timer=1.1;}
+  return;
+ }
+ const t=Math.min(1,v.progress+dt*.8),e=t*t*(3-2*t),a=v.path[v.index],b=v.path[v.index+1];
+ v.pos={x:a.x+.5+(b.x-a.x)*e,y:a.y+.5+(b.y-a.y)*e};v.yaw=Math.atan2(b.x-a.x,b.y-a.y);v.progress=t;
+ if(t>=1){v.index++;v.progress=0;}
+}
 function officeEnsureVisitorMesh(){
  if(!threeFurnitureGroup||!officeNpcRuntime.visitor)return;
  const v=officeNpcRuntime.visitor;
@@ -3563,13 +3601,15 @@ function officeEnsureVisitorMesh(){
   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId)||state.layout.find(o=>o.type==="manager");
   if(mgr){const rot=(Number(mgr.rot)||0)*Math.PI/2,deskGroup=threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),seat=deskGroup?.userData.npcSeat;if(deskGroup&&seat){deskGroup.updateMatrixWorld(true);const worldSeat=seat.position.clone();deskGroup.localToWorld(worldSeat);ch.position.copy(worldSeat);ch.rotation.y=rot+seat.rotationY;}else{const offset=new THREE.Vector3(0,.20,.31).applyAxisAngle(new THREE.Vector3(0,1,0),rot);ch.position.set(mgr.x+.5+offset.x,offset.y,mgr.y+.5+offset.z);ch.rotation.y=rot+Math.PI;}ch.scale.setScalar(.96);ch.userData.state="sit";ch.userData.update?.(now);return;}
  }
- ch.position.set(v.pos.x-.5,.02,v.pos.y-.5);
- ch.rotation.y=Number.isFinite(v.yaw)?v.yaw:0;
- ch.scale.setScalar(1);
- ch.userData.state=(v.phase==="toReception"||v.phase==="toManager")?"walk":"idle";
- ch.userData.update?.(now);
+ ch.position.set(v.pos.x-.5,.02,v.pos.y-.5);ch.rotation.y=Number.isFinite(v.yaw)?v.yaw:0;ch.scale.setScalar(1);
+ ch.userData.state=(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit")?"walk":"idle";ch.userData.update?.(now);
 }
-function officeNpcTick(dt){if(floorTier<1||state.viewing)return;officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();}
+function officeUpdateEntranceDoor(dt){
+ const v=officeNpcRuntime.visitor,p=officeEntranceWorldPoint();let open=false;
+ if(v){const x=v.pos.x-.5,z=v.pos.y-.5;open=Math.hypot(x-p.x,z-p.z)<.92;}
+ officeEntranceDoor3D?.userData?.updateDoor?.(open,dt);
+}
+function officeNpcTick(dt){if(floorTier<1||state.viewing)return;officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();officeUpdateEntranceDoor(dt);}
 function createReception(parent,o){
  const g=new THREE.Group();parent.add(g);
  const wood=mat(0x282b30,.34,.28),walnut=mat(0x624638,.3,.22),stone=mat(0xd8d5ce,.24,.08),dark=mat(0x101923,.24,.4),brass=mat(0xc5a46a,.22,.78),metal=mat(0x9caab5,.2,.82),blue=mat(0x18394d,.25,.32),screen=mat(0x071d2b,.18,.38,{emissive:0x1689b8,emissiveIntensity:.48}),green=mat(0x4ca88b,.32,.12);
@@ -3930,7 +3970,7 @@ function rebuildThreeScene(){
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
   employeeSnapshots.set(o,{phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null});
  });
- threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};createDecor3D(threeFurnitureGroup,doorObj);}
+ threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;officeEntranceDoor3D=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.

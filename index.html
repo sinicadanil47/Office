@@ -3603,7 +3603,7 @@ function officeStartVisitor(){
  if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
  const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
- const entry=officeEntranceWorldPoint(),inside=state.entranceDoorSide==="left"?{x:.22,z:.78}:{x:.78,z:.22};
+ const door=officeEntranceDoor3D;if(!door)return;door.updateMatrixWorld(true);const doorway=door.localToWorld(new THREE.Vector3(0,0,.42));const inside={x:doorway.x,z:doorway.z};
  officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",target,receptionId:rec.id||employeeKey(rec),pos:{x:inside.x,y:inside.z},timer:0,managerId:null,nav:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
  officeNpcRuntime.visitor.spawn={x:inside.x,z:inside.z};
  officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель вошёл в офис");
@@ -3636,6 +3636,8 @@ function officeMoveVisitor(dt){
    v.phase="receptionChat";v.timer=3.5+Math.random()*2;return;
   }
   if(v.phase==="talk"){
+   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId),dg=mgr&&threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),manager=dg?.userData.character;
+   if(manager&&v.managerTalkPose){manager.position.set(v.managerTalkPose.x,manager.position.y,v.managerTalkPose.z);manager.rotation.y=v.managerTalkPose.rotationY;manager.userData.state="manager_work";v.managerTalkPose=null;}
    state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeVisitorSetTarget(v,"exit");return;
   }
  }
@@ -3703,8 +3705,13 @@ function officeEnsureVisitorMesh(){
  if(v.phase==="talk"){
   const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId)||state.layout.find(o=>o.type==="manager");
   const deskGroup=mgr&&threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),seat=deskGroup?.userData.npcSeat;
-  if(deskGroup&&seat&&ch.parent!==deskGroup){deskGroup.attach(ch);}
-  if(deskGroup&&seat){ch.position.copy(seat.position);ch.rotation.set(0,seat.rotationY,0);ch.scale.setScalar(.96);ch.userData.state="sit";const manager=deskGroup.userData.character;if(manager){manager.userData.state="talk";manager.lookAt(deskGroup.localToWorld(ch.position.clone()));}ch.userData.update?.(now);return;}
+  if(deskGroup&&seat){
+   if(ch.parent!==deskGroup){deskGroup.attach(ch);ch.position.copy(seat.position);ch.rotation.set(0,seat.rotationY,0);}
+   ch.scale.setScalar(.96);ch.userData.state="sit";
+   const manager=deskGroup.userData.character;
+   if(manager&&!v.managerTalkPose){v.managerTalkPose={x:manager.position.x,z:manager.position.z,rotationY:manager.rotation.y};manager.position.x+=.24;manager.lookAt(ch.position.x,manager.position.y,ch.position.z);manager.userData.state="talk";}
+   ch.userData.update?.(now);return;
+  }
  }
  if(v.phase==="toReception"||v.phase==="toManager"||v.phase==="toExit"){
   // Controller.move() continuously turns the character toward its actual travel vector.

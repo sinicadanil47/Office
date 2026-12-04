@@ -3578,11 +3578,18 @@ function createReception(parent,o){
  B(1.78,.075,.68,wood,0,.055,0);B(1.70,.36,.60,blue,0,.265,0);B(1.76,.045,.64,brass,0,.465,0);B(1.82,.065,.70,stone,0,.515,0);
  B(1.60,.23,.035,dark,0,.285,.315);B(1.50,.17,.012,blue,0,.285,.338);
  B(1.48,.012,.018,brass,0,.17,.36);B(1.48,.012,.018,brass,0,.40,.36);
- // Center identity plaque and twin service terminals.
+ // Center identity plaque and level-scaled service terminals: one central PC at level 1, two at level 2.
  B(.42,.10,.018,brass,0,.30,.35);B(.37,.065,.012,dark,0,.30,.365);
- [-.48,.48].forEach(x=>{B(.28,.018,.20,dark,x,.56,-.10);B(.24,.012,.16,stone,x,.572,-.10);B(.22,.012,.012,brass,x,.585,-.10);});
  const monitor=(x)=>{B(.25,.17,.018,dark,x,.68,-.10);B(.22,.135,.009,screen,x,.68,-.087);B(.035,.025,.02,brass,x,.585,-.10);};
- monitor(-.48);monitor(.48);
+ const level=Math.max(1,Math.min(2,Number(o.level)||1));
+ (level===1?[0]:[-.48,.48]).forEach(monitor);
+ // Small premium desk accessories: a planted succulent, pen cup and neatly stacked visitor forms.
+ const pot=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.085,12),walnut);pot.position.set(-.70,.59,-.06);g.add(pot);
+ const soil=new THREE.Mesh(new THREE.CylinderGeometry(.048,.048,.008,12),dark);soil.position.set(-.70,.637,-.06);g.add(soil);
+ [[-.73,.70,-.06,.02],[ -.68,.72,-.06,.018],[-.70,.75,-.06,.016]].forEach(([x,y,z,r])=>{const leaf=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),green);leaf.position.set(x,y,z);leaf.scale.set(.65,1.5,.65);g.add(leaf);});
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.045,.038,.10,12),dark);cup.position.set(.70,.62,-.06);g.add(cup);
+ [-.025,0,.025].forEach((dx,i)=>{const pen=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.15,6),i===1?brass:metal);pen.position.set(.70+dx,.735,-.06);g.add(pen);});
+ B(.20,.012,.12,paper,.68,.56,.17);B(.17,.006,.10,paper,.68,.57,.17);
  const level=Math.max(1,Math.min(2,Number(o.level)||1)),receptionists=[];
  const workerPositions=level===1?[0]:[-.48,.48];
  workerPositions.forEach((x,i)=>{const receptionist=createOfficeCharacter({variantIndex:3+i});receptionist.scale.setScalar(level===1?.96:.91);receptionist.position.set(x,.02,-.48);receptionist.rotation.y=0;receptionist.userData.state="reception_work";g.add(receptionist);receptionists.push(receptionist);});

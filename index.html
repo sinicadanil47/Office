@@ -2538,7 +2538,6 @@ function createInvestmentTerminalStand(){
  for(let i=0;i<4;i++)B(monitor,.025,.018+i*.009,.003,.17+i*.034,-.09,.032, i===3?gold:blue);
  // Тонкая верхняя световая кромка, без боковых ножек или стоек у экрана.
  B(monitor,.56,.003,.002,0,.229,.029,whiteGlow);
- for(const x of[-.32,.32])C(monitor,.004,.004,.003,x,.105,.03,champagne,10);
  let elapsed=0,timer=0,mode="idle";
  root.userData={type:"investment_terminal_stand",branchModel:"invest_terminal",footprint:{width:1,depth:1},maxHeight:.92,noChair:true,requiresApproach:true,interactionPoint:new THREE.Vector3(0,0,approachZ),interactionRotationY:Math.PI,
  update(dt=.016){dt=Math.max(0,Math.min(Number(dt)||0,.1));elapsed+=dt;approachRing.material.opacity=.2+Math.sin(elapsed*2.4)*.09;approachInner.material.opacity=.3+Math.sin(elapsed*2.8)*.1;arrow.position.y=.018+Math.sin(elapsed*2.6)*.004;glowLine.material=whiteGlow;glowLine.material.opacity=.78+Math.sin(elapsed*2)*.12;if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";reader.children[1].material=cyan;}},

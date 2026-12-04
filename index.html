@@ -3604,7 +3604,7 @@ function officeStartVisitor(){
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
  const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
  const door=officeEntranceDoor3D;if(!door)return;door.updateMatrixWorld(true);const doorway=door.localToWorld(new THREE.Vector3(0,0,.42));const inside={x:doorway.x,z:doorway.z};
- officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",target,receptionId:rec.id||employeeKey(rec),pos:{x:inside.x,y:inside.z},timer:0,managerId:null,nav:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
+ officeNpcRuntime.visitor={id:Date.now(),phase:"toReception",target,receptionId:rec.id||employeeKey(rec),pos:{x:inside.x+.5,y:inside.z+.5},timer:0,managerId:null,nav:null,reward:75+Math.floor(Math.random()*326),name:["Алексей","Мария","Дмитрий","Анна","Иван","Елена"][Math.floor(Math.random()*6)]};
  officeNpcRuntime.visitor.spawn={x:inside.x,z:inside.z};
  officeNpcRuntime.nextAt=Date.now()+55000+Math.random()*45000;officeNpcRuntime.mesh=null;toast("Посетитель вошёл в офис");
 }

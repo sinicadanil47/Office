@@ -3572,8 +3572,9 @@ function officeEnsureVisitorMesh(){
 function officeNpcTick(dt){if(floorTier<1||state.viewing)return;officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();}
 function createReception(parent,o){
  const g=new THREE.Group();parent.add(g);
- const wood=mat(0x282b30,.34,.28),walnut=mat(0x624638,.3,.22),stone=mat(0xd8d5ce,.24,.08),dark=mat(0x101923,.24,.4),brass=mat(0xc5a46a,.22,.78),metal=mat(0x9caab5,.2,.82),blue=mat(0x18394d,.25,.32),screen=mat(0x071d2b,.18,.38,{emissive:0x1689b8,emissiveIntensity:.48}),green=mat(0x4ca88b,.32,.12),paper=mat(0xf4f0e7,.7);
+ const wood=mat(0x282b30,.34,.28),walnut=mat(0x624638,.3,.22),stone=mat(0xd8d5ce,.24,.08),dark=mat(0x101923,.24,.4),brass=mat(0xc5a46a,.22,.78),metal=mat(0x9caab5,.2,.82),blue=mat(0x18394d,.25,.32),screen=mat(0x071d2b,.18,.38,{emissive:0x1689b8,emissiveIntensity:.48}),green=mat(0x4ca88b,.32,.12);
  const B=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;g.add(q);return q;};
+ const paper=mat(0xf4f0e7,.7); // Explicit local material for visitor forms.
  // Two-cell concierge island: architectural plinth, chamfer-like layered counter and illuminated front.
  B(1.78,.075,.68,wood,0,.055,0);B(1.70,.36,.60,blue,0,.265,0);B(1.76,.045,.64,brass,0,.465,0);B(1.82,.065,.70,stone,0,.515,0);
  B(1.60,.23,.035,dark,0,.285,.315);B(1.50,.17,.012,blue,0,.285,.338);

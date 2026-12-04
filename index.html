@@ -1362,6 +1362,21 @@ function officeApplyCorporateUniform(character,variantIndex=0,isDepartmentHead=f
  character.userData.setClothing(uniform);character.userData.isDepartmentHead=!!isDepartmentHead;return character;
 }
 function createITWorkerModel(variantIndex=0){const worker=createOfficeCharacter({isBoss:false,variantIndex});officeApplyCorporateUniform(worker,variantIndex,false);return worker;}
+const OFFICE_VISITOR_OUTFITS=[
+ {shirt:0x64748b,pants:0x334155,styleIndex:1},
+ {shirt:0x78716c,pants:0x292524,styleIndex:3},
+ {shirt:0x2563eb,pants:0x1e293b,styleIndex:0},
+ {shirt:0x0f766e,pants:0x374151,styleIndex:2},
+ {shirt:0x9333ea,pants:0x27272a,styleIndex:4},
+ {shirt:0xb45309,pants:0x44403c,styleIndex:1}
+];
+function officeApplyVisitorOutfit(character,visitorId=0){
+ if(!character?.userData?.setClothing)return character;
+ const index=((Math.floor(Number(visitorId)||0)%OFFICE_VISITOR_OUTFITS.length)+OFFICE_VISITOR_OUTFITS.length)%OFFICE_VISITOR_OUTFITS.length;
+ character.userData.setClothing(OFFICE_VISITOR_OUTFITS[index]);
+ character.userData.isVisitor=true;
+ return character;
+}
 
 function createBrokenScreenController(){
  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=96;
@@ -3763,7 +3778,7 @@ function officeEnsureVisitorMesh(){
  if(!threeFurnitureGroup||!officeNpcRuntime.visitor)return;
  const v=officeNpcRuntime.visitor;
  if(!officeNpcRuntime.mesh){
-  const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
+  const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});officeApplyVisitorOutfit(ch,v.id||1);ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
   if(v.rebuildSnapshot){ch.position.copy(v.rebuildSnapshot.position);ch.rotation.y=v.rebuildSnapshot.rotationY||0;v.rebuildSnapshot=null;}
  }else if(!officeNpcRuntime.mesh.parent&&v.phase!=="talk"){
   threeFurnitureGroup.add(officeNpcRuntime.mesh);

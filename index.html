@@ -1867,7 +1867,30 @@ function createMeeting(parent,o){
  const g=createMeetingRoom2x1Model();parent.add(g);
  const rot=((Number(o.rot)||0)%4+4)%4,horizontal=rot%2===0;
  g.position.set(o.x+(horizontal?1:.5),0,o.y+(horizontal?.5:1));
- g.rotation.y=rot*Math.PI/2;g.userData.object=o;return g;
+ g.rotation.y=rot*Math.PI/2;g.userData.object=o;
+ // Four seated colleagues hold a compact meeting; no navigation or employee simulation is involved.
+ const attendees=[];
+ [-.46,.46].forEach((x,index)=>{
+  [{z:-.34,rotationY:0,side:0},{z:.34,rotationY:Math.PI,side:1}].forEach(seat=>{
+   const character=createOfficeCharacter({variantIndex:(index+seat.side*2+Math.abs(Math.round(o.x+o.y)))%5});
+   officeApplyCorporateUniform(character,(index+seat.side*2)%5,false);
+   character.scale.setScalar(.91);
+   character.position.set(x,.22,seat.z);
+   character.rotation.y=seat.rotationY;
+   character.userData.state="listen";
+   g.add(character);attendees.push(character);
+  });
+ });
+ const meetingPhase=((Number(o.x)||0)*.73+(Number(o.y)||0)*1.17)%attendees.length;
+ g.userData.meetingAttendees=attendees;
+ g.userData.update=()=>{
+  const t=performance.now()/1000,speaker=Math.floor(t/5.5+meetingPhase)%attendees.length;
+  attendees.forEach((character,index)=>{
+   character.userData.state=index===speaker?"present":"listen";
+   character.userData.update?.(t+index*.83);
+  });
+ };
+ return g;
 }
 
 function createSecurityOfficerCharacter(){

@@ -5355,8 +5355,8 @@ class SysadminRepairController{
  startIncidentVisit(incident,mode="diagnose"){
   if(!incident||incident.staffSupport!=="sysadmin"||state.viewing||this.failedIncidentId===incident)return false;
   const owner=sysadminIncidentClaims.get(incident);if(owner&&owner!==this)return false;
-  const target=officeIncident3DTarget(incident);if(!target||!currentLayout().includes(target))return false;
-  const dg=threeFurnitureGroup?.children.find(g=>g.userData?.object===target);if(!dg)return false;
+  const target=officeIncident3DTarget(incident);if(!target||!currentLayout().includes(target)){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
+  const dg=threeFurnitureGroup?.children.find(g=>g.userData?.object===target);if(!dg){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
   const world=dg.getWorldPosition(new THREE.Vector3()),targetLocal=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z)),start=this.character.position.clone();
   let best=null,bestRoute=null,bestLength=Infinity;
   objectFootprintCells(target).forEach(cell=>[[cell.x+.5,cell.y-.06],[cell.x+.5,cell.y+1.06],[cell.x-.06,cell.y+.5],[cell.x+1.06,cell.y+.5],[cell.x-.06,cell.y-.06],[cell.x+1.06,cell.y-.06],[cell.x-.06,cell.y+1.06],[cell.x+1.06,cell.y+1.06]].forEach(([x,z])=>{
@@ -5364,7 +5364,7 @@ class SysadminRepairController{
    let length=0;for(let i=1;i<route.length;i++)length+=Math.hypot(route[i].x-route[i-1].x,route[i].z-route[i-1].z);
    if(length<bestLength){best=local;bestRoute=route;bestLength=length;}
   }));
-  if(!best){this.failedIncidentId=incident.id;return false;}
+  if(!best){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
   sysadminIncidentClaims.set(incident,this);this.incidentTask=incident;this.incidentTargetObject=target;this.targetDesk=target;this.incidentMode=mode;
   if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;this.target.copy(best);
   this.phase="incidentToTarget";this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";

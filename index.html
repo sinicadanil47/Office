@@ -1857,6 +1857,32 @@ function createMeetingRoom2x1Model(){
  const surfaceY=tableH+.038;
  [-.28,.28].forEach(sx=>{const spk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.016,12),chromeMat);spk.position.set(sx,surfaceY+.008,0);group.add(spk);const led=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.018,12),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x22c55e,emissiveIntensity:.7}));led.position.set(sx,surfaceY+.009,0);group.add(led);});
  [-.49,0,.49].forEach((dx,idx)=>{[-.17,.17].forEach((dz,side)=>{const sheet=new THREE.Mesh(new THREE.BoxGeometry(.11,.004,.08),paperMat);sheet.position.set(dx,surfaceY+.002,dz);sheet.rotation.y=(idx-1)*.06*(side===0?1:-1);group.add(sheet);});});
+ // Meeting materials: two open laptops, two tablets and four document folders.
+ const deviceBodyMat=new THREE.MeshStandardMaterial({color:0x263445,roughness:.32,metalness:.55});
+ const screenMat=new THREE.MeshStandardMaterial({color:0x172b46,emissive:0x1d4ed8,emissiveIntensity:.24,roughness:.28,metalness:.25});
+ const documentAccentMat=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:.75});
+ [-.55,.55].forEach(x=>{
+  const laptop=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.205,.009,.145),deviceBodyMat);base.position.set(0,.006,0);laptop.add(base);
+  const keys=new THREE.Mesh(new THREE.BoxGeometry(.16,.002,.075),documentAccentMat);keys.position.set(0,.012,-.018);laptop.add(keys);
+  const display=new THREE.Mesh(new THREE.BoxGeometry(.205,.135,.009),deviceBodyMat);display.position.set(0,.078,.068);display.rotation.x=-.16;laptop.add(display);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(.184,.113),screenMat);screen.position.set(0,.079,.062);screen.rotation.x=-.16;laptop.add(screen);
+  laptop.position.set(x,surfaceY+.004,0);group.add(laptop);
+ });
+ [-.30,.30].forEach(x=>[-.19,.19].forEach(z=>{
+  const tablet=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.135,.009,.095),deviceBodyMat);body.position.y=.006;tablet.add(body);
+  const display=new THREE.Mesh(new THREE.PlaneGeometry(.119,.079),screenMat);display.rotation.x=-Math.PI/2;display.position.y=.011;tablet.add(display);
+  const home=new THREE.Mesh(new THREE.CircleGeometry(.004,10),chromeMat);home.rotation.x=-Math.PI/2;home.position.set(0,.012,.039);tablet.add(home);
+  tablet.position.set(x,surfaceY+.004,z);tablet.rotation.y=x<0?.08:-.08;group.add(tablet);
+ }));
+ [-.30,.30].forEach(x=>[-.19,.19].forEach(z=>{
+  const folder=new THREE.Group();
+  const cover=new THREE.Mesh(new THREE.BoxGeometry(.105,.006,.075),paperMat);cover.position.y=.004;folder.add(cover);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.07,.001,.004),documentAccentMat);stripe.position.set(0,.008,-.024);folder.add(stripe);
+  const page=new THREE.Mesh(new THREE.BoxGeometry(.096,.002,.067),new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:.85}));page.position.set(0,.009,0);folder.add(page);
+  folder.position.set(x,surfaceY+.003,z);folder.rotation.y=(x*z)>0?.06:-.06;group.add(folder);
+ }));
  [-.46,0,.46].forEach(cx=>{[{z:-.34,rotY:0},{z:.34,rotY:Math.PI}].forEach(side=>{const ch=new THREE.Group();ch.position.set(cx,0,side.z);ch.rotation.y=side.rotY;const seatY=.22;const leg=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,seatY,8),chromeMat);leg.position.y=seatY/2;ch.add(leg);const base=new THREE.Mesh(new THREE.BoxGeometry(.16,.014,.16),chromeMat);base.position.y=.007;ch.add(base);const seat=new THREE.Mesh(new THREE.BoxGeometry(.22,.034,.20),chairLeatherMat);seat.position.y=seatY;seat.castShadow=true;ch.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(.20,.24,.03),chairLeatherMat);back.position.set(0,seatY+.135,-.085);back.castShadow=true;ch.add(back);group.add(ch);});});
  const box=new THREE.Box3().setFromObject(group),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
  group.children.forEach(c=>{c.position.x-=center.x;c.position.z-=center.z;c.position.y-=box.min.y;});

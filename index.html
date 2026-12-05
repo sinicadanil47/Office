@@ -5347,7 +5347,7 @@ class SysadminRepairController{
  chooseBroken(){return currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.ownDesk()?.level||1)&&!(this.failedDeskUntil.get(sysadminDeskKey(o))>Date.now())).sort((a,b)=>Math.hypot(a.x+.5-this.character.position.x,a.y+.5-this.character.position.z)-Math.hypot(b.x+.5-this.character.position.x,b.y+.5-this.character.position.z))[0]||null;}
  releaseIncidentClaim(){if(this.incidentTask&&sysadminIncidentClaims.get(this.incidentTask)===this)sysadminIncidentClaims.delete(this.incidentTask);this.incidentTask=null;this.incidentTargetObject=null;}
  startIncidentVisit(incident){
-  if(!incident||incident.staffSupport!=="sysadmin"||state.viewing||this.failedIncidentId===incident.id)return false;
+  if(!incident||incident.staffSupport!=="sysadmin"||state.viewing||this.failedIncidentId===incident)return false;
   const owner=sysadminIncidentClaims.get(incident);if(owner&&owner!==this)return false;
   const target=officeIncident3DTarget(incident);if(!target||!currentLayout().includes(target))return false;
   const dg=threeFurnitureGroup?.children.find(g=>g.userData?.object===target);if(!dg)return false;
@@ -5371,7 +5371,7 @@ class SysadminRepairController{
     this.releaseIncidentClaim();this.targetDesk=null;this.character.userData.setRepairingTool?.(false);this.returnToSeat();return;
    }
    if(this.phase==="incidentToTarget"){
-    if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,[this.incidentTargetObject]);}if(this.routeFailures>=5){this.failedIncidentId=this.incidentTask.id;this.releaseIncidentClaim();this.targetDesk=null;this.returnToSeat();return;}}
+    if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,[this.incidentTargetObject]);}if(this.routeFailures>=5){this.failedIncidentId=this.incidentTask;this.releaseIncidentClaim();this.targetDesk=null;this.returnToSeat();return;}}
     if(this.move(dt)){const dg=threeFurnitureGroup?.children.find(g=>g.userData?.object===this.incidentTargetObject),wp=this.character.position,dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;
      if(!dl||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.30||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},dl)){this.failedIncidentId=this.incidentTask.id;this.releaseIncidentClaim();this.targetDesk=null;this.returnToSeat();return;}
      this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=2.8;this.phase="incidentDiagnose";

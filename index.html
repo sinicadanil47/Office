@@ -1858,6 +1858,9 @@ function createMeetingRoom2x1Model(){
  [-.28,.28].forEach(sx=>{const spk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.016,12),chromeMat);spk.position.set(sx,surfaceY+.008,0);group.add(spk);const led=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.018,12),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x22c55e,emissiveIntensity:.7}));led.position.set(sx,surfaceY+.009,0);group.add(led);});
  [-.49,0,.49].forEach((dx,idx)=>{[-.17,.17].forEach((dz,side)=>{const sheet=new THREE.Mesh(new THREE.BoxGeometry(.11,.004,.08),paperMat);sheet.position.set(dx,surfaceY+.002,dz);sheet.rotation.y=(idx-1)*.06*(side===0?1:-1);group.add(sheet);});});
  // Meeting materials: tablets and document folders; laptops intentionally omitted.
+ const deviceBodyMat=new THREE.MeshStandardMaterial({color:0x263445,roughness:.32,metalness:.55});
+ const screenMat=new THREE.MeshStandardMaterial({color:0x172b46,emissive:0x1d4ed8,emissiveIntensity:.24,roughness:.28,metalness:.25});
+ const documentAccentMat=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:.75});
  [-.43,.43].forEach(x=>[-.19,.19].forEach(z=>{
   const tablet=new THREE.Group();
   const body=new THREE.Mesh(new THREE.BoxGeometry(.135,.009,.095),deviceBodyMat);body.position.y=.006;tablet.add(body);
